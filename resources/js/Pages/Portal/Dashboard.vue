@@ -1,4 +1,5 @@
 <script setup>
+import EmptyState from '@cscro8/ui/Components/UI/EmptyState.vue';
 import { computed, ref } from 'vue';
 import { Deferred, Head, Link, router, usePage } from '@inertiajs/vue3';
 import Icon from '@cscro8/ui/Components/UI/Icon.vue';
@@ -281,7 +282,7 @@ const greeting = computed(() => {
                                 </Link>
                             </li>
                         </ol>
-                        <p v-else class="mt-3 text-sm text-text-muted">Nothing on the calendar for the next 7 days.</p>
+                        <EmptyState v-else inline icon="calendar" title="Nothing on the calendar for the next 7 days" class="mt-3" />
                         <p v-if="activities.items.length > COMING_UP_LIMIT" class="mt-3 text-xs text-text-muted">
                             and {{ activities.items.length - COMING_UP_LIMIT }} more this week
                         </p>
@@ -317,7 +318,7 @@ const greeting = computed(() => {
                     </ul>
                     <div v-else class="mt-3 flex flex-col items-center rounded-lg border border-dashed border-border px-4 py-6 text-center">
                         <Icon name="megaphone" class="text-text-muted" />
-                        <p class="mt-2 text-sm text-text-muted">No announcements right now.</p>
+                        <EmptyState inline icon="megaphone" title="No announcements right now" class="mt-2" />
                     </div>
                 </section>
 

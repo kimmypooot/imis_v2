@@ -1,4 +1,5 @@
 <script setup>
+import EmptyState from '@cscro8/ui/Components/UI/EmptyState.vue';
 import Card from '@cscro8/ui/Components/UI/Card.vue';
 import StatusBadge from '@cscro8/ui/Components/UI/StatusBadge.vue';
 import Icon from '@cscro8/ui/Components/UI/Icon.vue';
@@ -60,7 +61,7 @@ const tones = { reassignment: 'info', detail: 'warning', designation: 'draft', r
             </div>
         </dl>
 
-        <p v-if="assignments.entries.length === 0" class="text-sm text-text-muted">No movements recorded.</p>
+        <EmptyState v-if="assignments.entries.length === 0" inline icon="mapPin" title="No movements recorded" />
 
         <ol v-else class="relative space-y-4 border-l-2 border-border pl-5">
             <li v-for="entry in assignments.entries" :key="entry.id" class="relative">

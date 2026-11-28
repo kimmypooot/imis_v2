@@ -1,4 +1,5 @@
 <script setup>
+import EmptyState from '@cscro8/ui/Components/UI/EmptyState.vue';
 import { computed } from 'vue';
 import { Head, Link } from '@inertiajs/vue3';
 import AdminLayout from '../../../Layouts/AdminLayout.vue';
@@ -81,7 +82,7 @@ const metadata = computed(() => (props.log.metadata ? JSON.stringify(props.log.m
                 v-if="metadata"
                 class="overflow-x-auto rounded-md bg-surface-muted p-4 text-xs leading-relaxed text-text"
             >{{ metadata }}</pre>
-            <p v-else class="text-sm text-text-muted">No additional details were recorded for this event.</p>
+            <EmptyState v-else inline icon="documentText" title="No additional details were recorded for this event" />
         </Card>
     </div>
 </template>

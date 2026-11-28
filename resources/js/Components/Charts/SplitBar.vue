@@ -1,4 +1,5 @@
 <script setup>
+import EmptyState from '@cscro8/ui/Components/UI/EmptyState.vue';
 import { computed, useId } from 'vue';
 
 /**
@@ -36,7 +37,7 @@ const percent = (value) => (total.value ? Math.round((value / total.value) * 100
                 :title="`${segment.label}: ${segment.value} (${percent(segment.value)}%)`"
             />
         </div>
-        <p v-else class="text-sm text-text-muted">No data yet.</p>
+        <EmptyState v-else inline icon="chartBar" title="No data yet" />
 
         <ul class="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-sm">
             <li v-for="segment in segments" :key="segment.label" class="flex items-center gap-2">

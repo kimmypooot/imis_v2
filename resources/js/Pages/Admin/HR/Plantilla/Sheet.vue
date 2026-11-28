@@ -1,4 +1,5 @@
 <script setup>
+import EmptyState from '@cscro8/ui/Components/UI/EmptyState.vue';
 import InputLabel from '@cscro8/ui/Components/Forms/InputLabel.vue';
 import { computed, ref } from 'vue';
 import { Head, router, useForm } from '@inertiajs/vue3';
@@ -118,7 +119,7 @@ const discard = () => router.delete('/admin/hr/plantilla-sheet');
                             </td>
                         </tr>
                         <tr v-if="!shown.length">
-                            <td colspan="4" class="py-4 text-center text-text-muted">Nothing to show here.</td>
+                            <td colspan="4" class="px-3"><EmptyState inline icon="documentText" title="Nothing to show here" /></td>
                         </tr>
                     </tbody>
                 </table>

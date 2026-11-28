@@ -89,7 +89,7 @@ const submit = () => form.post(`/payslips/approvals/${deciding.value.id}`, { pre
                 />
             </div>
 
-            <p v-if="!visible.length" class="py-8 text-center text-sm text-text-muted">No requests match.</p>
+            <EmptyState v-if="!visible.length" inline icon="search" title="No requests match" />
             <ul v-else class="divide-y divide-border">
                 <li v-for="row in visible" :key="row.id" class="flex flex-wrap items-center gap-x-4 gap-y-3 py-4 first:pt-0 last:pb-0">
                     <UserAvatar :name="row.employee" :photo-url="row.photo_url" size="lg" />

@@ -138,7 +138,7 @@ const columns = [
     <div class="grid gap-6 xl:grid-cols-3">
         <Card title="Request a payslip" icon="clipboard" class="xl:col-span-1">
             <EmptyState v-if="!months.length" compact icon="documentText" title="No finalized payroll includes you yet" />
-            <p v-else-if="!requestable.length" class="text-sm text-text-muted">You have a request for every month available.</p>
+            <EmptyState v-else-if="!requestable.length" inline icon="check" title="You have a request for every month available" />
             <form v-else class="space-y-3" @submit.prevent="submit">
                 <div>
                     <InputLabel for="payslip-month">Month</InputLabel>

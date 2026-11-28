@@ -130,7 +130,7 @@ const onLeaveToday = computed(() => props.hr.leave?.onLeaveToday.length ?? 0);
                     <Link href="/admin/hr/age-and-service?view=birthdays_30" class="text-sm font-medium text-link hover:text-primary-hover">View all</Link>
                 </template>
                 <ul class="max-h-80 divide-y divide-border overflow-y-auto">
-                    <li v-if="!hr.birthdays.length" class="py-6 text-center text-sm text-text-muted">No birthdays in the next 30 days.</li>
+                    <li v-if="!hr.birthdays.length" class="px-3"><EmptyState inline icon="calendar" title="No birthdays in the next 30 days" /></li>
                     <li v-for="person in hr.birthdays" :key="person.employee_id" class="flex items-center gap-3 py-2 text-sm">
                         <span
                             class="flex h-10 w-10 shrink-0 flex-col items-center justify-center rounded-lg text-2xs leading-tight font-semibold"
@@ -165,7 +165,7 @@ const onLeaveToday = computed(() => props.hr.leave?.onLeaveToday.length ?? 0);
                         </thead>
                         <tbody>
                             <tr v-if="!hr.retirement.people.length">
-                                <td colspan="4" class="px-3 py-6 text-center text-text-muted">No one reaches or has reached retirement age.</td>
+                                <td colspan="4" class="px-3"><EmptyState inline icon="users" title="No one reaches or has reached retirement age" /></td>
                             </tr>
                             <tr v-for="person in hr.retirement.people" :key="person.employee_id">
                                 <td>
@@ -188,7 +188,7 @@ const onLeaveToday = computed(() => props.hr.leave?.onLeaveToday.length ?? 0);
         <div v-if="hr.leave" class="grid gap-4 xl:grid-cols-12">
             <Card title="On leave" description="Today and the next 14 days" icon="calendar" class="xl:col-span-5">
                 <ul class="max-h-80 divide-y divide-border overflow-y-auto text-sm">
-                    <li v-if="!hr.leave.onLeaveToday.length && !hr.leave.upcoming.length" class="py-6 text-center text-text-muted">No approved leave today or in the next 14 days.</li>
+                    <li v-if="!hr.leave.onLeaveToday.length && !hr.leave.upcoming.length" class="px-3"><EmptyState inline icon="calendar" title="No approved leave today or in the next 14 days" /></li>
                     <li v-for="item in [...hr.leave.onLeaveToday.map((row) => ({ ...row, today: true })), ...hr.leave.upcoming]" :key="item.id" class="flex items-center gap-3 py-2">
                         <div class="min-w-0 flex-1">
                             <Link :href="`/admin/hr/employees/${item.employee_id}/leave`" class="font-medium text-text hover:text-link">{{ item.name }}</Link>
@@ -250,8 +250,8 @@ const onLeaveToday = computed(() => props.hr.leave?.onLeaveToday.length ?? 0);
                     <Link href="/admin/hr/age-and-service?view=loyalty_year" class="text-sm font-medium text-link hover:text-primary-hover">View all</Link>
                 </template>
                 <ul class="max-h-72 divide-y divide-border overflow-y-auto text-sm">
-                    <li v-if="!hr.loyalty.withDates" class="py-6 text-center text-text-muted">No appointment dates recorded yet.</li>
-                    <li v-else-if="!hr.loyalty.people.length" class="py-6 text-center text-text-muted">No milestones this year.</li>
+                    <li v-if="!hr.loyalty.withDates" class="px-3"><EmptyState inline icon="documentText" title="No appointment dates recorded yet" /></li>
+                    <li v-else-if="!hr.loyalty.people.length" class="px-3"><EmptyState inline icon="trophy" title="No milestones this year" /></li>
                     <li v-for="person in hr.loyalty.people" :key="person.employee_id" class="flex items-center justify-between gap-3 py-2">
                         <div class="min-w-0">
                             <Link :href="`/admin/hr/employees/${person.employee_id}`" class="font-medium text-text hover:text-link">{{ person.name }}</Link>

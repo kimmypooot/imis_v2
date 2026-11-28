@@ -172,7 +172,7 @@ const plural = (count, word) => `${count} ${word}${count === 1 ? '' : 's'}`;
                                 </div>
                             </li>
                         </ul>
-                        <p v-else class="text-sm text-text-muted">No employees are assigned to this office yet.</p>
+                        <EmptyState v-else inline icon="users" title="No employees are assigned to this office yet" />
 
                         <Link
                             :href="`/organizational-units/${unit.id}`"

@@ -1,4 +1,5 @@
 <script setup>
+import EmptyState from '@cscro8/ui/Components/UI/EmptyState.vue';
 import { computed, ref, watch } from 'vue';
 import { useForm } from '@inertiajs/vue3';
 import Modal from '@cscro8/ui/Components/Feedback/Modal.vue';
@@ -192,7 +193,7 @@ const canSaveDetails = computed(() => (isNew.value ? can('roles.create') : can('
                             </div>
                         </div>
                     </fieldset>
-                    <p v-if="!groups.length" class="text-sm text-text-muted">No permissions match your search.</p>
+                    <EmptyState v-if="!groups.length" inline icon="search" title="No permissions match your search" />
                 </form>
             </template>
 

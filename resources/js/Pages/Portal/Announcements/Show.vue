@@ -1,4 +1,5 @@
 <script setup>
+import EmptyState from '@cscro8/ui/Components/UI/EmptyState.vue';
 import { Head, Link } from '@inertiajs/vue3';
 import Icon from '@cscro8/ui/Components/UI/Icon.vue';
 import PortalLayout from '../../../Layouts/PortalLayout.vue';
@@ -77,7 +78,7 @@ const print = () => window.print();
                         </Link>
                     </li>
                 </ul>
-                <p v-else class="mt-3 text-sm text-text-muted">No other announcements right now.</p>
+                <EmptyState v-else inline icon="megaphone" title="No other announcements right now" class="mt-3" />
                 <Link href="/announcements" class="mt-3 inline-flex items-center gap-1.5 rounded-sm text-sm font-medium text-link hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring">
                     <Icon name="arrowLeft" size="sm" />All announcements
                 </Link>

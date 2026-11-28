@@ -1,4 +1,5 @@
 <script setup>
+import EmptyState from '@cscro8/ui/Components/UI/EmptyState.vue';
 import { computed } from 'vue';
 import { Head, Link, useForm } from '@inertiajs/vue3';
 import AdminLayout from '../../../Layouts/AdminLayout.vue';
@@ -122,7 +123,7 @@ const isGrantingSuperAdmin = computed(() => {
                     :model-value="form.role_ids.includes(role.id)"
                     @update:model-value="(checked) => toggleRole(role.id, checked)"
                 />
-                <p v-if="roles.length === 0" class="text-sm text-text-muted">No roles available to assign.</p>
+                <EmptyState v-if="roles.length === 0" inline icon="key" title="No roles available to assign" />
 
                 <Alert v-if="isGrantingSuperAdmin" tone="warning">
                     Granting Super Administrator access gives unrestricted control over the entire system. This cannot

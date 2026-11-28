@@ -1,4 +1,5 @@
 <script setup>
+import EmptyState from '@cscro8/ui/Components/UI/EmptyState.vue';
 import Badge from '@cscro8/ui/Components/UI/Badge.vue';
 import { computed, ref, watch } from 'vue';
 import { Link, router } from '@inertiajs/vue3';
@@ -189,7 +190,7 @@ const rowErrors = computed(() => {
                 </thead>
                 <tbody>
                     <tr v-if="!visibleRows.length">
-                        <td colspan="3" class="px-3 py-8 text-center text-text-muted">Nothing matches.</td>
+                        <td colspan="3" class="px-3"><EmptyState inline icon="search" title="Nothing matches" /></td>
                     </tr>
                     <template v-for="{ row, heading } in tableRows" :key="row.key">
                     <tr v-if="heading">

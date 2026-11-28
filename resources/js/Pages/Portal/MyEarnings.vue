@@ -155,7 +155,7 @@ const historyColumns = [
             </Card>
 
             <Card :title="`Deductions — ${latest.period}`" icon="clipboard">
-                <p v-if="!deductionGroups.length" class="text-sm text-text-muted">No deductions.</p>
+                <EmptyState v-if="!deductionGroups.length" inline icon="database" title="No deductions" />
                 <table v-else class="w-full text-sm">
                     <caption class="sr-only">Deductions for {{ latest.period }}</caption>
                     <tbody>

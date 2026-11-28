@@ -1,4 +1,5 @@
 <script setup>
+import EmptyState from '@cscro8/ui/Components/UI/EmptyState.vue';
 import { computed, ref, watch } from 'vue';
 import { useForm } from '@inertiajs/vue3';
 import Modal from '@cscro8/ui/Components/Feedback/Modal.vue';
@@ -101,7 +102,7 @@ const peopleError = computed(() => form.errors.employee_ids ?? Object.entries(fo
                             </span>
                         </label>
                     </li>
-                    <li v-if="visible.length === 0" class="px-3 py-4 text-center text-sm text-text-muted">No employees match.</li>
+                    <li v-if="visible.length === 0" class="px-3"><EmptyState inline icon="search" title="No employees match" /></li>
                 </ul>
                 <InputError :message="peopleError" />
                 <p class="mt-2 text-xs text-text-muted">Anyone who already has this training (same title and start date) is skipped.</p>

@@ -185,7 +185,7 @@ const feedTones = { ok: 'success', failed: 'danger' };
                     </tr>
                 </tbody>
                 <template #empty>
-                    <p class="px-4 py-8 text-center text-sm text-text-muted">No active systems. Add them under Administration → Manage Systems.</p>
+                    <EmptyState icon="grid" title="No active systems" description="Add them under Administration → Manage Systems." />
                 </template>
             </Table>
         </Card>

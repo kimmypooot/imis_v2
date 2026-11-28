@@ -1,4 +1,5 @@
 <script setup>
+import EmptyState from '@cscro8/ui/Components/UI/EmptyState.vue';
 import InputLabel from '@cscro8/ui/Components/Forms/InputLabel.vue';
 import { computed, ref } from 'vue';
 import { Head, Link, router, useForm } from '@inertiajs/vue3';
@@ -124,7 +125,7 @@ const columns = [
                         </div>
                     </li>
                 </ul>
-                <p v-else class="text-sm text-text-muted">No loan is about to be fully paid.</p>
+                <EmptyState v-else inline icon="database" title="No loan is about to be fully paid" />
             </Card>
 
             <Card title="Payslip approval" icon="checkCircle">
