@@ -2575,6 +2575,36 @@ Rules:
 Covered by `tests/Feature/LegacyImportTest.php` (a fictional legacy DB on
 a second SQLite connection).
 
+### System setup transfer (`imis:export-systems`, `imis:import-systems`)
+
+The legacy import only knows the legacy systems. What was set up in IMIS 3
+itself (TIMS, CARES, HGE, the rebuilt systems' roles and codes, SSO and feed
+addresses, the retired legacy systems, who holds which role) is not in the
+legacy data, and the migrations that add some of it run before the import
+on a fresh install, so they do nothing there. These two commands carry it
+over (`App\Support\SystemAccess\SystemSetup`):
+
+- `imis:export-systems [path]` writes every system, its roles and the
+  access granted directly (not through an office designation) to JSON,
+  default `storage/app/private/system-setup.json`. People are named by
+  username, offices by code, committees by name. Feed keys are never
+  written: they are secrets encrypted with each server's own `APP_KEY`.
+- `imis:import-systems <path> [--apply]` makes the database match the file:
+  systems by short name, roles by code (else name). Systems the file
+  doesn't have are removed with their access; direct access not in the
+  file is removed; access through an office designation is kept. Systems
+  and roles take the file's ids (rows are copied to the new id, references
+  re-pointed, then the old row removed, so foreign keys hold throughout).
+  Unknown usernames, offices and committees are skipped with a warning.
+  Without `--apply` it runs in a transaction that is rolled back, so the
+  report is a preview. Running it again changes nothing.
+
+Run it after `imis:import-legacy`, never before: re-running the legacy
+import re-applies legacy values to the legacy systems. Verified locally by
+building a fresh install in a scratch database and comparing it with the
+development database (systems, roles, access and listings identical).
+Covered by `tests/Feature/SystemSetupTest.php`.
+
 The import also records each account's legacy id (`users.legacy_id`), and
 runs with the legacy bridge paused, so nothing it reads is written back.
 
