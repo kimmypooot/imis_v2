@@ -385,6 +385,14 @@ final class SettingRegistry
                 'default' => 0,
                 'constraints' => ['required' => true, 'min' => 0, 'max' => 240, 'min_unless_zero' => 36],
             ],
+            'retention_notifications_months' => [
+                'type' => SettingType::Integer,
+                'group' => SettingGroup::Retention,
+                'label' => 'Notifications (months)',
+                'description' => 'Bell notifications already read are deleted after this long; unread ones are kept twice as long (1–60). 0 keeps them forever.',
+                'default' => 6,
+                'constraints' => ['required' => true, 'min' => 0, 'max' => 60, 'min_unless_zero' => 1],
+            ],
             'retention_executive_history_months' => [
                 'type' => SettingType::Integer,
                 'group' => SettingGroup::Retention,

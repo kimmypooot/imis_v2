@@ -203,6 +203,7 @@ Route::middleware('auth')->group(function () {
     Route::get('notifications/recent', [NotificationController::class, 'recent'])->name('notifications.recent');
     Route::post('notifications/read-all', [NotificationController::class, 'readAll'])->name('notifications.read-all');
     Route::get('notifications/{id}', [NotificationController::class, 'open'])->name('notifications.open');
+    Route::patch('notifications/{id}/read', [NotificationController::class, 'toggleRead'])->middleware('throttle:120,1')->name('notifications.toggle-read');
 
     // DTR: your own monthly Daily Time Record (read-only).
     Route::get('my/dtr', [MyDtrController::class, 'show'])->name('my.dtr');

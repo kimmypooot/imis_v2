@@ -5315,6 +5315,18 @@ Seven independent features; none has a legacy counterpart.
 - Notification classes use `Notifications/Concerns/EmailsWhenWanted`
   (a `KIND` constant and their `toArray()`).
 
+### The bell and the Notifications page (`NotificationController`)
+- `/notifications` loads 30 at a time as you scroll (`Inertia::scroll`,
+  `<InfiniteScroll>`), filtered on the server by kind (`?kind=`, one of
+  `NotificationPreferences::KINDS`, unknown values ignored) and to unread
+  (`?unread=1`); `kinds` lists the kinds you have, with counts. Each can be
+  marked read or unread without opening it (`PATCH /notifications/{id}/read`,
+  your own only). The bell and the page share icons
+  (`Utils/notificationKinds.js`) and show the kind's name (`kind_label`).
+- `imis:prune-logs` deletes read notifications older than
+  `retention_notifications_months` (default 6) and unread ones after twice
+  that (System Settings → Log Retention; 0 keeps them).
+
 ### Push notifications (`Support/Notifications/PushNotifications`)
 - Web Push through `laravel-notification-channels/webpush` (subscriptions
   in `push_subscriptions`, `User` uses `HasPushSubscriptions`). Every bell
