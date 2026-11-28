@@ -224,7 +224,7 @@ class ServiceRecords
     }
 
     /**
-     * Who certifies the printout (System Settings → Human Resources; the
+     * Who certifies the printout (HR → HR Settings; the
      * name defaults to the selected position's holder).
      *
      * @return array{name: ?string, position: ?string, organization: ?string}

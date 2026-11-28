@@ -25,7 +25,8 @@ class UpdateSettingsRequest extends FormRequest
 
     public function authorize(): bool
     {
-        return $this->user()->can('update', Setting::class);
+        // Human Resources is changed from HR → HR Settings only (UpdateHrSettingsRequest).
+        return $this->user()->can('update', Setting::class) && $this->settingsGroup()->onSystemSettings();
     }
 
     /**
@@ -99,15 +100,20 @@ class UpdateSettingsRequest extends FormRequest
     }
 
     /**
+     * The group being saved (from the route here; fixed in subclasses).
+     */
+    protected function settingsGroup(): SettingGroup
+    {
+        return $this->route('group');
+    }
+
+    /**
      * @return Collection<string, Setting>
      */
     private function groupSettings(): Collection
     {
-        /** @var SettingGroup $group */
-        $group = $this->route('group');
-
         return $this->groupSettings ??= Setting::query()
-            ->where('group', $group)
+            ->where('group', $this->settingsGroup())
             ->orderBy('sort_order')
             ->get()
             ->keyBy('key');

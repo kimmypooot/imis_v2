@@ -23,4 +23,12 @@ class SettingPolicy
     {
         return $user->hasPermission(PermissionName::SettingsUpdate->value);
     }
+
+    /**
+     * The Human Resources group only, from HR → HR Settings.
+     */
+    public function manageHr(User $user): bool
+    {
+        return $user->hasPermission(PermissionName::HrSettingsManage->value);
+    }
 }

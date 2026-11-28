@@ -19,6 +19,8 @@ import Select from '@cscro8/ui/Components/Forms/Select.vue';
 const props = defineProps({
     group: { type: Object, required: true },
     canUpdate: { type: Boolean, default: false },
+    // Where the group is saved; HR → HR Settings saves the Human Resources group at its own URL.
+    action: { type: String, default: null },
 });
 
 const toInput = (setting) => {
@@ -55,7 +57,7 @@ const errorFor = (setting) => form.errors[`settings.${setting.key}`];
 const describedBy = (setting) => (setting.description && !errorFor(setting) ? `${fieldId(setting)}-helper` : undefined);
 
 const submit = () => {
-    form.put(`/admin/settings/${props.group.key}`, {
+    form.put(props.action ?? `/admin/settings/${props.group.key}`, {
         preserveScroll: true,
         // The saved values become the new baseline for `isDirty`.
         onSuccess: () => form.defaults(),

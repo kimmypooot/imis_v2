@@ -2085,13 +2085,37 @@ single card split by hairline dividers, each tile an icon beside two lines
 
 ### Dashboard "Needs your attention"
 `Support/Portal/NeedsAttention` lists what is waiting on the person, each
-item with the page that settles it: leave applications to approve
-(`LeaveApplications::queueFor`), payslip requests to approve
-(`PayslipRequests::queueFor`), payrolls waiting for withholding tax (for
-`enterTax` holders), and their own last-month DTR to sign or a leave
-application, SALN (with the Committee's remarks) or PDS returned for
-correction. A deferred `attention` prop; "You're all caught up" when empty.
-Covered by `tests/Feature/Portal/NeedsAttentionTest.php`.
+item with the page that settles it, in two groups. **For others**: leave
+applications to approve (`LeaveApplications::queueFor`), payslip requests
+(`PayslipRequests::queueFor`), DTR days entered by staff
+(`DtrEntryVerification::pending`), and the HR queues behind the sidebar
+counts in `HrQueues` (PDS submissions, L&D entries, data-correction
+requests, SALNs, payroll tax, payrolls back from Accounting), each only for
+those who may open the page. **Your own**: last month's DTR to sign, or a
+leave application, SALN (with the Committee's remarks) or PDS returned for
+correction. Each item carries `count`, `waiting` (whole days since the
+oldest thing in it; for leave, since it reached the current approver) and a
+`flag` when urgent: a leave starting today or tomorrow, anything waiting
+`attention_urgent_after_days` (default 3) or more, or the DTR still unsigned
+after the `attention_dtr_sign_due_working_day`-th working day (default 5).
+Urgent items come first, then the longest waiting. The card shows six rows
+with "Show all", and reloads `attention` when the bell's poll finds
+something new (`imis:notifications-arrived`). A deferred `attention` prop;
+"You're all caught up" when empty. Covered by
+`tests/Feature/Portal/NeedsAttentionTest.php`.
+
+### HR Settings
+`/admin/hr/settings` (`Admin\HrSettingController`, `hr_settings.manage`,
+given to HR Staff) is the one place the Human Resources settings group is
+changed: certifying officer, payroll accountant, SALN and DTR options, and
+the two reminder settings above. System Settings leaves the group out and
+refuses to save it (`SettingGroup::onSystemSettings()`), so nothing is kept
+in two places; the superadmin reaches HR Settings as they hold every
+permission. `UpdateHrSettingsRequest` reuses `UpdateSettingsRequest` fixed to
+that group, so other groups' keys and protected settings are refused; both
+screens present and save through `Support/Settings/SettingForms` (one audit
+entry per change). Covered by `tests/Feature/HrSettingsTest.php` and
+`tests/Feature/Admin/SettingsTest.php`.
 
 ### Dashboard "Get set up" checklist
 `Support/Portal/GettingStarted` lists the one-time setup still to do, each

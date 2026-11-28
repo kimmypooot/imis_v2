@@ -157,6 +157,11 @@ enum PermissionName: string
     // in another agency before the CSC (never on their own record).
     case ServiceRecordsManage = 'service_records.manage';
 
+    // HR Settings (Admin → HR → HR Settings): the Human Resources settings
+    // group (certifying officer, payroll accountant, reminders…) without
+    // needing System Settings.
+    case HrSettingsManage = 'hr_settings.manage';
+
     // Notices of Salary Adjustment and of Step Increment: generating them
     // (a NOSI also records the step increment on the plantilla), printing
     // them and filing the signed copies in the 201 File. Never your own.

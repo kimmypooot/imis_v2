@@ -6,8 +6,7 @@ use App\Models\PlantillaItem;
 use App\Support\Settings\Settings;
 
 /**
- * Who certifies printed Service Records (System Settings → Human
- * Resources). HR picks the position; the name is whoever holds that
+ * Who certifies printed Service Records (HR → HR Settings). HR picks the position; the name is whoever holds that
  * position's plantilla item now, unless HR typed a name to print instead
  * (e.g. while the item is vacant or someone else signs).
  */

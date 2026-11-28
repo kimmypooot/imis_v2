@@ -6,11 +6,15 @@ use App\Enums\SalnStatus;
 use App\Models\DataCorrectionRequest;
 use App\Models\DtrAdjustment;
 use App\Models\Employee;
+use App\Models\EmployeeWorkSchedule;
 use App\Models\Permission;
 use App\Models\Role;
 use App\Models\Saln;
 use App\Models\SalnEvent;
+use App\Models\Setting;
 use App\Models\User;
+use App\Models\WorkSchedule;
+use Database\Seeders\SettingSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
@@ -66,6 +70,44 @@ class NeedsAttentionTest extends TestCase
                     ->where('attention.0.waiting', 5)
                     ->where('attention.0.flag', 'Waiting 5 days')
                     ->where('attention.0.href', '/admin/hr/corrections')));
+    }
+
+    public function test_when_an_item_turns_red_follows_hr_settings(): void
+    {
+        $this->seed(SettingSeeder::class);
+        Setting::query()->where('key', 'attention_urgent_after_days')->firstOrFail()->forceFill(['value' => '7'])->save();
+        DataCorrectionRequest::factory()->create(['created_at' => now()->subDays(5)]);
+
+        $this->actingAs($this->userWithPermission('data_corrections.review'))->get('/dashboard')
+            ->assertInertia(fn (Assert $page) => $page
+                ->loadDeferredProps(fn (Assert $reload) => $reload
+                    ->where('attention.0.waiting', 5)
+                    ->where('attention.0.flag', null)));
+    }
+
+    public function test_last_months_dtr_reminder_turns_red_after_the_due_working_day(): void
+    {
+        // December 2026: the 5th working day (the default) is Monday the 7th.
+        $this->travelTo('2026-12-04 09:00:00');
+        $employee = Employee::factory()->create();
+        EmployeeWorkSchedule::factory()->create(['employee_id' => $employee->id, 'work_schedule_id' => WorkSchedule::query()->firstOrFail()->id, 'valid_from' => '2026-01-01']);
+        DtrAdjustment::factory()->create(['employee_id' => $employee->id, 'date' => '2026-11-10', 'kind' => 'times', 'time_in' => '08:00:00', 'time_out' => '17:00:00']);
+
+        $this->actingAs($employee->user)->get('/dashboard')
+            ->assertInertia(fn (Assert $page) => $page
+                ->loadDeferredProps(fn (Assert $reload) => $reload
+                    ->where('attention.0.key', 'dtr-sign')
+                    ->where('attention.0.meta', 'Due 7 Dec: your daily time record for November 2026 is not signed yet')
+                    ->where('attention.0.flag', null)));
+
+        $this->travelTo('2026-12-08 09:00:00');
+        $this->flushSession();
+
+        $this->actingAs($employee->user)->get('/dashboard')
+            ->assertInertia(fn (Assert $page) => $page
+                ->loadDeferredProps(fn (Assert $reload) => $reload
+                    ->where('attention.0.key', 'dtr-sign')
+                    ->where('attention.0.flag', 'Overdue')));
     }
 
     public function test_days_entered_in_a_dtr_are_listed_for_the_supervisor(): void

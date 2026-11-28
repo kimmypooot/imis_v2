@@ -23,7 +23,9 @@ use App\Models\User;
 use App\Support\HR\Dtr\DtrEntryVerification;
 use App\Support\HR\Dtr\DtrSheets;
 use App\Support\HR\Leave\LeaveApplications;
+use App\Support\HR\Leave\WorkingDays;
 use App\Support\HR\Payroll\PayslipRequests;
+use App\Support\Settings\Settings;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -44,20 +46,21 @@ use Illuminate\Support\Collection;
  *
  * Each item says how long it has waited (`waiting`, whole days, from the
  * oldest thing in it) and carries a `flag` when it is urgent: a leave that
- * starts today or tomorrow, or anything waiting URGENT_AFTER_DAYS or more.
- * Urgent items come first in their group, then the longest waiting.
- * Only what they can act on; news and figures stay in the tiles and the bell.
+ * starts today or tomorrow, anything waiting `attention_urgent_after_days`
+ * or more, or last month's DTR still unsigned after the
+ * `attention_dtr_sign_due_working_day`-th working day (both set by HRD in
+ * HR Settings). Urgent items come first in their group, then the longest
+ * waiting. Only what they can act on; news and figures stay in the tiles
+ * and the bell.
  */
 class NeedsAttention
 {
-    /** Waiting this many days or more makes an item urgent. */
-    public const URGENT_AFTER_DAYS = 3;
-
     public function __construct(
         private readonly LeaveApplications $applications,
         private readonly PayslipRequests $payslips,
         private readonly DtrSheets $sheets,
         private readonly DtrEntryVerification $dtrEntries,
+        private readonly WorkingDays $workingDays,
     ) {}
 
     /**
@@ -205,11 +208,13 @@ class NeedsAttention
         $toSign = collect($this->sheets->forMonth($employee, $last)['sheets'])
             ->contains(fn (array $sheet): bool => (int) $sheet['totals']['minutes'] > 0 && ($sheet['signature']['status'] ?? null) !== 'valid');
         if ($toSign) {
+            $due = $this->dtrSignDue();
             $items[] = $this->item('dtr-sign', 'own', 'sign',
                 "Sign your {$last->format('F')} DTR",
-                'Your daily time record for '.$last->format('F Y').' is not signed yet',
+                'Due '.$due->format('j M').': your daily time record for '.$last->format('F Y').' is not signed yet',
                 '/my/dtr?month='.$last->format('Y-m'), 'Sign', 1,
-                $last->copy()->endOfMonth()->addDay()->startOfDay(),
+                null,
+                today()->greaterThan($due) ? 'Overdue' : null,
             );
         }
 
@@ -266,11 +271,34 @@ class NeedsAttention
     {
         $waiting = $since ? max(0, (int) $since->copy()->startOfDay()->diffInDays(today())) : null;
 
-        if ($flag === null && $waiting !== null && $waiting >= self::URGENT_AFTER_DAYS) {
+        if ($flag === null && $waiting !== null && $waiting >= (int) Settings::get('attention_urgent_after_days')) {
             $flag = "Waiting {$waiting} days";
         }
 
         return compact('key', 'group', 'kind', 'title', 'meta', 'href', 'action', 'count', 'waiting', 'flag');
+    }
+
+    /**
+     * The day this month's DTR signing is due: the Nth working day (HR
+     * Settings), counting weekdays that are not holidays.
+     */
+    private function dtrSignDue(): CarbonInterface
+    {
+        $wanted = max(1, (int) Settings::get('attention_dtr_sign_due_working_day'));
+        $day = today()->startOfMonth();
+        $found = 0;
+
+        while (true) {
+            if ($this->workingDays->isWorkingDay($day) && ++$found >= $wanted) {
+                return $day;
+            }
+
+            if ($day->isLastOfMonth()) {
+                return $day;
+            }
+
+            $day = $day->copy()->addDay();
+        }
     }
 
     /**

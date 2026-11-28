@@ -223,6 +223,23 @@ final class SettingRegistry
                 'default' => 'National',
                 'constraints' => ['required' => true, 'max' => 50],
             ],
+            // The portal's "Needs your attention" (App\Support\Portal\NeedsAttention).
+            'attention_urgent_after_days' => [
+                'type' => SettingType::Integer,
+                'group' => SettingGroup::HumanResources,
+                'label' => 'Reminders: days before an item turns red',
+                'description' => 'In "Needs your attention", anything waiting this many days or more (leave and payslips to approve, DTR days, PDS, L&D, corrections, SALNs, payrolls, items sent back) is marked urgent and listed first (1–30).',
+                'default' => 3,
+                'constraints' => ['required' => true, 'min' => 1, 'max' => 30],
+            ],
+            'attention_dtr_sign_due_working_day' => [
+                'type' => SettingType::Integer,
+                'group' => SettingGroup::HumanResources,
+                'label' => 'Reminders: sign last month\'s DTR by working day',
+                'description' => 'Staff are reminded to sign last month\'s DTR; the reminder turns red after this working day of the month, counting weekdays that are not holidays (1–15).',
+                'default' => 5,
+                'constraints' => ['required' => true, 'min' => 1, 'max' => 15],
+            ],
 
             // Security policy, read through App\Support\Security\SecurityPolicy.
             'security_idle_timeout_minutes' => [

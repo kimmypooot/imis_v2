@@ -58,7 +58,7 @@ class BiometricImportController extends Controller
                 ])->values(),
             'staffCount' => Employee::query()->whereNull('separation_date')->where('employment_status', EmploymentStatus::Permanent)->count(),
             'result' => session('import_result'),
-            // Punches dated before this are skipped on upload (System Settings → Human Resources).
+            // Punches dated before this are skipped on upload (HR → HR Settings).
             'punchesFrom' => Settings::get('dtr_punches_from'),
             'month' => $month->format('Y-m'),
             'monthLabel' => $month->format('F Y'),

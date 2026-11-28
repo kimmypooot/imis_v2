@@ -33,6 +33,7 @@ use App\Http\Controllers\Admin\FlexibleWorkController;
 use App\Http\Controllers\Admin\HolidayController;
 use App\Http\Controllers\Admin\HrDashboardController;
 use App\Http\Controllers\Admin\HrReadinessController;
+use App\Http\Controllers\Admin\HrSettingController;
 use App\Http\Controllers\Admin\LdReportController;
 use App\Http\Controllers\Admin\LdReviewController;
 use App\Http\Controllers\Admin\LearningDevelopmentController;
@@ -381,6 +382,12 @@ Route::middleware('auth')->group(function () {
         Route::post('admin/hr/dtr/schedules/assignments/end-many', [WorkScheduleController::class, 'endMany'])->middleware('throttle:20,1')->name('admin.hr.dtr.schedules.assignments.end-many');
         Route::post('admin/hr/dtr/schedules/assignments/remove-many', [WorkScheduleController::class, 'destroyMany'])->middleware('throttle:20,1')->name('admin.hr.dtr.schedules.assignments.remove-many');
         Route::delete('admin/hr/dtr/schedules/assignments/{assignment}', [WorkScheduleController::class, 'destroy'])->name('admin.hr.dtr.schedules.assignments.destroy');
+    });
+
+    // HR Settings: the Human Resources settings group, for HRD.
+    Route::middleware('permission:hr_settings.manage')->group(function () {
+        Route::get('admin/hr/settings', [HrSettingController::class, 'index'])->name('admin.hr.settings.index');
+        Route::put('admin/hr/settings', [HrSettingController::class, 'update'])->name('admin.hr.settings.update');
     });
 
     Route::middleware('permission:leave.manage')->scopeBindings()->group(function () {

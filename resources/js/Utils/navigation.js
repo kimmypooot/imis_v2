@@ -306,6 +306,7 @@ export const hrNavItems = [
         ],
     },
     { label: 'Cutover Readiness', href: '/admin/hr/readiness', icon: 'checkCircle', permission: 'leave.manage' },
+    { label: 'HR Settings', href: '/admin/hr/settings', icon: 'cog', permission: 'hr_settings.manage', keywords: 'reminders certifying officer accountant' },
 ];
 
 /**

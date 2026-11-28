@@ -7,7 +7,7 @@ import { Head } from '@inertiajs/vue3';
  * the browser. No app layout: just the form.
  *
  * `certified` — HR's copy carries the certification and the certifying
- * officer (System Settings → Human Resources); the employee's own
+ * officer (HR → HR Settings); the employee's own
  * printout is marked as a copy for reference.
  */
 const props = defineProps({

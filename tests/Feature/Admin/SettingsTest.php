@@ -63,7 +63,7 @@ class SettingsTest extends TestCase
             ->assertInertia(fn ($page) => $page
                 ->component('Admin/Settings/Index')
                 ->where('canUpdate', false)
-                ->has('groups', 10)
+                ->has('groups', 9)
                 ->where('groups.0.key', 'general')
                 ->where('groups.0.settings.0.key', 'organization_name')
                 ->where('groups.0.settings.0.editable', false));
@@ -177,7 +177,6 @@ class SettingsTest extends TestCase
             'url: javascript scheme' => ['contact', 'contact_website_url', 'javascript:alert(1)'],
             'url: ftp scheme' => ['contact', 'contact_website_url', 'ftp://csc.gov.ph'],
             'email: invalid' => ['contact', 'contact_email', 'not-an-email'],
-            'select: not an option' => ['human_resources', 'hr_certifying_officer_position', 'Regional Director'],
         ];
     }
 
@@ -206,26 +205,16 @@ class SettingsTest extends TestCase
         $this->assertSame('https://example.gov.ph/ro8', Settings::get('contact_website_url'));
     }
 
-    public function test_certifying_officer_position_is_one_of_its_options_or_unset(): void
+    public function test_human_resources_settings_are_not_on_system_settings(): void
     {
         $editor = $this->editor();
 
         $this->actingAs($editor)->get('/admin/settings')->assertInertia(fn ($page) => $page
-            ->where('groups.4.settings.1.type', 'select')
-            ->where('groups.4.settings.1.options', [
-                'Chief Human Resource Specialist, Human Resource Division',
-                'Director IV',
-                'Director III',
-            ]));
+            ->where('groups', fn ($groups) => ! collect($groups)->pluck('key')->contains('human_resources')));
 
         $this->actingAs($editor)
             ->put('/admin/settings/human_resources', ['settings' => ['hr_certifying_officer_position' => 'Director IV']])
-            ->assertSessionHasNoErrors();
-        $this->assertSame('Director IV', Settings::get('hr_certifying_officer_position'));
-
-        $this->actingAs($editor)
-            ->put('/admin/settings/human_resources', ['settings' => ['hr_certifying_officer_position' => '']])
-            ->assertSessionHasNoErrors();
+            ->assertForbidden();
         $this->assertNull(Settings::get('hr_certifying_officer_position'));
     }
 
@@ -421,7 +410,11 @@ class SettingsTest extends TestCase
         $keys = collect($response->viewData('page')['props']['groups'])
             ->flatMap(fn ($group) => collect($group['settings'])->pluck('key'));
 
-        $this->assertEqualsCanonicalizing(array_keys(SettingRegistry::definitions()), $keys->all());
+        // Every defined setting but Human Resources (HR → HR Settings), and nothing else.
+        $expected = collect(SettingRegistry::definitions())
+            ->filter(fn (array $definition) => $definition['group']->onSystemSettings())
+            ->keys()->all();
+        $this->assertEqualsCanonicalizing($expected, $keys->all());
     }
 
     public function test_no_defined_setting_looks_like_a_credential(): void
