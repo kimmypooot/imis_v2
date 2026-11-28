@@ -1,4 +1,5 @@
 <script setup>
+import EmptyState from '@cscro8/ui/Components/UI/EmptyState.vue';
 import { computed, ref } from 'vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import AdminLayout from '../../../../Layouts/AdminLayout.vue';
@@ -167,7 +168,7 @@ const remove = async (contract) => {
 
     <Modal :open="history !== null" :title="history ? `Contracts — ${history.name}` : 'Contracts'" size="lg" @close="historyId = null">
         <template v-if="history">
-            <p v-if="!history.contracts.length" class="text-sm text-text-muted">No contract recorded yet.</p>
+            <EmptyState v-if="!history.contracts.length" icon="documentText" title="No contract recorded yet" />
             <ul v-else class="divide-y divide-border">
                 <li v-for="contract in history.contracts" :key="contract.id" class="flex flex-wrap items-start justify-between gap-3 py-3 text-sm">
                     <div>

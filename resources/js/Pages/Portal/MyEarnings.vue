@@ -1,4 +1,5 @@
 <script setup>
+import EmptyState from '@cscro8/ui/Components/UI/EmptyState.vue';
 import { computed } from 'vue';
 import { Head, Link } from '@inertiajs/vue3';
 import PortalLayout from '../../Layouts/PortalLayout.vue';
@@ -98,8 +99,8 @@ const historyColumns = [
         A scheduled deduction is not proof it was collected or remitted.
     </Alert>
 
-    <Card v-if="!latest" title="Nothing to show yet" icon="database">
-        <p class="text-sm text-text-muted">No payroll has been finalized for you yet. Your figures appear here once HR finalizes a month.</p>
+    <Card v-if="!latest">
+        <EmptyState icon="database" title="Nothing to show yet" description="No payroll has been finalized for you yet. Your figures appear here once HR finalizes a month." />
     </Card>
 
     <template v-else>

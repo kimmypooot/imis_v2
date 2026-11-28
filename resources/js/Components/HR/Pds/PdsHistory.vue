@@ -1,4 +1,5 @@
 <script setup>
+import EmptyState from '@cscro8/ui/Components/UI/EmptyState.vue';
 import { Link } from '@inertiajs/vue3';
 import Card from '@cscro8/ui/Components/UI/Card.vue';
 import StatusBadge from '@cscro8/ui/Components/UI/StatusBadge.vue';
@@ -19,7 +20,7 @@ const badge = { submitted: 'info', verified: 'active', returned: 'inactive', sup
 
 <template>
     <Card title="Submissions" icon="clock" description="Each one is an exact copy of the PDS as it was signed.">
-        <p v-if="history.length === 0" class="text-sm text-text-muted">No submissions yet.</p>
+        <EmptyState v-if="history.length === 0" icon="documentText" title="No submissions yet" description="Each PDS you sign and submit is kept here as an exact copy." />
         <ul v-else class="divide-y divide-border">
             <li v-for="item in history" :key="item.id" class="flex flex-wrap items-start justify-between gap-3 py-3 first:pt-0 last:pb-0">
                 <div class="min-w-0 space-y-0.5">

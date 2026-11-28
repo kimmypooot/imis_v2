@@ -419,8 +419,11 @@ toast.success('Saved.');   // also .info, .warning, .error</code></pre>
             </div>
         </Card>
 
-        <Card title="Empty state">
-            <EmptyState title="No records found" description="This is what an empty list looks like." icon="info" />
+        <Card title="Empty state" description="A blank record card with the icon at its corner. Use compact in tight spots: menus, side panels, small cards.">
+            <div class="grid gap-6 lg:grid-cols-2">
+                <EmptyState title="No records found" description="This is what an empty list looks like." icon="documentText" />
+                <EmptyState compact title="Nothing waiting" description="The compact form, for small spaces." icon="check" />
+            </div>
         </Card>
 
         <Card title="Loading &amp; empty tables" description="Placeholder rows while data loads; an empty state with an optional action when there is none.">

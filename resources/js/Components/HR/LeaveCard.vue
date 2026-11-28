@@ -5,7 +5,6 @@ import FilterButtons from '@cscro8/ui/Components/UI/FilterButtons.vue';
 import StatusBadge from '@cscro8/ui/Components/UI/StatusBadge.vue';
 import ActionButton from '@cscro8/ui/Components/UI/ActionButton.vue';
 import EmptyState from '@cscro8/ui/Components/UI/EmptyState.vue';
-import Icon from '@cscro8/ui/Components/UI/Icon.vue';
 import { formatCalendarDate, formatDateTime } from '../../Utils/datetime';
 
 /**
@@ -188,41 +187,20 @@ const total = (key, field) => props.monthly.months.reduce((sum, month) => sum + 
             </template>
 
             <!-- Nothing on the card this year: a blank card, not a bare line of text. -->
-            <div v-else-if="isEmpty" class="flex flex-col items-center px-4 py-10 text-center">
-                <div class="relative mb-6 h-32 w-48 motion-safe:animate-rise" aria-hidden="true">
-                    <div class="absolute inset-0 translate-x-3 translate-y-2 rotate-6 rounded-xl border border-border bg-surface-muted" />
-                    <div class="absolute inset-0 -rotate-3 overflow-hidden rounded-xl border border-border bg-surface shadow-sm">
-                        <div class="flex items-center gap-1.5 bg-primary/10 px-3 py-2">
-                            <span class="h-1.5 w-10 rounded-full bg-primary/50" />
-                            <span class="ml-auto h-1.5 w-6 rounded-full bg-primary/30" />
-                        </div>
-                        <div class="space-y-2.5 px-3 py-3">
-                            <div v-for="row in 4" :key="row" class="flex items-center gap-2">
-                                <span class="h-1.5 w-6 rounded-full bg-border-strong/60" />
-                                <span class="h-1.5 flex-1 rounded-full border-t border-dashed border-border-strong" />
-                                <span class="h-1.5 w-4 rounded-full bg-border" />
-                            </div>
-                        </div>
-                    </div>
-                    <span class="absolute -bottom-3 -right-3 flex h-11 w-11 items-center justify-center rounded-full bg-info-bg text-link shadow-sm ring-4 ring-surface motion-safe:animate-pop">
-                        <Icon name="calendar" size="md" />
-                    </span>
-                </div>
-
-                <p class="text-base font-semibold text-text">No leave entries for {{ year }} yet</p>
-                <p class="mt-1 max-w-md text-sm text-text-muted">
-                    <template v-if="canReverse">Credits earned, leave taken and adjustments will show here once they're posted for this year.</template>
-                    <template v-else>Your monthly credits and the leave you take will show here as HR posts them. Pick another year to see earlier cards.</template>
-                </p>
-
-                <ul v-if="balances.length" class="mt-5 flex flex-wrap justify-center gap-2" :aria-label="`Brought forward from ${year - 1}`">
+            <EmptyState
+                v-else-if="isEmpty"
+                icon="calendar"
+                :title="`No leave entries for ${year} yet`"
+                :description="canReverse ? 'Credits earned, leave taken and adjustments will show here once they’re posted for this year.' : 'Your monthly credits and the leave you take will show here as HR posts them. Pick another year to see earlier cards.'"
+            >
+                <ul v-if="balances.length" class="flex flex-wrap justify-center gap-2" :aria-label="`Brought forward from ${year - 1}`">
                     <li class="self-center text-xs text-text-muted">Brought forward from {{ year - 1 }}:</li>
                     <li v-for="balance in balances" :key="balance.type_id" class="rounded-full border border-border bg-surface-muted px-3 py-1 text-xs">
                         <span class="font-medium text-text">{{ balance.code }}</span>
                         <span class="ml-1 tabular-nums text-text-muted">{{ days(forwardOf(balance.type_id)) }}</span>
                     </li>
                 </ul>
-            </div>
+            </EmptyState>
 
             <template v-else>
             <p class="mb-3 text-sm text-text-muted">

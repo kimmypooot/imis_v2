@@ -1,4 +1,5 @@
 <script setup>
+import EmptyState from '@cscro8/ui/Components/UI/EmptyState.vue';
 import { computed } from 'vue';
 import { Deferred, Link } from '@inertiajs/vue3';
 import Card from '@cscro8/ui/Components/UI/Card.vue';
@@ -156,7 +157,7 @@ const bothCharts = computed(() => Boolean(props.dashboard.loginTrend && props.da
             <template #actions>
                 <Link href="/admin/audit-logs" class="text-sm font-medium text-link hover:text-primary-hover">View audit log</Link>
             </template>
-            <p v-if="!dashboard.recentActivity.length" class="py-6 text-center text-sm text-text-muted">No activity yet.</p>
+            <EmptyState v-if="!dashboard.recentActivity.length" icon="clipboard" title="No activity yet" description="Changes made by administrators will be listed here." />
             <ul v-else class="divide-y divide-border">
                 <li
                     v-for="entry in dashboard.recentActivity"

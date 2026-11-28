@@ -124,7 +124,7 @@ const hasContactInfo = computed(() =>
                     :subtitle="application.short_name"
                 />
             </div>
-            <EmptyState v-else title="No systems from this unit yet" class="mt-3" />
+            <EmptyState v-else compact title="No systems from this unit yet" class="mt-3" />
         </section>
     </div>
 </template>

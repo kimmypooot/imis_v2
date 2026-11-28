@@ -1,4 +1,5 @@
 <script setup>
+import EmptyState from '@cscro8/ui/Components/UI/EmptyState.vue';
 import Badge from '@cscro8/ui/Components/UI/Badge.vue';
 import { computed } from 'vue';
 import { Link } from '@inertiajs/vue3';
@@ -216,7 +217,7 @@ const onLeaveToday = computed(() => props.hr.leave?.onLeaveToday.length ?? 0);
                         </thead>
                         <tbody>
                             <tr v-if="!hr.leave.recent.length">
-                                <td colspan="3" class="px-3 py-6 text-center text-text-muted">No leave applications yet.</td>
+                                <td colspan="3" class="!p-0"><EmptyState compact icon="calendar" title="No leave applications yet" /></td>
                             </tr>
                             <tr v-for="item in hr.leave.recent" :key="item.id">
                                 <td>
