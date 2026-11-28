@@ -172,6 +172,29 @@ class PdsFormTest extends TestCase
         $this->assertSame('Passport', $sections['government_id']['government_id_type']);
     }
 
+    public function test_the_excel_copy_writes_the_spouse_business_address_in_the_entries_font(): void
+    {
+        $file = tempnam(sys_get_temp_dir(), 'pds');
+        file_put_contents($file, app(PdsFormWorkbook::class)->build(app(PdsForm::class)->pages($this->pds(), null)));
+        $zip = new \ZipArchive;
+        $zip->open($file);
+        $sheet = (string) $zip->getFromName('xl/worksheets/sheet1.xml');
+        $styles = (string) $zip->getFromName('xl/styles.xml');
+        $zip->close();
+        @unlink($file);
+
+        preg_match('/<cellXfs[^>]*>(.*?)<\/cellXfs>/s', $styles, $list);
+        preg_match_all('/<xf [^>]*?(?:\/>|>.*?<\/xf>)/s', $list[1], $xfs);
+        $font = function (string $ref) use ($sheet, $xfs): string {
+            preg_match('/<c r="'.$ref.'" s="(\d+)"/', $sheet, $cell);
+            preg_match('/fontId="(\d+)"/', $xfs[0][(int) $cell[1]], $id);
+
+            return $id[1];
+        };
+
+        $this->assertSame($font('D40'), $font('D41'));
+    }
+
     public function test_employees_and_hr_download_the_excel_copy_and_hr_downloads_are_audited(): void
     {
         Storage::fake('local');
