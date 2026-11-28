@@ -29,6 +29,7 @@ defineProps({
         <template v-for="field in fields" :key="field.key">
             <div v-if="field.type === 'checkbox'" class="sm:col-span-2">
                 <Checkbox :id="`${idPrefix}-${field.key}`" v-model="form[field.key]" :label="field.label" />
+                <p v-if="field.help && !form.errors[field.key]" class="mt-1 text-xs text-text-muted">{{ field.help }}</p>
                 <InputError :message="form.errors[field.key]" />
             </div>
 

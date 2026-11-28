@@ -13,6 +13,7 @@ use App\Models\OrganizationalUnit;
 use App\Support\HR\OfficeHeads;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -39,8 +40,9 @@ class OrganizationalUnitController extends Controller
 
         return Inertia::render('Admin/OrganizationalUnits/Index', [
             // Who heads each office today (by position, or by designation).
-            'organizationalUnits' => $units->map(fn (OrganizationalUnit $unit) => [
-                ...$unit->toArray(),
+            'organizationalUnits' => $this->inTreeOrder($units)->map(fn (array $entry) => [
+                ...($unit = $entry['unit'])->toArray(),
+                'depth' => $entry['depth'],
                 'head' => ($head = $heads->all()[$unit->id] ?? null) ? [
                     'name' => $head['user']->name,
                     'position' => $head['user']->position,
@@ -92,6 +94,32 @@ class OrganizationalUnitController extends Controller
         );
 
         return back()->with('status', "{$organizationalUnit->name} was ".strtolower($this->activationVerb($organizationalUnit->status)).'.');
+    }
+
+    /**
+     * Lists each office right after its parent (sub-offices one level
+     * deeper), keeping the display order among siblings. An office whose
+     * parent isn't in the list, e.g. filtered out by a search, shows at
+     * the top level.
+     *
+     * @param  Collection<int, OrganizationalUnit>  $units
+     * @return Collection<int, array{unit: OrganizationalUnit, depth: int}>
+     */
+    private function inTreeOrder(Collection $units): Collection
+    {
+        $listedIds = $units->pluck('id')->flip();
+        $childrenOf = $units->groupBy(fn (OrganizationalUnit $unit) => $listedIds->has($unit->parent_id) ? $unit->parent_id : 0);
+        $ordered = collect();
+
+        $visit = function (int $parentId, int $depth) use (&$visit, $childrenOf, $ordered): void {
+            foreach ($childrenOf->get($parentId, []) as $unit) {
+                $ordered->push(['unit' => $unit, 'depth' => $depth]);
+                $visit($unit->id, $depth + 1);
+            }
+        };
+        $visit(0, 0);
+
+        return $ordered;
     }
 
     /**
