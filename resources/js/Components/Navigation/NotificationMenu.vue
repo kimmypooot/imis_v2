@@ -63,8 +63,12 @@ const fetchRecent = async () => {
     items.value = data.notifications;
     count.value = data.unread;
 
-    // Something new came in: refresh the sidebar counts (e.g. new feedback) too.
-    if (arrived) router.reload({ only: ['badges'] });
+    // Something new came in: refresh the sidebar counts (e.g. new feedback) too,
+    // and tell the page (the dashboard refreshes "Needs your attention").
+    if (arrived) {
+        router.reload({ only: ['badges'] });
+        window.dispatchEvent(new CustomEvent('imis:notifications-arrived'));
+    }
 };
 
 const load = async () => {
