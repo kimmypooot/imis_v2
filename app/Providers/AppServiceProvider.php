@@ -10,12 +10,14 @@ use App\Models\ApprovalDelegation;
 use App\Models\Changelog;
 use App\Models\Committee;
 use App\Models\CommitteeMember;
+use App\Models\CompensationItem;
 use App\Models\DataCorrectionRequest;
 use App\Models\Employee;
 use App\Models\EmployeeAssignment;
 use App\Models\EmployeeDocument;
 use App\Models\EmployeeLoan;
 use App\Models\EmployeePayItem;
+use App\Models\EmploymentCertificate;
 use App\Models\Feedback;
 use App\Models\FwaArrangement;
 use App\Models\FwaReport;
@@ -183,6 +185,8 @@ class AppServiceProvider extends ServiceProvider
             'employee_document' => EmployeeDocument::class,
             'saln' => Saln::class,
             'salary_notice' => SalaryNotice::class,
+            'employment_certificate' => EmploymentCertificate::class,
+            'compensation_item' => CompensationItem::class,
             'employee_assignment' => EmployeeAssignment::class,
             'plantilla_item' => PlantillaItem::class,
             'position' => Position::class,

@@ -43,6 +43,12 @@ class TestDataReset
             'description' => 'Generated Notices of Salary Adjustment and of Step Increment.',
             'tables' => ['salary_notices'],
         ],
+        'employment_certificates' => [
+            'label' => 'Certificates of Employment',
+            'description' => 'Issued Certificates of Employment and their e-signatures (the compensation items stay).',
+            'tables' => ['employment_certificates'],
+            'files' => ['employment_certificates' => ['signature_path']],
+        ],
         'saln' => [
             'label' => 'SALN',
             'description' => 'Statements, their versions and history, and exemptions.',

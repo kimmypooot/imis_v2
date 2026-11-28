@@ -28,6 +28,7 @@ enum EmployeeDocumentType: string
     case TrainingCertificate = 'training_certificate';
     case OfficeOrder = 'office_order';
     case ServiceRecord = 'service_record';
+    case CertificateOfEmployment = 'certificate_of_employment';
     case Clearance = 'clearance';
     case Other = 'other';
 
@@ -54,6 +55,7 @@ enum EmployeeDocumentType: string
             self::TrainingCertificate => 'Training Certificate',
             self::OfficeOrder => 'Office Order / Designation',
             self::ServiceRecord => 'Service Record',
+            self::CertificateOfEmployment => 'Certificate of Employment',
             self::Clearance => 'Clearance',
             self::Other => 'Other',
         };
@@ -69,7 +71,7 @@ enum EmployeeDocumentType: string
             self::NbiClearance, self::MedicalCertificate, self::Saln => 'personal',
             self::Diploma, self::TranscriptOfRecords, self::Eligibility, self::ProfessionalLicense,
             self::TrainingCertificate => 'qualifications',
-            self::PerformanceRating, self::ServiceRecord, self::Clearance => 'service',
+            self::PerformanceRating, self::ServiceRecord, self::CertificateOfEmployment, self::Clearance => 'service',
             self::Other => 'other',
         };
     }

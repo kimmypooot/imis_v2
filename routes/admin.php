@@ -14,6 +14,7 @@ use App\Http\Controllers\Admin\BrandingController;
 use App\Http\Controllers\Admin\ChangelogController;
 use App\Http\Controllers\Admin\CommitteeController;
 use App\Http\Controllers\Admin\CommitteeMemberController;
+use App\Http\Controllers\Admin\CompensationItemController;
 use App\Http\Controllers\Admin\DashboardLayoutController;
 use App\Http\Controllers\Admin\DataCorrectionController;
 use App\Http\Controllers\Admin\DtrManagementController;
@@ -28,6 +29,7 @@ use App\Http\Controllers\Admin\EmployeePdsController;
 use App\Http\Controllers\Admin\EmployeePdsImportController;
 use App\Http\Controllers\Admin\EmployeePunchController;
 use App\Http\Controllers\Admin\EmployeeServiceRecordController;
+use App\Http\Controllers\Admin\EmploymentCertificateController;
 use App\Http\Controllers\Admin\FeedbackController;
 use App\Http\Controllers\Admin\FlexibleWorkController;
 use App\Http\Controllers\Admin\HolidayController;
@@ -587,6 +589,24 @@ Route::middleware('auth')->group(function () {
         Route::post('admin/hr/salary-notices/file', [SalaryNoticeController::class, 'fileMany'])->middleware('throttle:30,1')->name('admin.hr.salary-notices.file-many');
         Route::post('admin/hr/salary-notices/{notice}/file', [SalaryNoticeController::class, 'file'])->whereNumber('notice')->name('admin.hr.salary-notices.file');
         Route::delete('admin/hr/salary-notices/{notice}', [SalaryNoticeController::class, 'destroy'])->whereNumber('notice')->name('admin.hr.salary-notices.destroy');
+    });
+
+    // Certificates of Employment (with the annual gross compensation): HRD
+    // issues, prints and files them, and keeps the compensation items. The
+    // signatory signs with their e-signature (EmploymentCertificatePolicy).
+    Route::middleware('permission:employment_certificates.manage')->group(function () {
+        Route::get('admin/hr/employment-certificates', [EmploymentCertificateController::class, 'index'])->name('admin.hr.employment-certificates.index');
+        Route::post('admin/hr/employment-certificates', [EmploymentCertificateController::class, 'store'])->name('admin.hr.employment-certificates.store');
+        Route::get('admin/hr/employment-certificates/print', [EmploymentCertificateController::class, 'print'])->name('admin.hr.employment-certificates.print');
+        Route::get('admin/hr/employment-certificates/{certificate}/signature', [EmploymentCertificateController::class, 'signature'])->whereNumber('certificate')->name('admin.hr.employment-certificates.signature');
+        Route::post('admin/hr/employment-certificates/{certificate}/sign', [EmploymentCertificateController::class, 'sign'])->whereNumber('certificate')->middleware('throttle:10,1')->name('admin.hr.employment-certificates.sign');
+        Route::post('admin/hr/employment-certificates/{certificate}/file', [EmploymentCertificateController::class, 'file'])->whereNumber('certificate')->name('admin.hr.employment-certificates.file');
+        Route::delete('admin/hr/employment-certificates/{certificate}', [EmploymentCertificateController::class, 'destroy'])->whereNumber('certificate')->name('admin.hr.employment-certificates.destroy');
+
+        Route::post('admin/hr/compensation-items', [CompensationItemController::class, 'store'])->name('admin.hr.compensation-items.store');
+        Route::put('admin/hr/compensation-items/{item}', [CompensationItemController::class, 'update'])->whereNumber('item')->name('admin.hr.compensation-items.update');
+        Route::post('admin/hr/compensation-items/{item}/move', [CompensationItemController::class, 'move'])->whereNumber('item')->name('admin.hr.compensation-items.move');
+        Route::delete('admin/hr/compensation-items/{item}', [CompensationItemController::class, 'destroy'])->whereNumber('item')->name('admin.hr.compensation-items.destroy');
     });
 
     // SALN: HRD's compliance list, exemptions, receiving, filing and encoding

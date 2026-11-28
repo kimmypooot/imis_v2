@@ -5648,6 +5648,89 @@ The legacy IMIS had no notices.
 ### Tests
 `tests/Feature/HR/SalaryNoticesTest.php`.
 
+## Human Resources: Certificates of Employment — IMPLEMENTED
+
+A "CERTIFICATION" that someone is an employee of the Regional Office
+since a date, in their current position, status, grade and step, with
+their annual gross compensation. It follows HRD's own certificate
+(December 2024). HRD issues it on request. There is no employee
+self-service, and the legacy IMIS had no equivalent. Page: Admin → HR →
+Certificates of Employment (`/admin/hr/employment-certificates`), with
+three tabs: certificates (the register), issue, and items.
+
+### Compensation items (`compensation_items`, `CompensationItem`)
+- **What they are:** the rows below the basic salary, kept by HRD, in
+  print order (move up or down). Each one is one of
+  `CompensationBasis`:
+  - a fixed monthly amount: shown monthly and ×12 a year (PERA, rice,
+    BCA);
+  - a fixed annual amount: clothing, SRI, CNA, cash gifts…;
+  - a multiple of the monthly basic salary: mid-year and year-end
+    bonuses, MYEA, YEEA, SWA.
+- **Turning off and deleting:** an item turned off is left off new
+  certificates. Deleting one never changes an issued certificate.
+- **Starting list:** the migration adds the 22 rows of HRD's certificate
+  with its 2024 amounts. HRD updates them.
+- **Not payroll:** separate from Payroll's pay components (user's
+  decision).
+
+### Issuing (`App\Support\HR\EmploymentCertificates\EmploymentCertificates`)
+- **Who can get one:** anyone holding a plantilla item now (an open,
+  complete period). The salary is what that period pays today
+  (`SalarySchedules::salaryOf`).
+- **The draft:** IMIS fills in the rest, and HRD checks it before
+  issuing:
+  - Mr./Ms. (or the account's honorific) and his/her, from the account;
+  - "since": the CSC entry date, else the original appointment date,
+    else the first plantilla period;
+  - the rows: the basic salary plus each active item.
+- **What HRD can change for one certificate:** untick a row, change an
+  amount, add a row, and edit the purpose ("for whatever legal purpose
+  this may serve him") and the issue date.
+- **What the server always sets:** it re-reads the position, status,
+  grade, step and salary from the plantilla. It counts a monthly row
+  twelve times and adds up the total.
+- **Snapshot:** each certificate stores everything it prints. Numbered
+  `COE-YYYY-NNNNN`.
+- **Own certificate:** HRD may issue their own, unlike NOSA (user's
+  decision).
+- **Signatory:** the head of HRD, meaning whoever holds the Chief HRS item
+  at HRD or is designated head (`PayslipApprovers`). The position line is
+  editable, as printed.
+
+### Signing
+- **Default:** the signature space is blank. It is signed by hand, or the
+  saved PDF is signed with PNPKI outside IMIS.
+- **E-signature (optional):** the signatory, and only the signatory, can
+  sign in IMIS with their saved e-signature after entering their
+  password. This takes a snapshot copy of the signature, like leave and
+  the DTR.
+
+### Printing (`Pages/HR/EmploymentCertificatePrint.vue`)
+- **Page:** A4 on the NOSA & NOSI letterhead
+  (`csc-ro8-letterhead-a4.jpg`), with a switch to turn the letterhead off.
+- **Text and table:** Arial 11 pt. The table is in Calibri with ₱ columns,
+  and tightens past 24 rows so the page still fits above the footer.
+- **Bottom of the page:** the lower left is left free for the notary.
+  The signatory is on the right.
+- **File name:** the page title is `COE_Surname, First name`.
+
+### Filing, access, audit
+- **Filing:** the signed copy goes to the 201 File as "Certificate of
+  Employment" (Service & performance). After that the certificate can't
+  be deleted. An unfiled one can be deleted and issued again.
+- **Permission:** `employment_certificates.manage`, given to HR Staff only
+  (migration `2027_05_03_090001`). Super Administrators pass
+  automatically. Filing also needs `manageDocuments` on the employee.
+- **Audit events:**
+  - `employment_certificate.issued`, `signed`, `deleted`, `filed` and
+    `printed`. Printing someone else's certificate counts as a
+    personal-data access.
+  - `compensation_item.saved` and `deleted`.
+
+### Tests
+`tests/Feature/HR/EmploymentCertificatesTest.php`.
+
 ## Calendar of Activities — IMPLEMENTED
 
 The regional calendar. Every office posts its own activities; PALD (the

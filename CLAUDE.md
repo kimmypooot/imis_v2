@@ -92,6 +92,10 @@ particular:
   signature space left blank (the Regional Director's wish; alternate is the
   Director III), signed outside IMIS, and filed in the 201 File. IMIS sends
   no email. Directors' notices come from the Central Office.
+  Certificates of Employment (Admin → HR) are done: HRD-only, with the
+  annual gross compensation from HRD-managed compensation items (separate
+  from payroll), the NOSA letterhead, a notary space, and an optional
+  e-signature by the head of HRD (otherwise by hand or PNPKI).
   Progress and next steps: `docs/hr-checkpoint.md`.
 - GAD Corner (`../gad-corner-v2`, a separate app under the hub like JPortal)
   replaces the legacy GAD Corner panel (`../gad-corner`, reference only).

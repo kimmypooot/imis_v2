@@ -167,6 +167,11 @@ enum PermissionName: string
     // them and filing the signed copies in the 201 File. Never your own.
     case SalaryNoticesManage = 'salary_notices.manage';
 
+    // Certificates of Employment (with the annual gross compensation):
+    // issuing, printing, deleting and filing them, and keeping the
+    // compensation items. HRD only; their own certificates included.
+    case EmploymentCertificatesManage = 'employment_certificates.manage';
+
     // HR-6 leave. `view` reads everyone's leave cards; `manage` maintains
     // leave types and holidays, employees' leave settings, opening
     // balances and adjustments, and runs accrual (never on their own card).
