@@ -2,23 +2,22 @@
 
 namespace App\Support\Admin;
 
+use App\Enums\AuditEvent;
 use App\Enums\PermissionName;
 use App\Enums\UserStatus;
 use App\Models\Application;
 use App\Models\ApplicationAccess;
 use App\Models\AuditLog;
 use App\Models\LoginHistory;
-use App\Models\OrganizationalUnit;
-use App\Models\Role;
 use App\Models\User;
 use Carbon\CarbonPeriod;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 /**
- * The legacy admin dashboard's numbers (admin/index.php + dashboard.js):
- * metric cards, the login trend, users per IMIS role / office, access per
- * system, top systems, users without access, and recent admin activity.
+ * The admin dashboard's figures: metric cards, the login trend, access per
+ * system and recent admin activity. What needs doing (including accounts
+ * without system access) is AdminAttention.
  *
  * Every section is computed only if the viewer may see the underlying
  * module, and every figure is a real count — a section the viewer can't
@@ -49,14 +48,12 @@ class AdminDashboard
                 'access' => $access && $users ? $this->accessMetrics() : null,
                 'logins' => $logs || $sessions ? [
                     'today' => $logs ? LoginHistory::query()->where('logged_in_at', '>=', today())->count() : null,
+                    'failedToday' => $logs ? AuditLog::query()->where('event', AuditEvent::AuthLoginFailed)->where('created_at', '>=', today())->count() : null,
                     'activeSessions' => $sessions ? $this->activeSessionCount() : null,
                 ] : null,
             ],
             'loginTrend' => $logs ? $this->loginTrend() : null,
-            'roleCounts' => $users ? $this->roleCounts() : null,
-            'usersByOffice' => $users ? $this->usersByOffice() : null,
             'accessBySystem' => $access ? $this->accessBySystem() : null,
-            'usersWithoutAccess' => $access && $users ? $this->usersWithoutAccess() : null,
             'recentActivity' => $logs ? $this->recentActivity() : null,
         ];
     }
@@ -142,44 +139,9 @@ class AdminDashboard
     }
 
     /**
-     * @return array{labels: array<int, string>, values: array<int, int>}
-     */
-    private function roleCounts(): array
-    {
-        $roles = Role::query()->withCount('users')->orderByDesc('users_count')->orderBy('display_name')->get(['id', 'display_name']);
-        $withoutRole = User::query()->doesntHave('roles')->count();
-
-        $rows = $roles->map(fn (Role $role) => [$role->display_name, $role->users_count])
-            ->push(['No IMIS role', $withoutRole])
-            ->filter(fn (array $row) => $row[1] > 0)
-            ->values();
-
-        return ['labels' => $rows->pluck(0)->all(), 'values' => $rows->pluck(1)->all()];
-    }
-
-    /**
-     * @return array{labels: array<int, string>, values: array<int, int>}
-     */
-    private function usersByOffice(): array
-    {
-        $counts = User::query()
-            ->select('organizational_unit_id', DB::raw('count(*) as total'))
-            ->groupBy('organizational_unit_id')
-            ->pluck('total', 'organizational_unit_id');
-        $names = OrganizationalUnit::query()->whereKey($counts->keys()->filter()->all())->get(['id', 'name', 'short_name'])->keyBy('id');
-
-        $rows = $counts
-            ->map(fn ($total, $unitId) => [$unitId ? ($names[$unitId]?->short_name ?: $names[$unitId]?->name) : 'Not set', (int) $total])
-            ->sortByDesc(1)
-            ->values();
-
-        return ['labels' => $rows->pluck(0)->all(), 'values' => $rows->pluck(1)->all()];
-    }
-
-    /**
-     * Grants per system (top 12), plus the ranked table rows.
+     * People with a role in each system (the 12 with the most).
      *
-     * @return array{labels: array<int, string>, values: array<int, int>, top: array<int, array<string, mixed>>}
+     * @return array{labels: array<int, string>, values: array<int, int>}
      */
     private function accessBySystem(): array
     {
@@ -188,46 +150,11 @@ class AdminDashboard
             ->orderByDesc('access_grants_count')
             ->orderBy('name')
             ->limit(12)
-            ->get(['id', 'name', 'short_name', 'status', 'under_maintenance']);
+            ->get(['id', 'name', 'short_name']);
 
         return [
             'labels' => $systems->map(fn (Application $system) => $system->short_name ?: $system->name)->all(),
             'values' => $systems->pluck('access_grants_count')->all(),
-            'top' => $systems->take(8)->map(fn (Application $system) => [
-                'id' => $system->id,
-                'name' => $system->name,
-                'status' => $system->under_maintenance ? 'maintenance' : $system->status->value,
-                'assigned' => $system->access_grants_count,
-            ])->values()->all(),
-        ];
-    }
-
-    /**
-     * Active accounts with no system access at all (the legacy "no
-     * access" table), so onboarding gaps are visible.
-     *
-     * @return array{total: int, users: array<int, array<string, mixed>>}
-     */
-    private function usersWithoutAccess(): array
-    {
-        $query = User::query()->where('status', UserStatus::Active->value)->doesntHave('applicationAccess');
-
-        return [
-            'total' => (clone $query)->count(),
-            'users' => $query
-                ->with(['organizationalUnit:id,name,short_name', 'roles:id,display_name'])
-                ->orderBy('name')
-                ->limit(50)
-                ->get(['id', 'name', 'position', 'organizational_unit_id', 'profile_photo_path'])
-                ->map(fn (User $user) => [
-                    'id' => $user->id,
-                    'name' => $user->name,
-                    'position' => $user->position,
-                    'photo_url' => $user->profile_photo_url,
-                    'office' => $user->organizationalUnit?->short_name ?: $user->organizationalUnit?->name,
-                    'roles' => $user->roles->pluck('display_name')->all(),
-                ])
-                ->all(),
         ];
     }
 

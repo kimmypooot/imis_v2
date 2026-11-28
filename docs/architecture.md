@@ -954,12 +954,9 @@ actual security boundary.
   read directly from the `auth.roles`/`auth.permissions` props
   `HandleInertiaRequests` already shares globally; no new backend prop
   was needed for this.
-- **Items requiring attention** — `AdminController::ATTENTION_SOURCES`
-  counts real inactive records (`status = inactive`) per module the user
-  can view, and only renders a module's row when that count is greater
-  than zero. This is deliberately the only "statistic" on the dashboard,
-  and it's a literal `COUNT(*) WHERE status = 'inactive'` — never a
-  fabricated or placeholder number.
+- **Items requiring attention** — replaced in November 2026 by
+  `Support/Admin/AdminAttention` (see "Admin dashboard" under Phase 19).
+  The inactive-record counts are gone: inactive is usually on purpose.
 - **Shortcuts** — "New …" links for every module whose `create`
   permission the admin holds.
 
@@ -974,9 +971,10 @@ group-rendering but kept the same responsive classes, keyboard handling
 
 ### Tests
 `tests/Feature/Admin/AdminDashboardTest.php` — guest redirect, 403
-without an admin-qualifying permission, and the "needs attention" counts:
-empty when nothing is inactive, correct real counts for permitted
-modules, and excluded entirely for modules the user can't view. Direct
+without an admin-qualifying permission, and the "needs attention" list
+(rewritten for `AdminAttention` in November 2026: tokens, lockouts,
+feedback, maintenance, lifecycle, health checks, scheduler grouping, and
+nothing the viewer can't open). Direct
 unauthorized route access for every individual admin module
 (`/admin/organizational-units`, `/admin/services`, `/admin/applications`,
 `/roles`, `/permissions`) was already covered per-module in Phase 5/6/7's
@@ -2411,6 +2409,32 @@ real counts only):
 - recent admin activity, plus the existing inactive-record counts
 
 It shows system administration only (`Components/Admin/SystemDashboard.vue`).
+
+**Revised November 2026 (3.0.0-beta.2): "Needs attention".** The page now
+leads with what to do, not how big things are. Layout, in full-width bands
+so no card sits beside one of a different length: the four metric tiles
+(Login Activity also counts failed sign-ins today); **Needs attention**;
+the login trend and access by system side by side at one height; Recent
+Admin Activity, one line per entry. The roles chart, users by office, the
+Top Systems table (a copy of access by system) and the users-without-access
+table (now a Needs attention item) were dropped, as were the
+inactive-record counts.
+
+`Support/Admin/AdminAttention` builds the list, as a deferred prop (the
+health checks touch the disk, cache, scheduler and legacy database). Each
+source shows only to whoever can open the page it links to:
+
+| Source | Permission | Shows when |
+|---|---|---|
+| `HealthChecks` (backups, mail, failed jobs, debug, HTTPS, legacy DB, scheduler) | `settings.view` | a check is warn/fail; scheduled tasks are one grouped row, and none while cron itself is down |
+| API tokens | `api_tokens.manage` | an integration's every unrevoked token has expired (problem), or none lasts past 14 days (warning) |
+| Systems in maintenance | `applications.view` | any system is under maintenance |
+| Sign-ins | `audit_logs.view` | a lockout, or 10+ failed sign-ins, in the last 24 hours |
+| Account lifecycle | `users.view` | `AccountLifecycle::due()` names accounts the nightly run will deactivate |
+| Accounts without access | `users.view` + `applications.manage_access` | an active account has no system access |
+| Feedback | `feedback.view` | feedback with status New |
+
+Items are ordered problem → warning → security → review → notice.
 
 ### Two management areas: Administration and Human Resources
 Since 2026-10-03, system administration and Human Resources are separate

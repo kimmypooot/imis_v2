@@ -15,7 +15,8 @@ defineOptions({ layout: AdminLayout });
  * dashboard (Admin/HR/Dashboard).
  */
 defineProps({
-    attention: { type: Array, required: true },
+    // Deferred (AdminAttention): null until it arrives.
+    attention: { type: Array, default: null },
     dashboard: { type: Object, required: true },
 });
 

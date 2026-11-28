@@ -1,47 +1,50 @@
 <script setup>
 import { computed } from 'vue';
-import { Link } from '@inertiajs/vue3';
+import { Deferred, Link } from '@inertiajs/vue3';
 import Card from '@cscro8/ui/Components/UI/Card.vue';
 import Badge from '@cscro8/ui/Components/UI/Badge.vue';
-import StatusBadge from '@cscro8/ui/Components/UI/StatusBadge.vue';
+import Icon from '@cscro8/ui/Components/UI/Icon.vue';
+import Skeleton from '@cscro8/ui/Components/UI/Skeleton.vue';
 import StatTile from '@cscro8/ui/Components/UI/StatTile.vue';
-import DataTable from '@cscro8/ui/Components/UI/DataTable.vue';
-import PersonCell from '@cscro8/ui/Components/UI/PersonCell.vue';
 import SimpleChart from '../Charts/SimpleChart.vue';
-import { useAuthorization } from '../../Composables/useAuthorization';
 import { formatDateTime } from '../../Utils/datetime';
 
 /**
- * The system administration dashboard (AdminDashboard): metric cards,
- * login trend, users per IMIS role / office, access per system, top
- * systems, users without access, recent activity and inactive records.
- * Each section only appears if the server sent it (permission-scoped).
+ * The system administration dashboard, in full-width bands so nothing
+ * sits beside a column of different length: metric tiles; "Needs
+ * attention" (AdminAttention, a deferred prop: health problems, expiring
+ * tokens, lockouts, accounts due for deactivation or without access, new
+ * feedback, ...); the login trend and access per system side by side at
+ * one height; recent admin activity, one line per entry. Each section
+ * only appears if the server sent it (permission-scoped).
  */
 const props = defineProps({
-    attention: { type: Array, required: true },
+    // Deferred: null until it arrives. [{ key, kind, title, meta, href, action }].
+    attention: { type: Array, default: null },
     dashboard: { type: Object, required: true },
 });
 
-const { can } = useAuthorization();
 const metrics = computed(() => props.dashboard.metrics);
 const percent = (part, whole) => (whole ? Math.round((part / whole) * 100) : 0);
 
-const topColumns = [
-    { key: 'name', label: 'System' },
-    { key: 'status', label: 'Status', align: 'center' },
-    { key: 'assigned', label: 'Assigned', align: 'right' },
-];
-const noAccessColumns = [
-    { key: 'name', label: 'Name' },
-    { key: 'roles', label: 'IMIS role', value: (row) => row.roles.join(', ') },
-    { key: 'position', label: 'Position', hidden: true, value: (row) => row.position ?? '' },
-    { key: 'office', label: 'Office', hidden: true, value: (row) => row.office ?? '' },
-];
+// Needs attention: the label and colour of each kind of item.
+const attentionKinds = {
+    problem: { label: 'Problem', class: 'bg-danger-bg text-danger-fg' },
+    warning: { label: 'Warning', class: 'bg-warning-bg text-warning-fg' },
+    security: { label: 'Security', class: 'bg-danger-bg text-danger-fg' },
+    review: { label: 'Review', class: 'bg-info-bg text-info-fg' },
+    notice: { label: 'Notice', class: 'bg-surface-muted text-text-muted' },
+};
+const problemCount = computed(() => (props.attention ?? []).filter((item) => item.kind === 'problem').length);
+
+// The two charts share one height so their cards line up.
+const chartHeight = computed(() => Math.max(260, (props.dashboard.accessBySystem?.labels.length ?? 0) * 26));
+const bothCharts = computed(() => Boolean(props.dashboard.loginTrend && props.dashboard.accessBySystem));
 </script>
 
 <template>
     <div class="space-y-4">
-        <!-- Row 1: metric cards -->
+        <!-- Metric tiles -->
         <div class="stagger grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <StatTile v-if="metrics.users" label="Total Users" :value="metrics.users.total" icon="users" tone="primary">
                 <span class="font-semibold text-success-fg">{{ metrics.users.active }}</span> active ·
@@ -71,115 +74,103 @@ const noAccessColumns = [
             </StatTile>
             <StatTile v-if="metrics.logins" label="Login Activity" :value="metrics.logins.today ?? '—'" icon="activity" tone="info">
                 logins today
+                <template v-if="metrics.logins.failedToday"> · <span class="font-semibold text-danger-fg">{{ metrics.logins.failedToday }} failed</span></template>
                 <template v-if="metrics.logins.activeSessions !== null">
                     · <Link href="/admin/sessions" class="font-semibold text-link hover:underline">{{ metrics.logins.activeSessions }} active now</Link>
                 </template>
             </StatTile>
         </div>
 
-        <!-- Row 2: login trend + IMIS roles -->
-        <div class="grid gap-4 xl:grid-cols-12">
-            <Card v-if="dashboard.loginTrend" title="Login Trend" description="Sign-ins per day, last 14 days" icon="activity" class="xl:col-span-8">
+        <!-- Needs attention: what to act on, each with the page that settles it -->
+        <section aria-labelledby="admin-attention-heading" class="rounded-lg border border-border bg-surface p-5 sm:p-6">
+            <Deferred data="attention">
+                <template #fallback>
+                    <h2 id="admin-attention-heading" class="text-lg font-semibold text-text">Needs attention</h2>
+                    <div class="mt-4 space-y-4" role="status" aria-label="Checking what needs attention">
+                        <div v-for="n in 2" :key="n" class="flex items-center gap-4">
+                            <Skeleton class="h-6 w-20 shrink-0" />
+                            <div class="min-w-0 flex-1 space-y-2">
+                                <Skeleton class="h-4 w-56 max-w-full" />
+                                <Skeleton class="h-3 w-96 max-w-full" />
+                            </div>
+                        </div>
+                    </div>
+                </template>
+
+                <div class="flex items-center justify-between gap-3">
+                    <h2 id="admin-attention-heading" class="text-lg font-semibold text-text">Needs attention</h2>
+                    <span v-if="attention?.length" class="rounded-full px-2.5 py-0.5 text-xs font-semibold" :class="problemCount ? 'bg-danger-bg text-danger-fg' : 'bg-warning-bg text-warning-fg'">
+                        {{ attention.length }} open
+                    </span>
+                </div>
+                <ul v-if="attention?.length" class="stagger mt-2 divide-y divide-border">
+                    <li v-for="item in attention" :key="item.key" class="flex items-center gap-4 py-3">
+                        <span class="w-20 shrink-0 rounded-md py-1 text-center text-xs font-semibold uppercase" :class="attentionKinds[item.kind]?.class">
+                            {{ attentionKinds[item.kind]?.label }}
+                        </span>
+                        <span class="min-w-0 flex-1">
+                            <span class="block text-sm font-medium text-text">{{ item.title }}</span>
+                            <span class="block truncate text-xs text-text-muted" :title="item.meta">{{ item.meta }}</span>
+                        </span>
+                        <Link
+                            :href="item.href"
+                            class="shrink-0 rounded-md border border-border px-3.5 py-2 text-sm font-semibold text-link transition-colors hover:bg-surface-muted focus:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+                        >
+                            {{ item.action }}<span class="sr-only">: {{ item.title }}</span>
+                        </Link>
+                    </li>
+                </ul>
+                <p v-else class="mt-3 flex items-center gap-2.5 text-sm text-text-muted">
+                    <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-success-bg text-success-fg" aria-hidden="true"><Icon name="checkCircle" size="sm" /></span>
+                    All clear. Nothing needs your attention.
+                </p>
+            </Deferred>
+        </section>
+
+        <!-- Login trend + access by system, one height -->
+        <div v-if="dashboard.loginTrend || dashboard.accessBySystem" class="grid gap-4" :class="{ 'xl:grid-cols-2': bothCharts }">
+            <Card v-if="dashboard.loginTrend" title="Login Trend" description="Sign-ins per day, last 14 days" icon="activity" class="min-w-0">
                 <SimpleChart
                     type="line"
                     :labels="dashboard.loginTrend.labels"
                     :values="dashboard.loginTrend.values"
                     label="Sign-ins"
+                    :height="chartHeight"
                     :summary="`Sign-ins per day over the last 14 days; ${dashboard.loginTrend.values.reduce((a, b) => a + b, 0)} in total.`"
                 />
             </Card>
-            <Card v-if="dashboard.roleCounts" title="IMIS Roles" description="People per IMIS role" icon="users" class="xl:col-span-4">
-                <SimpleChart
-                    type="bar"
-                    :labels="dashboard.roleCounts.labels"
-                    :values="dashboard.roleCounts.values"
-                    label="People"
-                    :height="Math.max(160, dashboard.roleCounts.labels.length * 34)"
-                    summary="Number of people holding each IMIS role."
-                />
-            </Card>
-        </div>
-
-        <!-- Row 3: users by office + access by system -->
-        <div class="grid gap-4 xl:grid-cols-12">
-            <Card v-if="dashboard.usersByOffice" title="Users by Office" icon="building" class="xl:col-span-5">
-                <SimpleChart
-                    type="bar"
-                    :labels="dashboard.usersByOffice.labels"
-                    :values="dashboard.usersByOffice.values"
-                    label="People"
-                    :height="Math.max(180, dashboard.usersByOffice.labels.length * 28)"
-                    summary="Number of user accounts in each office."
-                />
-            </Card>
-            <Card v-if="dashboard.accessBySystem" title="Access by System" description="People with a role in each system" icon="chartBar" class="xl:col-span-7">
+            <Card v-if="dashboard.accessBySystem" title="Access by System" description="People with a role in each system" icon="chartBar" class="min-w-0">
                 <SimpleChart
                     type="bar"
                     :labels="dashboard.accessBySystem.labels"
                     :values="dashboard.accessBySystem.values"
                     label="People with access"
-                    :height="Math.max(180, dashboard.accessBySystem.labels.length * 28)"
+                    :height="chartHeight"
                     summary="Number of people with a role in each system, most first."
                 />
             </Card>
         </div>
 
-        <!-- Row 4: top systems + users without access -->
-        <div class="grid gap-4 xl:grid-cols-12">
-            <Card v-if="dashboard.accessBySystem" title="Top Systems" icon="grid" class="xl:col-span-5">
-                <DataTable :columns="topColumns" :page-size-select="false" :rows="dashboard.accessBySystem.top" caption="Systems with the most people assigned" export-name="imis-top-systems" :searchable="false" :exportable="false" density="compact" empty-text="No systems yet.">
-                    <template #cell-status="{ row }"><StatusBadge :status="row.status" /></template>
-                    <template #cell-assigned="{ row }"><span class="tabular-nums">{{ row.assigned }}</span></template>
-                </DataTable>
-            </Card>
-
-            <Card
-                v-if="dashboard.usersWithoutAccess"
-                title="Users Without System Access"
-                :description="`${dashboard.usersWithoutAccess.total} active ${dashboard.usersWithoutAccess.total === 1 ? 'account' : 'accounts'}`"
-                icon="userPlus"
-                class="xl:col-span-7"
-            >
-                <template v-if="can('applications.manage_access')" #actions>
-                    <Link href="/admin/user-access" class="text-sm font-medium text-link hover:text-primary-hover">Assign access</Link>
-                </template>
-                <DataTable :columns="noAccessColumns" :rows="dashboard.usersWithoutAccess.users" caption="Active accounts with no system access" export-name="imis-users-without-access" :numbered="false" :default-page-size="10" density="compact" empty-text="Everyone active has access to at least one system.">
-                    <template #cell-name="{ row }">
-                        <PersonCell :name="row.name" :photo-url="row.photo_url" :href="`/admin/user-access?user=${row.id}`" :subtitle="[row.position, row.office].filter(Boolean).join(' · ')" />
-                    </template>
-                    <template #cell-roles="{ row }"><span class="text-xs">{{ row.roles.join(', ') || '—' }}</span></template>
-                </DataTable>
-            </Card>
-        </div>
-
-        <!-- Row 5: recent activity + needs attention -->
-        <div class="grid gap-4 xl:grid-cols-12">
-            <Card v-if="dashboard.recentActivity" title="Recent Admin Activity" icon="clipboard" class="xl:col-span-8">
-                <template #actions>
-                    <Link href="/admin/audit-logs" class="text-sm font-medium text-link hover:text-primary-hover">View audit log</Link>
-                </template>
-                <ul class="divide-y divide-border">
-                    <li v-if="!dashboard.recentActivity.length" class="py-6 text-center text-sm text-text-muted">No activity yet.</li>
-                    <li v-for="entry in dashboard.recentActivity" :key="entry.id" class="flex flex-wrap items-baseline gap-x-3 gap-y-1 py-2 text-sm">
-                        <Badge tone="info">{{ entry.event }}</Badge>
-                        <span class="min-w-0 flex-1 text-text">{{ entry.description }}</span>
-                        <span class="flex flex-col text-right text-xs text-text-muted">
-                            <span :title="entry.actor_label || undefined">{{ entry.actor }}</span>
-                            <time :datetime="entry.created_at">{{ formatDateTime(entry.created_at) }}</time>
-                        </span>
-                    </li>
-                </ul>
-            </Card>
-
-            <Card title="Needs Attention" description="Inactive records" icon="exclamation" class="xl:col-span-4">
-                <ul v-if="attention.length" class="divide-y divide-border">
-                    <li v-for="item in attention" :key="item.href" class="flex items-center justify-between py-2 text-sm">
-                        <Link :href="item.href" class="font-medium text-link hover:text-primary-hover">{{ item.label }}</Link>
-                        <Badge tone="warning">{{ item.inactiveCount }} inactive</Badge>
-                    </li>
-                </ul>
-                <p v-else class="text-sm text-text-muted">Nothing inactive — all clear.</p>
-            </Card>
-        </div>
+        <!-- Recent admin activity: one line per entry -->
+        <Card v-if="dashboard.recentActivity" title="Recent Admin Activity" icon="clipboard">
+            <template #actions>
+                <Link href="/admin/audit-logs" class="text-sm font-medium text-link hover:text-primary-hover">View audit log</Link>
+            </template>
+            <p v-if="!dashboard.recentActivity.length" class="py-6 text-center text-sm text-text-muted">No activity yet.</p>
+            <ul v-else class="divide-y divide-border">
+                <li
+                    v-for="entry in dashboard.recentActivity"
+                    :key="entry.id"
+                    class="grid gap-x-4 gap-y-1 py-2.5 text-sm sm:grid-cols-[13rem_minmax(0,1fr)_auto] sm:items-center"
+                >
+                    <span class="min-w-0"><Badge tone="info">{{ entry.event }}</Badge></span>
+                    <span class="min-w-0 truncate text-text" :title="entry.description">{{ entry.description }}</span>
+                    <span class="text-xs whitespace-nowrap text-text-muted sm:text-right">
+                        <span :title="entry.actor_label || undefined">{{ entry.actor }}</span> ·
+                        <time :datetime="entry.created_at">{{ formatDateTime(entry.created_at) }}</time>
+                    </span>
+                </li>
+            </ul>
+        </Card>
     </div>
 </template>

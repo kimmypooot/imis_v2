@@ -2,19 +2,24 @@
 
 namespace Tests\Feature\Admin;
 
+use App\Enums\ApiIntegration;
 use App\Enums\AuditEvent;
+use App\Enums\FeedbackStatus;
+use App\Models\ApiToken;
 use App\Models\Application;
 use App\Models\ApplicationAccess;
 use App\Models\ApplicationRole;
-use App\Models\Committee;
+use App\Models\AuditLog;
+use App\Models\Employee;
+use App\Models\Feedback;
 use App\Models\LoginHistory;
-use App\Models\OrganizationalUnit;
 use App\Models\Permission;
 use App\Models\Role;
-use App\Models\Service;
 use App\Models\User;
 use App\Support\Audit\AuditLogger;
+use App\Support\System\HealthChecks;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
 class AdminDashboardTest extends TestCase
@@ -41,70 +46,133 @@ class AdminDashboardTest extends TestCase
         $this->actingAs($user)->get('/admin')->assertForbidden();
     }
 
-    public function test_attention_is_empty_when_nothing_is_inactive(): void
+    public function test_attention_is_empty_when_nothing_needs_doing(): void
     {
-        $user = $this->userWithPermissions(['services.view']);
-        Service::factory()->create();
-
-        $response = $this->actingAs($user)->get('/admin');
-
-        $response->assertInertia(fn ($page) => $page->has('attention', 0));
-    }
-
-    public function test_attention_reports_real_inactive_counts_for_permitted_modules(): void
-    {
-        $user = $this->userWithPermissions(['services.view', 'applications.view']);
-        Service::factory()->inactive()->count(2)->create();
-        Application::factory()->inactive()->create();
-        OrganizationalUnit::factory()->inactive()->create();
-
-        $response = $this->actingAs($user)->get('/admin');
-
-        $response->assertInertia(fn ($page) => $page
-            ->has('attention', 2)
-            ->where('attention.0.label', 'Services')
-            ->where('attention.0.inactiveCount', 2)
-            ->where('attention.1.label', 'Systems / Applications')
-            ->where('attention.1.inactiveCount', 1));
-    }
-
-    public function test_attention_reports_inactive_user_count(): void
-    {
-        $user = $this->userWithPermissions(['users.view']);
-        User::factory()->inactive()->count(3)->create();
-
-        $response = $this->actingAs($user)->get('/admin');
-
-        $response->assertInertia(fn ($page) => $page
-            ->has('attention', 1)
-            ->where('attention.0.label', 'Users')
-            ->where('attention.0.inactiveCount', 3));
-    }
-
-    public function test_attention_reports_inactive_committee_count(): void
-    {
-        $user = $this->userWithPermissions(['committees.view']);
-        Committee::factory()->inactive()->count(2)->create();
-
-        $response = $this->actingAs($user)->get('/admin');
-
-        $response->assertInertia(fn ($page) => $page
-            ->has('attention', 1)
-            ->where('attention.0.label', 'Committees')
-            ->where('attention.0.inactiveCount', 2));
-    }
-
-    public function test_attention_excludes_modules_the_user_cannot_view(): void
-    {
-        $user = $this->userWithPermissions(['services.view']);
-        Service::factory()->inactive()->create();
+        $viewer = $this->userWithPermissions(['api_tokens.manage', 'applications.view', 'audit_logs.view', 'users.view', 'feedback.view']);
+        ApiToken::factory()->create(['expires_at' => now()->addMonths(3)]);
         Application::factory()->inactive()->create();
 
-        $response = $this->actingAs($user)->get('/admin');
+        $this->actingAs($viewer)->get('/admin')->assertInertia(fn (Assert $page) => $page
+            ->missing('attention')
+            ->loadDeferredProps(fn (Assert $reload) => $reload->where('attention', [])));
+    }
 
-        $response->assertInertia(fn ($page) => $page
-            ->has('attention', 1)
-            ->where('attention.0.label', 'Services'));
+    public function test_attention_flags_a_stopped_feed_and_one_about_to_stop(): void
+    {
+        $viewer = $this->userWithPermissions(['api_tokens.manage']);
+        ApiToken::factory()->create(['integration' => ApiIntegration::Cares, 'expires_at' => now()->subDay()]);
+        ApiToken::factory()->create(['integration' => ApiIntegration::Tims, 'expires_at' => now()->addDays(5)]);
+        // A newer token that lasts keeps BMIS's feed going: nothing to flag.
+        ApiToken::factory()->create(['integration' => ApiIntegration::Bmis, 'expires_at' => now()->subDay()]);
+        ApiToken::factory()->create(['integration' => ApiIntegration::Bmis, 'expires_at' => now()->addYear()]);
+
+        $this->actingAs($viewer)->get('/admin')->assertInertia(fn (Assert $page) => $page
+            ->loadDeferredProps(fn (Assert $reload) => $reload
+                ->has('attention', 2)
+                ->where('attention.0.key', 'token-expired-cares')
+                ->where('attention.0.kind', 'problem')
+                ->where('attention.1.key', 'token-expiring-tims')
+                ->where('attention.1.kind', 'warning')));
+    }
+
+    public function test_attention_flags_lockouts_but_not_a_few_failed_sign_ins(): void
+    {
+        $viewer = $this->userWithPermissions(['audit_logs.view']);
+        AuditLog::factory()->count(3)->create(['event' => AuditEvent::AuthLoginFailed]);
+
+        $this->actingAs($viewer)->get('/admin')->assertInertia(fn (Assert $page) => $page
+            ->loadDeferredProps(fn (Assert $reload) => $reload->where('attention', [])));
+
+        AuditLog::factory()->create(['event' => AuditEvent::AuthLockout]);
+        // Older than a day: not counted.
+        AuditLog::factory()->create(['event' => AuditEvent::AuthLockout, 'created_at' => now()->subDays(2)]);
+
+        $this->actingAs($viewer)->get('/admin')->assertInertia(fn (Assert $page) => $page
+            ->loadDeferredProps(fn (Assert $reload) => $reload
+                ->has('attention', 1)
+                ->where('attention.0.kind', 'security')
+                ->where('attention.0.title', '1 sign-in lockout in the last 24 hours')
+                ->where('attention.0.href', '/admin/audit-logs?event=auth.lockout')));
+    }
+
+    public function test_attention_lists_new_feedback_systems_in_maintenance_and_accounts_due_for_deactivation(): void
+    {
+        $viewer = $this->userWithPermissions(['feedback.view', 'applications.view', 'users.view']);
+        Feedback::factory()->count(2)->create();
+        Feedback::factory()->create(['status' => FeedbackStatus::Resolved]);
+        Application::factory()->create(['under_maintenance' => true, 'maintenance_started_at' => now()]);
+        Employee::factory()->separated()->create();
+
+        $this->actingAs($viewer)->get('/admin')->assertInertia(fn (Assert $page) => $page
+            ->loadDeferredProps(fn (Assert $reload) => $reload
+                ->has('attention', 3)
+                ->where('attention.0.key', 'accounts-to-deactivate')
+                ->where('attention.1.key', 'feedback-new')
+                ->where('attention.1.title', '2 new feedback to read')
+                ->where('attention.2.key', 'systems-maintenance')));
+    }
+
+    public function test_attention_lists_active_accounts_without_system_access_for_whoever_can_assign_it(): void
+    {
+        $viewer = $this->userWithPermissions(['users.view', 'applications.manage_access']);
+        User::factory()->create(['name' => 'Ana Reyes']);
+        User::factory()->inactive()->create();
+        ApplicationAccess::factory()->forRole(ApplicationRole::factory()->for(Application::factory())->create())->create(['user_id' => $viewer->id]);
+
+        $this->actingAs($viewer)->get('/admin')->assertInertia(fn (Assert $page) => $page
+            ->loadDeferredProps(fn (Assert $reload) => $reload
+                ->has('attention', 1)
+                ->where('attention.0.title', '1 active account has no system access')
+                ->where('attention.0.meta', 'Ana Reyes')
+                ->where('attention.0.href', '/admin/user-access')));
+    }
+
+    public function test_attention_shows_health_check_warnings_to_whoever_can_see_settings(): void
+    {
+        // Tests send mail to the `array` mailer, which the health check warns about.
+        $this->actingAs($this->userWithPermissions(['settings.view']))->get('/admin')->assertInertia(fn (Assert $page) => $page
+            ->loadDeferredProps(fn (Assert $reload) => $reload
+                ->where('attention', fn ($items) => collect($items)->contains(fn ($item) => $item['title'] === 'Outgoing mail' && $item['href'] === '/admin/system-health'))));
+    }
+
+    public function test_scheduled_tasks_are_one_row_and_none_while_cron_is_down(): void
+    {
+        $viewer = $this->userWithPermissions(['settings.view']);
+        $task = fn (string $name, string $status) => ['group' => 'Scheduler', 'label' => $name, 'status' => $status, 'detail' => 'Last ran 2 days ago'];
+        $tasks = [$task('imis:backup --if-enabled', 'warn'), $task('imis:prune-logs', 'fail'), $task('imis:leave-accrual', 'warn')];
+
+        $this->mock(HealthChecks::class)->shouldReceive('run')->andReturn([
+            ['group' => 'Scheduler', 'label' => 'Scheduler (cron)', 'status' => 'fail', 'detail' => 'No scheduled job has ever run'],
+            ...$tasks,
+        ]);
+
+        $this->actingAs($viewer)->get('/admin')->assertInertia(fn (Assert $page) => $page
+            ->loadDeferredProps(fn (Assert $reload) => $reload
+                ->has('attention', 1)
+                ->where('attention.0.title', 'Scheduler (cron)')));
+
+        $this->mock(HealthChecks::class)->shouldReceive('run')->andReturn([
+            ['group' => 'Scheduler', 'label' => 'Scheduler (cron)', 'status' => 'ok', 'detail' => 'Last ran 1 minute ago'],
+            ...$tasks,
+        ]);
+
+        $this->actingAs($viewer)->get('/admin')->assertInertia(fn (Assert $page) => $page
+            ->loadDeferredProps(fn (Assert $reload) => $reload
+                ->has('attention', 1)
+                ->where('attention.0.kind', 'problem')
+                ->where('attention.0.title', '3 scheduled tasks need a look')
+                ->where('attention.0.meta', 'imis:backup · imis:prune-logs · imis:leave-accrual')));
+    }
+
+    public function test_attention_leaves_out_what_the_viewer_cannot_open(): void
+    {
+        $viewer = $this->userWithPermissions(['users.view']);
+        Feedback::factory()->create();
+        ApiToken::factory()->create(['expires_at' => now()->subDay()]);
+        AuditLog::factory()->create(['event' => AuditEvent::AuthLockout]);
+
+        $this->actingAs($viewer)->get('/admin')->assertInertia(fn (Assert $page) => $page
+            ->loadDeferredProps(fn (Assert $reload) => $reload->where('attention', [])));
     }
 
     public function test_dashboard_sections_are_scoped_to_what_the_viewer_can_see(): void
@@ -117,8 +185,7 @@ class AdminDashboardTest extends TestCase
             ->where('dashboard.metrics.systems', null)
             ->where('dashboard.metrics.access', null)
             ->where('dashboard.loginTrend', null)
-            ->where('dashboard.recentActivity', null)
-            ->whereNot('dashboard.roleCounts', null));
+            ->where('dashboard.recentActivity', null));
     }
 
     public function test_recent_activity_shows_the_actor_name_without_the_email(): void
@@ -140,6 +207,7 @@ class AdminDashboardTest extends TestCase
         $role = ApplicationRole::factory()->for($system)->create();
         ApplicationAccess::factory()->forRole($role)->create();
         LoginHistory::query()->forceCreate(['username' => 'x', 'logged_in_at' => now()]);
+        AuditLog::factory()->count(2)->create(['event' => AuditEvent::AuthLoginFailed]);
 
         $this->actingAs($viewer)->get('/admin')->assertInertia(fn ($page) => $page
             // viewer + inactive user + the grant's user
@@ -150,8 +218,9 @@ class AdminDashboardTest extends TestCase
             ->where('dashboard.metrics.access.usersWithAccess', 1)
             ->where('dashboard.metrics.access.usersWithoutAccess', 1)
             ->where('dashboard.metrics.logins.today', 1)
+            ->where('dashboard.metrics.logins.failedToday', 2)
             ->where('dashboard.loginTrend.values', fn ($values) => count($values) === 14 && collect($values)->last() === 1)
-            ->where('dashboard.accessBySystem.top.0.assigned', 1));
+            ->where('dashboard.accessBySystem.values.0', 1));
     }
 
     /**
