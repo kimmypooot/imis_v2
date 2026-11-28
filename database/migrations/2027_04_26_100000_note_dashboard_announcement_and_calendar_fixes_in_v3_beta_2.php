@@ -13,7 +13,7 @@ return new class extends Migration
     private const VERSION = '3.0.0-beta.2';
 
     // At most 500 characters (changelog_items.description).
-    private const ENTRY = 'Announcements read better. On the home page and the Announcements page each one shows the start of what it says, who posted it and a reading time, and featured ones stand out. An announcement's page has a clearer layout, a print button and other announcements to read next. Lists in the text show as lists and web addresses can be clicked. The search also looks in the text. The small calendar under Coming up starts the week on Sunday.';
+    private const ENTRY = 'Announcements read better. On the home page and the Announcements page each one shows the start of what it says, who posted it and a reading time, and featured ones stand out. An announcement\'s page has a clearer layout, a print button and other announcements to read next. Lists in the text show as lists and web addresses can be clicked. The search also looks in the text. The small calendar under Coming up starts the week on Sunday.';
 
     public function up(): void
     {
