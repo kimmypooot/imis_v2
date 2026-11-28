@@ -20,10 +20,12 @@ class AnnouncementController extends Controller
     {
         $announcements = Announcement::query()
             ->published()
+            ->with('author:id,name')
             ->when($request->string('search')->trim()->value(), function ($query, $search) {
                 $query->where(function ($query) use ($search) {
                     $query->where('title', 'like', "%{$search}%")
-                        ->orWhere('summary', 'like', "%{$search}%");
+                        ->orWhere('summary', 'like', "%{$search}%")
+                        ->orWhere('body', 'like', "%{$search}%");
                 });
             })
             ->orderByDesc('featured')
@@ -45,6 +47,15 @@ class AnnouncementController extends Controller
 
         return Inertia::render('Portal/Announcements/Show', [
             'announcement' => (new AnnouncementResource($announcement))->withBody(),
+            // A few other live announcements, newest first, to read next.
+            'more' => AnnouncementResource::collection(
+                Announcement::query()
+                    ->published()
+                    ->whereKeyNot($announcement->getKey())
+                    ->orderByDesc('publish_at')
+                    ->limit(3)
+                    ->get()
+            ),
         ]);
     }
 }

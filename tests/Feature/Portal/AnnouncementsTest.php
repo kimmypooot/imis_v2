@@ -8,6 +8,7 @@ use App\Models\User;
 use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Str;
 use Tests\TestCase;
 
 class AnnouncementsTest extends TestCase
@@ -36,13 +37,27 @@ class AnnouncementsTest extends TestCase
                 ->where('announcements.data.0.slug', $live->slug));
     }
 
-    public function test_listing_does_not_include_bodies(): void
+    public function test_listing_shows_an_excerpt_instead_of_the_full_body(): void
     {
-        Announcement::factory()->published()->create();
+        $announcement = Announcement::factory()->published()->create(['body' => str_repeat('Lorem ipsum dolor sit amet. ', 40)]);
 
         $this->actingAs(User::factory()->create())
             ->get('/announcements')
-            ->assertInertia(fn ($page) => $page->missing('announcements.data.0.body'));
+            ->assertInertia(fn ($page) => $page
+                ->missing('announcements.data.0.body')
+                ->where('announcements.data.0.excerpt', Str::limit(Str::squish($announcement->body), 220)));
+    }
+
+    public function test_search_matches_the_body_text(): void
+    {
+        $match = Announcement::factory()->published()->create(['body' => 'Bring your pink slip to the Regional Office.']);
+        Announcement::factory()->published()->create(['body' => 'Something else entirely.']);
+
+        $this->actingAs(User::factory()->create())
+            ->get('/announcements?search=pink+slip')
+            ->assertInertia(fn ($page) => $page
+                ->has('announcements.data', 1)
+                ->where('announcements.data.0.slug', $match->slug));
     }
 
     public function test_featured_announcements_are_listed_first(): void
@@ -66,6 +81,20 @@ class AnnouncementsTest extends TestCase
                 ->component('Portal/Announcements/Show')
                 ->where('announcement.body', $announcement->body)
                 ->missing('announcement.status'));
+    }
+
+    public function test_detail_page_suggests_other_live_announcements_only(): void
+    {
+        $announcement = Announcement::factory()->published()->create();
+        $other = Announcement::factory()->published()->create();
+        Announcement::factory()->create();
+
+        $this->actingAs(User::factory()->create())
+            ->get("/announcements/{$announcement->slug}")
+            ->assertInertia(fn ($page) => $page
+                ->has('more', 1)
+                ->where('more.0.slug', $other->slug)
+                ->missing('more.0.body'));
     }
 
     public function test_draft_is_not_visible(): void
@@ -137,7 +166,9 @@ class AnnouncementsTest extends TestCase
             ->get('/dashboard')
             ->assertInertia(fn ($page) => $page
                 ->has('announcements', 1)
-                ->where('announcements.0.slug', $live->slug));
+                ->where('announcements.0.slug', $live->slug)
+                ->where('announcements.0.excerpt', Str::limit(Str::squish($live->body), 220))
+                ->missing('announcements.0.body'));
     }
 
     public function test_dashboard_has_no_announcements_when_none_are_published(): void

@@ -83,6 +83,7 @@ class PortalController extends Controller
                 'phone' => Settings::get('contact_phone'),
                 'website' => Settings::get('contact_website_url'),
             ],
+            // Each with an excerpt of its body, so the home card shows what it says.
             'announcements' => AnnouncementResource::collection($announcements),
             // Every system the user can see that's down right now, so
             // nobody has to discover it by trying to open it.

@@ -23,13 +23,13 @@ const parseDate = (iso) => {
     return new Date(year, month - 1, day);
 };
 
-// Weeks start on Monday.
-const weekdays = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'];
+// Weeks start on Sunday, like the other IMIS calendars.
+const weekdays = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
 const first = computed(() => parseDate(`${props.month.month}-01`));
 const monthTitle = computed(() => first.value.toLocaleDateString(undefined, { month: 'long', year: 'numeric' }));
 const cells = computed(() => {
     const start = first.value;
-    const list = Array.from({ length: (start.getDay() + 6) % 7 }, () => null);
+    const list = Array.from({ length: start.getDay() }, () => null);
     const last = new Date(start.getFullYear(), start.getMonth() + 1, 0).getDate();
     for (let day = 1; day <= last; day++) {
         list.push(`${start.getFullYear()}-${pad(start.getMonth() + 1)}-${pad(day)}`);

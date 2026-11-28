@@ -293,21 +293,35 @@ const greeting = computed(() => {
 
                 <section aria-labelledby="announcements-heading" class="rounded-lg border border-border bg-surface p-5">
                     <div class="flex items-center justify-between gap-3">
-                        <h2 id="announcements-heading" class="text-base font-semibold text-text">Announcements</h2>
+                        <h2 id="announcements-heading" class="flex items-center gap-2 text-base font-semibold text-text">
+                            <Icon name="megaphone" size="sm" class="text-link" />Announcements
+                        </h2>
                         <Link href="/announcements" class="text-sm font-medium text-link hover:text-primary-hover hover:underline">View all</Link>
                     </div>
-                    <ul v-if="announcements.length" class="mt-3 divide-y divide-border">
+                    <ul v-if="announcements.length" class="mt-3 space-y-2">
                         <li v-for="announcement in announcements" :key="announcement.id">
-                            <Link :href="`/announcements/${announcement.slug}`" class="group block py-2.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring">
-                                <span class="block text-sm font-medium text-text group-hover:text-link group-hover:underline">{{ announcement.title }}</span>
-                                <span class="block text-xs text-text-muted">
-                                    <span v-if="announcement.featured" class="font-semibold text-info-fg">Featured · </span>
+                            <Link
+                                :href="`/announcements/${announcement.slug}`"
+                                class="group block rounded-lg border p-3 transition-colors hover:border-primary/50 focus:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+                                :class="announcement.featured ? 'border-info-border bg-info-bg/40' : 'border-border hover:bg-surface-muted/50'"
+                            >
+                                <span class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-text-muted">
+                                    <span v-if="announcement.featured" class="rounded-full bg-info-bg px-2 py-0.5 text-2xs font-semibold text-info-fg">Featured</span>
                                     <time :datetime="announcement.publish_at">{{ formatDate(announcement.publish_at) }}</time>
+                                </span>
+                                <span class="mt-1 block text-sm font-semibold text-text group-hover:text-link">{{ announcement.title }}</span>
+                                <span v-if="announcement.excerpt || announcement.summary" class="mt-1 line-clamp-3 block break-words text-sm leading-6 text-text-muted">{{ announcement.excerpt || announcement.summary }}</span>
+                                <span class="mt-2 inline-flex items-center gap-1 text-xs font-medium text-link">
+                                    Read more
+                                    <Icon name="arrowRight" size="xs" class="transition-transform group-hover:translate-x-0.5" />
                                 </span>
                             </Link>
                         </li>
                     </ul>
-                    <p v-else class="mt-3 text-sm text-text-muted">No announcements right now.</p>
+                    <div v-else class="mt-3 flex flex-col items-center rounded-lg border border-dashed border-border px-4 py-6 text-center">
+                        <Icon name="megaphone" class="text-text-muted" />
+                        <p class="mt-2 text-sm text-text-muted">No announcements right now.</p>
+                    </div>
                 </section>
 
                 <!-- System status: what's under maintenance, or that everything is running. -->

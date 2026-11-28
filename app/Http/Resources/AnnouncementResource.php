@@ -5,6 +5,7 @@ namespace App\Http\Resources;
 use App\Models\Announcement;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
+use Illuminate\Support\Str;
 
 /**
  * Portal-facing shape — deliberately omits status/expiry internals, since
@@ -17,8 +18,8 @@ use Illuminate\Http\Resources\Json\JsonResource;
 class AnnouncementResource extends JsonResource
 {
     /**
-     * Listings only need the summary; the full body is opted into by the
-     * detail page so a listing never ships every body in full.
+     * Listings get a short `excerpt` of the body; the full body is opted
+     * into by the detail page so a listing never ships every body in full.
      */
     private bool $withBody = false;
 
@@ -40,6 +41,8 @@ class AnnouncementResource extends JsonResource
             'slug' => $this->slug,
             'summary' => $this->summary,
             'body' => $this->when($this->withBody, $this->body),
+            'excerpt' => Str::limit(Str::squish((string) $this->body), 220),
+            'reading_minutes' => max(1, (int) round(str_word_count(strip_tags("{$this->summary} {$this->body}")) / 200)),
             'featured' => $this->featured,
             'publish_at' => $this->publish_at?->toIso8601String(),
             'author' => $this->whenLoaded('author', fn () => $this->author?->name),

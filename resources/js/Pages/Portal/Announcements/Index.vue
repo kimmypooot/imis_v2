@@ -51,7 +51,7 @@ const applyFilters = () => {
                 v-model="search"
                 type="search"
                 autocomplete="off"
-                placeholder="Search by title or summary…"
+                placeholder="Search announcements…"
                 class="block w-full form-control py-2.5 pr-3 pl-9"
             />
         </div>
@@ -61,13 +61,15 @@ const applyFilters = () => {
     </form>
 
     <BusyRegion :busy="busy">
-        <div v-if="announcements.data.length" class="grid gap-4 lg:grid-cols-2">
-        <AnnouncementCard
-            v-for="announcement in announcements.data"
-            :key="announcement.id"
-            :announcement="announcement"
-        />
-    </div>
+        <div v-if="announcements.data.length" class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+            <AnnouncementCard
+                v-for="announcement in announcements.data"
+                :key="announcement.id"
+                :announcement="announcement"
+                :large="announcement.featured"
+                :class="announcement.featured ? 'md:col-span-2 xl:col-span-3' : ''"
+            />
+        </div>
     <EmptyState
         v-else
         icon="megaphone"

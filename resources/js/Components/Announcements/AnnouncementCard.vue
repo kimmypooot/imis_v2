@@ -6,13 +6,18 @@ import Icon from '@cscro8/ui/Components/UI/Icon.vue';
 import { formatDate } from '../../Utils/datetime';
 
 /**
- * Listing card for a live announcement (portal home, announcements index,
- * search). Shows the summary only — the body lives on the detail page.
+ * Listing card for a live announcement (announcements index): the summary
+ * and an excerpt of the body, with who posted it and a rough reading time.
+ * The full body lives on the detail page. `large` is for featured ones.
  */
 const props = defineProps({
     announcement: {
         type: Object,
         required: true,
+    },
+    large: {
+        type: Boolean,
+        default: false,
     },
 });
 
@@ -23,23 +28,43 @@ const isNew = computed(() => props.announcement.publish_at && Date.now() - new D
 <template>
     <Link
         :href="`/announcements/${announcement.slug}`"
-        class="group flex gap-3.5 rounded-lg border p-4 transition-colors duration-200 hover:border-primary/50 hover:shadow-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+        class="group flex h-full flex-col rounded-xl border p-5 transition duration-200 hover:-translate-y-0.5 hover:border-primary/50 hover:shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring motion-reduce:transition-none motion-reduce:hover:translate-y-0"
         :class="announcement.featured ? 'border-info-border bg-info-bg/40' : 'border-border bg-surface'"
     >
-        <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full" :class="announcement.featured ? 'bg-primary text-white' : 'bg-info-bg text-link'" aria-hidden="true">
-            <Icon name="megaphone" />
-        </span>
-        <span class="min-w-0 flex-1">
-            <span class="flex flex-wrap items-center gap-2 text-xs text-text-muted">
+        <span class="flex items-center gap-3">
+            <span
+                class="flex shrink-0 items-center justify-center rounded-full"
+                :class="[announcement.featured ? 'bg-primary text-white' : 'bg-info-bg text-link', large ? 'h-11 w-11' : 'h-9 w-9']"
+                aria-hidden="true"
+            >
+                <Icon name="megaphone" :size="large ? 'md' : 'sm'" />
+            </span>
+            <span class="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-xs text-text-muted">
                 <Badge v-if="announcement.featured" tone="info">Featured</Badge>
                 <Badge v-if="isNew" tone="success">New</Badge>
-                <time :datetime="announcement.publish_at">{{ formatDate(announcement.publish_at) }}</time>
+                <span class="inline-flex items-center gap-1">
+                    <Icon name="calendar" size="xs" />
+                    <time :datetime="announcement.publish_at">{{ formatDate(announcement.publish_at) }}</time>
+                </span>
             </span>
-            <span class="mt-1 block font-medium text-text group-hover:text-link">{{ announcement.title }}</span>
-            <span v-if="announcement.summary" class="mt-1 line-clamp-2 block text-sm text-text-muted">
+        </span>
+
+        <span class="block flex-1">
+            <span class="mt-3 block font-semibold text-text group-hover:text-link" :class="large ? 'text-xl leading-snug' : 'text-base'">
+                {{ announcement.title }}
+            </span>
+            <span v-if="announcement.summary" class="mt-1.5 block text-sm font-medium text-text-muted">
                 {{ announcement.summary }}
             </span>
-            <span class="mt-2 inline-flex items-center gap-1 text-xs font-medium text-link">
+            <span v-if="announcement.excerpt" class="mt-2 block break-words text-sm leading-6 text-text" :class="large ? 'line-clamp-4' : 'line-clamp-3'">
+                {{ announcement.excerpt }}
+            </span>
+        </span>
+
+        <span class="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-border pt-3 text-xs text-text-muted">
+            <span v-if="announcement.author" class="inline-flex items-center gap-1"><Icon name="user" size="xs" />{{ announcement.author }}</span>
+            <span class="inline-flex items-center gap-1"><Icon name="clock" size="xs" />{{ announcement.reading_minutes }} min read</span>
+            <span class="ml-auto inline-flex items-center gap-1 font-medium text-link">
                 Read more
                 <Icon name="arrowRight" size="xs" class="transition-transform group-hover:translate-x-0.5" />
             </span>
