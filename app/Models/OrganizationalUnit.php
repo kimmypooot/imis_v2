@@ -91,11 +91,6 @@ class OrganizationalUnit extends Model
         return $this->hasMany(Application::class);
     }
 
-    public function services(): HasMany
-    {
-        return $this->hasMany(Service::class);
-    }
-
     /**
      * This unit's ancestor chain, nearest first.
      *

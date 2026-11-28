@@ -77,6 +77,16 @@ All live in `resources/js/Components/`. Use these instead of raw markup.
   `UserAvatar`, `StatTile` (counts up, bar fills on arrival), `Dropdown`,
   `Tooltip`, `ProgressBar` (determinate or indeterminate), `LoadingState`
   (in-panel spinner + line), `ErrorPage` (403/404/419/429/500/503).
+- **Empty states:** never a bare "No … yet" line; use `EmptyState` in one
+  of three forms. The default draws a blank record card with the `icon` in
+  a badge at its corner, for an empty page, card or table (its default slot
+  holds extras under the description, such as the leave card's
+  brought-forward chips; `#action` holds a button). `compact` is the icon
+  in a circle, for small cards, side panels and over an empty chart.
+  `inline` is a small blank card beside the text, left-aligned, for a
+  one-line note inside a section or a list (`<li>`/`<td>` keep their
+  element and hold it). Values inside a table cell ("No access", "No
+  change") and warnings stay plain text.
 - **Forms:** `TextInput`, `PasswordInput`, `Select`, `Textarea`, `Checkbox`,
   `CheckboxGroup`, `Radio`, `Switch`, `FileInput`, `FormGroup`, `InputError`.
   For several files at once, IMIS's own `Components/Forms/MultiFileInput`

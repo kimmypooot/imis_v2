@@ -63,7 +63,7 @@ class CutoverReadiness
         $add('Plantilla', 'A salary schedule is in force today', $schedule, $schedule ? 'Yes' : 'None in force', '/admin/hr/salary-schedules');
 
         $officer = filled(app(CertifyingOfficer::class)->current()['name']);
-        $add('Plantilla', 'Service Record certifying officer is set', $officer, $officer ? 'Set' : 'Not Set', '/admin/settings', false);
+        $add('Plantilla', 'Service Record certifying officer is set', $officer, $officer ? 'Set' : 'Not Set', '/admin/hr/settings', false);
 
         // Leave.
         $noCredits = $staff()->whereDoesntHave('leaveLedger')->count();

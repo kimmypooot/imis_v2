@@ -1,4 +1,5 @@
 <script setup>
+import EmptyState from '@cscro8/ui/Components/UI/EmptyState.vue';
 import InputLabel from '@cscro8/ui/Components/Forms/InputLabel.vue';
 import { ref } from 'vue';
 import { Head, router, useForm } from '@inertiajs/vue3';
@@ -77,7 +78,7 @@ const submitReport = () => report.post('/my/flexible-work/reports', { preserveSc
 
     <div class="space-y-6">
         <Card title="Now" icon="clock">
-            <p v-if="!current" class="text-sm text-text-muted">No flexible work arrangement in effect today.</p>
+            <EmptyState v-if="!current" inline icon="clock" title="No flexible work arrangement in effect today" />
             <div v-else class="text-sm text-text">
                 <p class="font-medium">{{ current.type_label }} · {{ period(current) }}</p>
                 <p v-if="current.daily_hours" class="text-text-muted">Hours: {{ current.daily_hours }}</p>
@@ -108,7 +109,7 @@ const submitReport = () => report.post('/my/flexible-work/reports', { preserveSc
 
         <div class="grid gap-6 xl:grid-cols-2">
             <Card title="Your arrangements" icon="calendar">
-                <p v-if="arrangements.length === 0" class="text-sm text-text-muted">None yet.</p>
+                <EmptyState v-if="arrangements.length === 0" inline icon="documentText" title="None yet" />
                 <ul v-else class="divide-y divide-border">
                     <li v-for="row in arrangements" :key="row.id" class="flex items-start justify-between gap-3 py-2.5 text-sm">
                         <div>
@@ -125,7 +126,7 @@ const submitReport = () => report.post('/my/flexible-work/reports', { preserveSc
             </Card>
 
             <Card title="Your weekly reports" icon="clipboard">
-                <p v-if="reports.length === 0" class="text-sm text-text-muted">None yet.</p>
+                <EmptyState v-if="reports.length === 0" inline icon="documentText" title="None yet" />
                 <ul v-else class="divide-y divide-border">
                     <li v-for="row in reports" :key="row.id" class="flex items-start justify-between gap-3 py-2.5 text-sm">
                         <div class="min-w-0">

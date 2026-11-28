@@ -42,6 +42,16 @@ output looks right.
    `--database=` for a schema that already holds the legacy tables). This
    keeps each account's `legacy_id`, which the legacy PHP systems sign in with.
 2. Create the accounts that exist only in IMIS 3 under **Users** (or Bulk import).
+   Then bring over the system setup the legacy data doesn't have (TIMS,
+   CARES, HGE, the rebuilt systems' roles, addresses, who holds which role,
+   and the removal of retired legacy systems). On the machine with the
+   finished setup run `php artisan imis:export-systems`, copy
+   `storage/app/private/system-setup.json` to the server (it lists people by
+   username, so don't leave copies around), then
+   `php artisan imis:import-systems <file>` and, once the report looks right,
+   again with `--apply`. Follow it with `php artisan imis:sync-office-admins`.
+   Don't run `imis:import-legacy` again afterwards: it would put the legacy
+   values back on the legacy systems.
 3. Plantilla: `imis:import-plantilla <workbook.xlsx>`, then `imis:link-plantilla`.
 4. As HR, run **Employees → Set up records for staff** once.
 5. Pay profiles: `imis:import-payroll-workbook <workbook.xlsx> --month=YYYY-MM`.
@@ -55,7 +65,8 @@ output looks right.
 
 ## 4. Point IMIS at production
 1. In **Manage Systems**, change every system's address from `localhost:80xx`
-   to its production address, and set feed addresses and keys.
+   to its production address, and set feed addresses and keys (the setup
+   file never carries feed keys).
 2. Issue each connected system its API token (Admin → API tokens).
 3. Turn on automatic backups in System Settings, and back up
    `storage/app/private` (201 files, PDS photos, signatures) with the database.

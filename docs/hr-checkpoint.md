@@ -418,7 +418,11 @@ instead; these steps update a server that already runs IMIS.
 
 1. `php artisan migrate`
 2. `php artisan db:seed --class=RolePermissionSeeder`, and (HR-8) `php artisan db:seed --class=PayComponentSeeder`; grant `payroll.view`/`payroll.manage` to the HR Officer role under Roles (existing roles are not changed by `HrRoleSeeder`).
-3. `npm run build`, or deploy the built `public/build`.
+3. `npm run build`, or deploy the built `public/build`. Then rebuild the
+   caches with `php artisan optimize:clear` and `php artisan optimize`:
+   the install cached routes and config (`route:cache`), so without this
+   the server keeps the old route list and new pages fail with
+   "Route [...] not defined".
 4. Run `php artisan db:seed --class=HrRoleSeeder` to create the starter
    **HR Officer**, **Top Management**, **Head of Agency** and
    **Supervisor** roles. It only creates missing ones. Then assign them

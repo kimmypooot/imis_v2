@@ -29,7 +29,7 @@ const year = new Date().getFullYear();
 const features = [
     { icon: 'lock', title: 'One secure sign-in', text: 'A single IMIS account opens the door to every office system you are assigned to.' },
     { icon: 'key', title: 'Role-based access', text: 'Platform roles plus a role inside each system decide what you can see and launch.' },
-    { icon: 'search', title: 'Find anything fast', text: 'One search across systems, services, offices, and announcements. Press / to start.' },
+    { icon: 'search', title: 'Find anything fast', text: 'One search across systems, offices, and announcements. Press / to start.' },
     { icon: 'bell', title: 'Always informed', text: 'Announcements, maintenance notices, and release notes reach you on the dashboard.' },
     { icon: 'shield', title: 'Accountable by design', text: 'Administrative changes are recorded in an audit trail that cannot be edited from within IMIS.' },
     { icon: 'users', title: 'Built for everyone', text: 'Works on any device and is built with WCAG accessibility guidelines in mind.' },

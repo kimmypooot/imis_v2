@@ -10,8 +10,8 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Deletes log rows older than their retention period (System Settings →
- * Log Retention). Run nightly by `imis:prune-logs`.
+ * Deletes log rows (and old bell notifications) older than their retention
+ * period (System Settings → Log Retention). Run nightly by `imis:prune-logs`.
  *
  * This is the one place audit entries are ever deleted. It goes through
  * the query builder on purpose: App\Models\AuditLog refuses deletion so
@@ -25,7 +25,7 @@ class LogRetention
     private const CHUNK = 5000;
 
     /**
-     * @return array<string, array{setting: string, table: string, column: string, scope: ?callable}>
+     * @return array<string, array{setting: string, table: string, column: string, scope: ?callable, factor?: int}>
      */
     private function policies(): array
     {
@@ -56,6 +56,21 @@ class LogRetention
                 'column' => 'created_at',
                 'scope' => fn (Builder $query) => $query->whereIn('event', $personal),
             ],
+            // The bell: read notifications after the set months, unread
+            // ones after twice that, so nothing unseen goes too soon.
+            'notifications_read' => [
+                'setting' => 'retention_notifications_months',
+                'table' => 'notifications',
+                'column' => 'created_at',
+                'scope' => fn (Builder $query) => $query->whereNotNull('read_at'),
+            ],
+            'notifications_unread' => [
+                'setting' => 'retention_notifications_months',
+                'table' => 'notifications',
+                'column' => 'created_at',
+                'scope' => fn (Builder $query) => $query->whereNull('read_at'),
+                'factor' => 2,
+            ],
         ];
     }
 
@@ -68,7 +83,7 @@ class LogRetention
     public function cutoffs(): array
     {
         return collect($this->policies())
-            ->map(fn (array $policy) => ($months = $this->months($policy['setting'])) ? now()->subMonths($months) : null)
+            ->map(fn (array $policy) => ($months = $this->months($policy['setting'])) ? now()->subMonths($months * ($policy['factor'] ?? 1)) : null)
             ->all();
     }
 

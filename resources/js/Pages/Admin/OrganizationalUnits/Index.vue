@@ -10,6 +10,8 @@ import ActionButton from '@cscro8/ui/Components/UI/ActionButton.vue';
 import StatusBadge from '@cscro8/ui/Components/UI/StatusBadge.vue';
 import Icon from '@cscro8/ui/Components/UI/Icon.vue';
 import Tabs from '@cscro8/ui/Components/UI/Tabs.vue';
+import Badge from '@cscro8/ui/Components/UI/Badge.vue';
+import Tooltip from '@cscro8/ui/Components/UI/Tooltip.vue';
 import RecordModal from '../../../Components/Admin/RecordModal.vue';
 import { useAuthorization } from '../../../Composables/useAuthorization';
 import { confirm } from '@cscro8/ui/Composables/useDialog.js';
@@ -31,7 +33,9 @@ const props = defineProps({
 
 const { can } = useAuthorization();
 
-const typeLabel = (value) => props.unitTypeOptions.find((option) => option.value === value)?.label ?? value;
+const PLANTILLA_ONLY_HINT = 'The place of assignment on the CSC plantilla. Staff actually work in its sub-offices, so it is not shown in the portal or offered as a staff office.';
+
+const typeLabel =(value) => props.unitTypeOptions.find((option) => option.value === value)?.label ?? value;
 
 const statusTab = ref(props.filters?.status === 'inactive' ? 'inactive' : 'active');
 const statusTabs = computed(() =>
@@ -78,10 +82,16 @@ const fields = computed(() => [
     { key: 'website_url', label: 'Website URL', type: 'url' },
     { key: 'address', label: 'Address', span: 'full' },
     { key: 'description', label: 'Description', type: 'textarea' },
+    {
+        key: 'plantilla_only',
+        label: 'Plantilla only',
+        type: 'checkbox',
+        help: PLANTILLA_ONLY_HINT,
+    },
 ]);
 
 const defaults = {
-    code: '', name: '', short_name: '', parent_id: '', unit_type: 'regional_support_unit', status: 'active', sort_order: 0,
+    code: '', name: '', short_name: '', parent_id: '', unit_type: 'regional_support_unit', status: 'active', sort_order: 0, plantilla_only: false,
     email: '', telephone: '', website_url: '', address: '', description: '',
 };
 
@@ -133,11 +143,19 @@ const toggleStatus = async (unit) => {
             :numbered="false"
         >
             <template #cell-name="{ row }">
-                <div class="font-medium text-text">{{ row.name }}</div>
+                <div :style="{ paddingLeft: `${(row.depth ?? 0) * 1.5}rem` }">
+                <div class="flex flex-wrap items-center gap-2 font-medium text-text">
+                    <span v-if="row.depth" class="text-text-muted" aria-hidden="true">↳</span>
+                    {{ row.name }}
+                    <Tooltip v-if="row.plantilla_only" :label="PLANTILLA_ONLY_HINT">
+                        <Badge pill tone="info">Plantilla only</Badge>
+                    </Tooltip>
+                </div>
                 <div class="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-text-muted">
                     <span class="rounded-sm bg-surface-muted px-1.5 py-0.5 font-mono text-text">{{ row.code }}</span>
                     <span v-if="row.short_name && row.short_name !== row.code">{{ row.short_name }}</span>
                     <span>{{ typeLabel(row.unit_type) }}</span>
+                </div>
                 </div>
             </template>
             <template #cell-head="{ row }">

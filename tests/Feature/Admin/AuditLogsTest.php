@@ -110,14 +110,14 @@ class AuditLogsTest extends TestCase
     public function test_filter_by_target(): void
     {
         $user = $this->userWithPermissions('audit_logs.view');
-        AuditLog::factory()->create(['target_type' => 'service', 'target_id' => 7]);
-        AuditLog::factory()->create(['target_type' => 'service', 'target_id' => 8]);
+        AuditLog::factory()->create(['target_type' => 'committee', 'target_id' => 7]);
+        AuditLog::factory()->create(['target_type' => 'committee', 'target_id' => 8]);
         AuditLog::factory()->create(['target_type' => 'role', 'target_id' => 7]);
 
-        $this->actingAs($user)->get('/admin/audit-logs?target_type=service')
+        $this->actingAs($user)->get('/admin/audit-logs?target_type=committee')
             ->assertInertia(fn ($page) => $page->has('logs.data', 2));
 
-        $this->actingAs($user)->get('/admin/audit-logs?target_type=service&target_id=7')
+        $this->actingAs($user)->get('/admin/audit-logs?target_type=committee&target_id=7')
             ->assertInertia(fn ($page) => $page->has('logs.data', 1));
     }
 

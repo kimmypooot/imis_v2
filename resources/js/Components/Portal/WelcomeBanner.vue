@@ -58,7 +58,7 @@ const brand = useBranding();
                     </Link>
                 </p>
                 <h1 class="text-xl font-bold md:text-2xl">CSC RO VIII — Integrated Management Information System</h1>
-                <p class="mt-1.5 text-base text-white/90">
+                <p class="mt-1.5 text-sm text-white/90">
                     {{ message || 'Enhancing public service delivery through innovation and digital transformation.' }}
                 </p>
             </div>

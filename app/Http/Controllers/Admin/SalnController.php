@@ -201,7 +201,7 @@ class SalnController extends Controller
     }
 
     /**
-     * HRD's SALN switches (System Settings → Human Resources holds them too).
+     * HRD's SALN switch, from SALN Compliance (HR → HR Settings holds it too).
      */
     public function settings(Request $request): RedirectResponse
     {

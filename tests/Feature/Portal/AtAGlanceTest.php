@@ -66,6 +66,6 @@ class AtAGlanceTest extends TestCase
         ]);
 
         $this->actingAs($user)->get('/notifications')
-            ->assertInertia(fn ($page) => $page->where('notifications.0.kind', 'leave'));
+            ->assertInertia(fn ($page) => $page->where('notifications.data.0.kind', 'leave')->where('notifications.data.0.kind_label', 'Leave'));
     }
 }

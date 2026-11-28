@@ -1,4 +1,5 @@
 <script setup>
+import EmptyState from '@cscro8/ui/Components/UI/EmptyState.vue';
 import { computed, ref, watch } from 'vue';
 import { useForm } from '@inertiajs/vue3';
 import Modal from '@cscro8/ui/Components/Feedback/Modal.vue';
@@ -91,7 +92,7 @@ const firstError = computed(() => form.errors.user_ids ?? Object.entries(form.er
                     </span>
                 </label>
             </li>
-            <li v-if="visible.length === 0" class="px-3 py-4 text-center text-sm text-text-muted">No accounts match.</li>
+            <li v-if="visible.length === 0" class="px-3"><EmptyState inline icon="search" title="No accounts match" /></li>
         </ul>
 
         <InputError :message="firstError" />

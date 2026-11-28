@@ -1,4 +1,5 @@
 <script setup>
+import EmptyState from '@cscro8/ui/Components/UI/EmptyState.vue';
 import Card from '@cscro8/ui/Components/UI/Card.vue';
 import Button from '@cscro8/ui/Components/UI/Button.vue';
 import { formatDateTime } from '../../../Utils/datetime';
@@ -24,7 +25,7 @@ const ACTIONS = {
 
 <template>
     <Card title="Printouts and history" icon="clock">
-        <p v-if="!saln.versions.length" class="text-sm text-text-muted">Nothing printed yet. Save your entries, then prepare the printout.</p>
+        <EmptyState v-if="!saln.versions.length" icon="printer" title="Nothing printed yet" description="Save your entries, then prepare the printout." />
         <ul v-else class="space-y-2">
             <li v-for="version in saln.versions" :key="version.version" class="flex flex-wrap items-center justify-between gap-2 text-sm">
                 <span>

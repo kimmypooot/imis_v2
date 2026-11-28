@@ -14,7 +14,6 @@ const props = defineProps({
     organizationalUnit: { type: Object, required: true },
     children: { type: Array, required: true },
     applications: { type: Array, required: true },
-    services: { type: Array, required: true },
 });
 
 const breadcrumbs = computed(() => {
@@ -125,21 +124,7 @@ const hasContactInfo = computed(() =>
                     :subtitle="application.short_name"
                 />
             </div>
-            <EmptyState v-else title="No systems from this unit yet" class="mt-3" />
-        </section>
-
-        <section>
-            <h2 class="text-base font-semibold text-text">Services</h2>
-            <div v-if="services.length" class="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                <PortalCard
-                    v-for="service in services"
-                    :key="service.id"
-                    :href="`/services/${service.id}`"
-                    :icon="service.icon || 'clipboard'"
-                    :title="service.name"
-                />
-            </div>
-            <EmptyState v-else title="No services from this unit yet" class="mt-3" />
+            <EmptyState v-else compact title="No systems from this unit yet" class="mt-3" />
         </section>
     </div>
 </template>

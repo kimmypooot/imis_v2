@@ -9,6 +9,7 @@ use App\Models\User;
 use Database\Seeders\SettingSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Tests\TestCase;
 
 /**
@@ -88,6 +89,23 @@ class LogRetentionTest extends TestCase
         $this->artisan('imis:prune-logs --dry-run')->assertSuccessful();
 
         $this->assertSame(1, DB::table('login_histories')->count());
+    }
+
+    public function test_read_notifications_go_after_six_months_and_unread_ones_after_twelve(): void
+    {
+        $user = User::factory()->create();
+        $notify = fn (string $title, $at, bool $read) => DB::table('notifications')->insert([
+            'id' => (string) Str::uuid(), 'type' => 'test', 'notifiable_type' => $user->getMorphClass(), 'notifiable_id' => $user->id,
+            'data' => json_encode(['kind' => 'hr', 'title' => $title]), 'read_at' => $read ? $at : null, 'created_at' => $at, 'updated_at' => $at,
+        ]);
+        $notify('old read', now()->subMonths(7), true);
+        $notify('recent read', now()->subMonths(5), true);
+        $notify('old unread', now()->subMonths(13), false);
+        $notify('unread 7 months', now()->subMonths(7), false);
+
+        $this->artisan('imis:prune-logs')->assertSuccessful();
+
+        $this->assertEqualsCanonicalizing(['recent read', 'unread 7 months'], DB::table('notifications')->pluck('data')->map(fn ($data) => json_decode($data, true)['title'])->all());
     }
 
     private function login(User $user, $at): void

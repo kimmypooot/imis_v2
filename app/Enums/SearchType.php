@@ -10,7 +10,6 @@ namespace App\Enums;
  */
 enum SearchType: string
 {
-    case Services = 'services';
     case Applications = 'applications';
     case OrganizationalUnits = 'organizational_units';
     case Announcements = 'announcements';
@@ -18,7 +17,6 @@ enum SearchType: string
     public function label(): string
     {
         return match ($this) {
-            self::Services => 'Services',
             self::Applications => 'Systems / Applications',
             self::OrganizationalUnits => 'Organizational Units',
             self::Announcements => 'Announcements',
@@ -32,7 +30,6 @@ enum SearchType: string
     public function singularLabel(): string
     {
         return match ($this) {
-            self::Services => 'Service',
             self::Applications => 'System',
             self::OrganizationalUnits => 'Organizational unit',
             self::Announcements => 'Announcement',

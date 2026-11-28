@@ -7,9 +7,9 @@ use App\Enums\UserStatus;
 use App\Models\Announcement;
 use App\Models\AuditLog;
 use App\Models\Committee;
+use App\Models\OrganizationalUnit;
 use App\Models\Permission;
 use App\Models\Role;
-use App\Models\Service;
 use App\Models\User;
 use App\Support\Audit\AuditLogger;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -122,54 +122,44 @@ class AuditTrailTest extends TestCase
 
     public function test_actor_cannot_be_forged_through_request_input(): void
     {
-        $admin = $this->userWithPermissions('services.update');
+        $admin = $this->userWithPermissions('organizational_units.update');
         $victim = User::factory()->create();
-        $service = Service::factory()->create(['name' => 'Before']);
+        $unit = OrganizationalUnit::factory()->create(['name' => 'Before']);
 
-        $this->actingAs($admin)->put("/admin/services/{$service->id}", [
+        $this->actingAs($admin)->put("/admin/organizational-units/{$unit->id}", [
+            ...$this->unitPayload($unit),
             'name' => 'After',
-            'status' => 'active',
-            'visibility' => 'authenticated',
-            'sort_order' => 0,
             'actor_id' => $victim->id,
             'actor_label' => 'Someone Else',
             'user_id' => $victim->id,
         ]);
 
-        $log = $this->singleLog(AuditEvent::ServiceUpdated);
+        $log = $this->singleLog(AuditEvent::OrganizationalUnitUpdated);
         $this->assertSame($admin->id, $log->actor_id);
         $this->assertStringContainsString($admin->email, $log->actor_label);
     }
 
     public function test_updates_record_before_and_after_values(): void
     {
-        $admin = $this->userWithPermissions('services.update');
-        $service = Service::factory()->create(['name' => 'Before']);
+        $admin = $this->userWithPermissions('organizational_units.update');
+        $unit = OrganizationalUnit::factory()->create(['name' => 'Before']);
 
-        $this->actingAs($admin)->put("/admin/services/{$service->id}", [
+        $this->actingAs($admin)->put("/admin/organizational-units/{$unit->id}", [
+            ...$this->unitPayload($unit),
             'name' => 'After',
-            'status' => 'active',
-            'visibility' => 'authenticated',
-            'sort_order' => 0,
         ]);
 
-        $log = $this->singleLog(AuditEvent::ServiceUpdated);
+        $log = $this->singleLog(AuditEvent::OrganizationalUnitUpdated);
         $this->assertSame(['from' => 'Before', 'to' => 'After'], $log->metadata['changes']['name']);
         $this->assertArrayNotHasKey('updated_at', $log->metadata['changes']);
     }
 
     public function test_saving_without_changes_records_nothing(): void
     {
-        $admin = $this->userWithPermissions('services.update');
-        $service = Service::factory()->create(['name' => 'Same', 'sort_order' => 0]);
+        $admin = $this->userWithPermissions('organizational_units.update');
+        $unit = OrganizationalUnit::factory()->create(['name' => 'Same', 'sort_order' => 0]);
 
-        $this->actingAs($admin)->put("/admin/services/{$service->id}", [
-            'name' => 'Same',
-            'description' => $service->description,
-            'status' => 'active',
-            'visibility' => 'authenticated',
-            'sort_order' => 0,
-        ]);
+        $this->actingAs($admin)->put("/admin/organizational-units/{$unit->id}", $this->unitPayload($unit));
 
         $this->assertSame(0, AuditLog::count());
     }
@@ -207,16 +197,16 @@ class AuditTrailTest extends TestCase
     public function test_permission_assignment_is_recorded(): void
     {
         // Phase 9's escalation guard only lets an actor grant permissions they hold.
-        $admin = $this->userWithPermissions('permissions.manage', 'services.view');
+        $admin = $this->userWithPermissions('permissions.manage', 'committees.view');
         $role = Role::factory()->create();
-        $permission = Permission::query()->firstOrCreate(['name' => 'services.view'], ['display_name' => 'x']);
+        $permission = Permission::query()->firstOrCreate(['name' => 'committees.view'], ['display_name' => 'x']);
 
         $this->actingAs($admin)->put("/roles/{$role->id}/permissions", ['permission_ids' => [$permission->id]]);
 
         $log = $this->singleLog(AuditEvent::RolePermissionsChanged);
         $this->assertSame('role', $log->target_type);
         $this->assertSame($role->id, $log->target_id);
-        $this->assertSame(['services.view'], $log->metadata['added']);
+        $this->assertSame(['committees.view'], $log->metadata['added']);
     }
 
     public function test_committee_membership_is_recorded_against_the_committee(): void
@@ -273,9 +263,9 @@ class AuditTrailTest extends TestCase
     public function test_rejected_actions_are_not_recorded(): void
     {
         $user = User::factory()->create();
-        $service = Service::factory()->create();
+        $unit = OrganizationalUnit::factory()->create();
 
-        $this->actingAs($user)->patch("/admin/services/{$service->id}/status", ['status' => 'inactive'])
+        $this->actingAs($user)->patch("/admin/organizational-units/{$unit->id}/status", ['status' => 'inactive'])
             ->assertForbidden();
 
         $this->assertSame(0, AuditLog::count());
@@ -331,6 +321,22 @@ class AuditTrailTest extends TestCase
         $serialized = json_encode($log->getAttributes());
         $this->assertStringNotContainsString($token, $serialized);
         $this->assertStringNotContainsString('Brand-New-Pass-123', $serialized);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function unitPayload(OrganizationalUnit $unit): array
+    {
+        return [
+            'code' => $unit->code,
+            'name' => $unit->name,
+            'short_name' => $unit->short_name,
+            'description' => $unit->description,
+            'unit_type' => $unit->unit_type->value,
+            'status' => $unit->status->value,
+            'sort_order' => $unit->sort_order,
+        ];
     }
 
     private function singleLog(AuditEvent $event): AuditLog

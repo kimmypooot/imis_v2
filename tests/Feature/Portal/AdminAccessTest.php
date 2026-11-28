@@ -53,19 +53,4 @@ class AdminAccessTest extends TestCase
 
         $this->actingAs($user)->get('/admin')->assertOk();
     }
-
-    public function test_services_view_permission_alone_qualifies_for_admin_access(): void
-    {
-        $user = User::factory()->create();
-        $role = Role::factory()->create();
-        $role->permissions()->attach(
-            Permission::query()->firstOrCreate(
-                ['name' => 'services.view'],
-                ['display_name' => 'Services view'],
-            ),
-        );
-        $user->roles()->attach($role);
-
-        $this->actingAs($user)->get('/admin')->assertOk();
-    }
 }

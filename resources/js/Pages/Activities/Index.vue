@@ -204,7 +204,7 @@ const onDetailsAction = (action, activity) => {
                 <ul v-if="holidaysOn(selected).length" class="mb-2 space-y-1 text-sm text-info-fg">
                     <li v-for="holiday in holidaysOn(selected)" :key="holiday.name">{{ holiday.name }}<template v-if="holiday.day_off"> (holiday)</template></li>
                 </ul>
-                <p v-if="!selectedActivities.length" class="text-sm text-text-muted">No activities on this day.</p>
+                <EmptyState v-if="!selectedActivities.length" inline icon="calendar" title="No activities on this day" />
                 <ul v-else class="divide-y divide-border">
                     <li v-for="activity in selectedActivities" :key="activity.id" class="flex flex-wrap items-center justify-between gap-2 py-2">
                         <div class="min-w-0">
@@ -219,7 +219,7 @@ const onDetailsAction = (action, activity) => {
             </Card>
 
             <Card class="mt-6" icon="clock" title="Dates to be announced">
-                <p v-if="!monthOnly.length" class="text-sm text-text-muted">No activities without a date this month.</p>
+                <EmptyState v-if="!monthOnly.length" inline icon="calendar" title="No activities without a date this month" />
                 <ul v-else class="divide-y divide-border">
                     <li v-for="activity in monthOnly" :key="activity.id" class="flex flex-wrap items-center justify-between gap-2 py-2">
                         <div class="min-w-0">

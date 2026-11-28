@@ -4,6 +4,7 @@ import { Link, router } from '@inertiajs/vue3';
 import Icon from '@cscro8/ui/Components/UI/Icon.vue';
 import Skeleton from '@cscro8/ui/Components/UI/Skeleton.vue';
 import { dayGroup, formatDateTime, timeAgo } from '../../Utils/datetime';
+import { notificationIcon } from '../../Utils/notificationKinds';
 
 /**
  * The top-bar bell: a small dropdown with the latest notifications, a
@@ -30,8 +31,7 @@ watch(() => props.unread, (value) => {
 });
 
 // Same icons as the full Notifications page, so a list scans by shape.
-const kindIcons = { leave: 'calendar', executive: 'chartBar', hr: 'users', feedback: 'chat', payslip: 'database', pds: 'clipboard', plantilla: 'grid' };
-const iconFor = (item) => kindIcons[item.kind?.split('_')[0]] ?? 'bell';
+const iconFor = (item) => notificationIcon(item.kind);
 
 // Newest first, filed under Today / Yesterday / This week / Earlier.
 const groups = computed(() =>
@@ -63,8 +63,12 @@ const fetchRecent = async () => {
     items.value = data.notifications;
     count.value = data.unread;
 
-    // Something new came in: refresh the sidebar counts (e.g. new feedback) too.
-    if (arrived) router.reload({ only: ['badges'] });
+    // Something new came in: refresh the sidebar counts (e.g. new feedback) too,
+    // and tell the page (the dashboard refreshes "Needs your attention").
+    if (arrived) {
+        router.reload({ only: ['badges'] });
+        window.dispatchEvent(new CustomEvent('imis:notifications-arrived'));
+    }
 };
 
 const load = async () => {
@@ -223,7 +227,10 @@ onBeforeUnmount(() => {
                                             <span v-if="!item.read" class="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-primary" aria-hidden="true" />
                                         </span>
                                         <span class="line-clamp-2 block text-xs leading-snug text-text-muted">{{ item.message }}</span>
-                                        <time :datetime="item.created_at" :title="formatDateTime(item.created_at)" class="mt-0.5 block text-2xs text-text-muted">{{ timeAgo(item.created_at) }}</time>
+                                        <span class="mt-0.5 block text-2xs text-text-muted">
+                                            <template v-if="item.kind_label">{{ item.kind_label }} · </template>
+                                            <time :datetime="item.created_at" :title="formatDateTime(item.created_at)">{{ timeAgo(item.created_at) }}</time>
+                                        </span>
                                     </span>
                                 </a>
                             </li>

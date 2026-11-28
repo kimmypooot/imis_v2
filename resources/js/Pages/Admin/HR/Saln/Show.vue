@@ -1,4 +1,5 @@
 <script setup>
+import EmptyState from '@cscro8/ui/Components/UI/EmptyState.vue';
 import { computed } from 'vue';
 import { Head, useForm } from '@inertiajs/vue3';
 import AdminLayout from '../../../../Layouts/AdminLayout.vue';
@@ -131,7 +132,7 @@ function columnsOf(section) {
 
             <Card v-for="section in sections" :key="section.title" :title="section.title" icon="clipboard">
                 <p v-if="section.none" class="text-sm text-text-muted">{{ section.none }}</p>
-                <p v-else-if="!section.rows.length" class="text-sm text-text-muted">None declared.</p>
+                <EmptyState v-else-if="!section.rows.length" inline icon="documentText" title="None declared" />
                 <DataTable v-else :columns="section.columns" :page-size-select="false" :rows="section.rows" row-key="_row" :caption="section.title" :export-name="`imis-saln-${saln.reference}`" :numbered="false" :searchable="false" density="compact">
                     <template v-for="fold in section.folds ?? []" :key="fold.key" #[`cell-${fold.key}`]="{ row }">
                         <CellFacts wrap class="tabular-nums" :facts="factsOf(section, fold, row)" />

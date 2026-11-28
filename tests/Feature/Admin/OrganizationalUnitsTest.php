@@ -208,6 +208,52 @@ class OrganizationalUnitsTest extends TestCase
         $this->assertDatabaseHas('organizational_units', ['id' => $unit->id, 'name' => 'Updated Name']);
     }
 
+    public function test_sub_offices_are_listed_right_after_their_parent(): void
+    {
+        $user = $this->userWithPermission('organizational_units.view');
+        $leyte = OrganizationalUnit::factory()->create(['name' => 'FO Leyte', 'sort_order' => 1, 'plantilla_only' => true]);
+        OrganizationalUnit::factory()->create(['name' => 'FO Samar', 'sort_order' => 2]);
+        OrganizationalUnit::factory()->create(['name' => 'FO Leyte II', 'sort_order' => 4, 'parent_id' => $leyte->id]);
+        OrganizationalUnit::factory()->create(['name' => 'FO Leyte I', 'sort_order' => 3, 'parent_id' => $leyte->id]);
+
+        $this->actingAs($user)->get('/admin/organizational-units')->assertInertia(fn ($page) => $page
+            ->where('organizationalUnits.0.name', 'FO Leyte')
+            ->where('organizationalUnits.0.depth', 0)
+            ->where('organizationalUnits.0.plantilla_only', true)
+            ->where('organizationalUnits.1.name', 'FO Leyte I')
+            ->where('organizationalUnits.1.depth', 1)
+            ->where('organizationalUnits.2.name', 'FO Leyte II')
+            ->where('organizationalUnits.3.name', 'FO Samar'));
+    }
+
+    public function test_a_sub_office_whose_parent_is_filtered_out_is_still_listed(): void
+    {
+        $user = $this->userWithPermission('organizational_units.view');
+        $leyte = OrganizationalUnit::factory()->create(['name' => 'FO Leyte']);
+        OrganizationalUnit::factory()->create(['name' => 'Sub Office One', 'parent_id' => $leyte->id]);
+
+        $this->actingAs($user)->get('/admin/organizational-units?search=Sub')->assertInertia(fn ($page) => $page
+            ->has('organizationalUnits', 1)
+            ->where('organizationalUnits.0.depth', 0));
+    }
+
+    public function test_an_office_can_be_marked_plantilla_only(): void
+    {
+        $user = $this->userWithPermission('organizational_units.update');
+        $unit = OrganizationalUnit::factory()->create();
+
+        $this->actingAs($user)->put("/admin/organizational-units/{$unit->id}", [
+            'code' => $unit->code,
+            'name' => $unit->name,
+            'unit_type' => 'field_office',
+            'status' => 'active',
+            'sort_order' => 0,
+            'plantilla_only' => true,
+        ])->assertRedirect()->assertSessionHasNoErrors();
+
+        $this->assertTrue($unit->fresh()->plantilla_only);
+    }
+
     public function test_self_parent_assignment_is_rejected(): void
     {
         $user = $this->userWithPermission('organizational_units.update');

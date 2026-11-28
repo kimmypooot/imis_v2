@@ -40,7 +40,6 @@ use App\Models\Role;
 use App\Models\SalaryNotice;
 use App\Models\SalarySchedule;
 use App\Models\Saln;
-use App\Models\Service;
 use App\Models\Setting;
 use App\Models\User;
 use App\Policies\PdsLearningDevelopmentPolicy;
@@ -82,7 +81,7 @@ class AppServiceProvider extends ServiceProvider
      * directory entries need this or HR_ACCESS_PERMISSIONS.
      */
     public const ADMIN_ACCESS_PERMISSIONS = [
-        'roles.view', 'permissions.view', 'users.view', 'organizational_units.view', 'services.view',
+        'roles.view', 'permissions.view', 'users.view', 'organizational_units.view',
         'applications.view', 'committees.view', 'announcements.view',
         'audit_logs.view', 'settings.view', 'changelogs.view',
         'applications.manage_access', 'sessions.view', 'backups.create', 'api_tokens.manage',
@@ -173,7 +172,6 @@ class AppServiceProvider extends ServiceProvider
             'user' => User::class,
             'role' => Role::class,
             'organizational_unit' => OrganizationalUnit::class,
-            'service' => Service::class,
             'application' => Application::class,
             'committee' => Committee::class,
             'committee_member' => CommitteeMember::class,

@@ -1,4 +1,5 @@
 <script setup>
+import EmptyState from '@cscro8/ui/Components/UI/EmptyState.vue';
 import { Head, router, useForm } from '@inertiajs/vue3';
 import AdminLayout from '../../../Layouts/AdminLayout.vue';
 import PageHeader from '@cscro8/ui/Components/UI/PageHeader.vue';
@@ -72,7 +73,7 @@ const changeStatus = (status) =>
                         <p class="mt-1 text-sm whitespace-pre-line text-text">{{ reply.body }}</p>
                     </li>
                 </ul>
-                <p v-else class="mb-5 text-sm text-text-muted">No replies yet.</p>
+                <EmptyState v-else inline icon="chat" title="No replies yet" class="mb-5" />
 
                 <form v-if="can('feedback.manage')" class="space-y-3" @submit.prevent="send">
                     <FormGroup

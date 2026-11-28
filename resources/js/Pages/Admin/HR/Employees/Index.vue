@@ -11,6 +11,7 @@ import StatusBadge from '@cscro8/ui/Components/UI/StatusBadge.vue';
 import Icon from '@cscro8/ui/Components/UI/Icon.vue';
 import PersonCell from '@cscro8/ui/Components/UI/PersonCell.vue';
 import CellFacts from '@cscro8/ui/Components/UI/CellFacts.vue';
+import Tooltip from '@cscro8/ui/Components/UI/Tooltip.vue';
 import RecordModal from '../../../../Components/Admin/RecordModal.vue';
 import BulkSetupModal from '../../../../Components/HR/BulkSetupModal.vue';
 import { employeeDefaults, employeeFields, employeeNullable } from '../../../../Components/HR/employeeFields';
@@ -34,6 +35,9 @@ const { can } = useAuthorization();
 
 const userOptions = computed(() => props.candidates.map((candidate) => ({ value: candidate.id, label: `${candidate.name} (${candidate.username})` })));
 const bulkOpen = ref(false);
+
+// Why "Add Employee Record" is off: nobody is left to add.
+const addDisabledReason = 'Every active user account already has an employee record (your own is added by another HR officer). To add someone new, create their user account first in Manage Users.';
 
 const columns = [
     { key: 'name', label: 'Employee', value: (employee) => employee.user.list_name },
@@ -121,9 +125,16 @@ const visible = computed(() =>
             <Button v-if="candidates.length > 1" variant="secondary" class="rounded-full" @click="bulkOpen = true">
                 <Icon name="users" size="sm" />Set up records for staff ({{ candidates.length }})
             </Button>
-            <Button variant="success" class="rounded-full" :disabled="userOptions.length === 0" @click="modalOpen = true">
+            <Button v-if="userOptions.length" variant="success" class="rounded-full" @click="modalOpen = true">
                 <Icon name="plus" size="sm" />Add Employee Record
             </Button>
+            <!-- A disabled button gets no hover, so the tooltip listens on its wrapper. -->
+            <Tooltip v-else :label="addDisabledReason">
+                <Button variant="success" class="pointer-events-none rounded-full" disabled aria-describedby="add-employee-disabled-reason">
+                    <Icon name="plus" size="sm" />Add Employee Record
+                </Button>
+                <span id="add-employee-disabled-reason" class="sr-only">{{ addDisabledReason }}</span>
+            </Tooltip>
         </template>
 
         <p v-if="employees.length === 0 && candidates.length > 0" class="mb-4 rounded-md bg-info-bg px-4 py-3 text-sm text-text">

@@ -53,7 +53,7 @@ const positionHelp = computed(() => {
     if (!props.canAppoint) return 'Changing the position is a plantilla appointment (needs plantilla.manage).';
     if (!props.form.plantilla_item_id && props.form.position) return `Current title "${props.form.position}" is not linked to an item. Pick one to link it.`;
 
-    return 'Picking another item ends the current one today; HR completes the step, nature and date.';
+    return null;
 });
 
 const sexOptions = [

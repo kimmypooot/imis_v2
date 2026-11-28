@@ -715,7 +715,17 @@ hierarchy / invalid URL, mass-assignment protection, activate/deactivate,
 `tests/Feature/Portal/OrganizationalUnitsTest.php` for the roots-only
 index and parent/children on the detail page.
 
-## Services Directory — IMPLEMENTED (Phase 6)
+## Services Directory — REMOVED (was Phase 6)
+
+**Removed in 3.0.0-beta.2.** The directory was never filled in, so the
+`services` and `service_categories` tables, the `services.*` permissions,
+the `portal_services_enabled` setting, the portal `/services` pages, Admin →
+Services / Service Categories, the Services cards on the dashboard and office
+pages, and the Services search group are gone
+(`2027_04_29_090000_remove_services_directory`). The `service.*` /
+`service_category.*` `AuditEvent` cases stay so old audit entries still read.
+Portal search now covers systems, organizational units and announcements.
+What follows is the original description, kept for history.
 
 Extends the `services` table and directory from Phase 4 with the fields
 needed to actually describe a service (purpose, requirements, procedure,
@@ -944,12 +954,9 @@ actual security boundary.
   read directly from the `auth.roles`/`auth.permissions` props
   `HandleInertiaRequests` already shares globally; no new backend prop
   was needed for this.
-- **Items requiring attention** — `AdminController::ATTENTION_SOURCES`
-  counts real inactive records (`status = inactive`) per module the user
-  can view, and only renders a module's row when that count is greater
-  than zero. This is deliberately the only "statistic" on the dashboard,
-  and it's a literal `COUNT(*) WHERE status = 'inactive'` — never a
-  fabricated or placeholder number.
+- **Items requiring attention** — replaced in November 2026 by
+  `Support/Admin/AdminAttention` (see "Admin dashboard" under Phase 19).
+  The inactive-record counts are gone: inactive is usually on purpose.
 - **Shortcuts** — "New …" links for every module whose `create`
   permission the admin holds.
 
@@ -964,9 +971,10 @@ group-rendering but kept the same responsive classes, keyboard handling
 
 ### Tests
 `tests/Feature/Admin/AdminDashboardTest.php` — guest redirect, 403
-without an admin-qualifying permission, and the "needs attention" counts:
-empty when nothing is inactive, correct real counts for permitted
-modules, and excluded entirely for modules the user can't view. Direct
+without an admin-qualifying permission, and the "needs attention" list
+(rewritten for `AdminAttention` in November 2026: tokens, lockouts,
+feedback, maintenance, lifecycle, health checks, scheduler grouping, and
+nothing the viewer can't open). Direct
 unauthorized route access for every individual admin module
 (`/admin/organizational-units`, `/admin/services`, `/admin/applications`,
 `/roles`, `/permissions`) was already covered per-module in Phase 5/6/7's
@@ -2077,13 +2085,37 @@ single card split by hairline dividers, each tile an icon beside two lines
 
 ### Dashboard "Needs your attention"
 `Support/Portal/NeedsAttention` lists what is waiting on the person, each
-item with the page that settles it: leave applications to approve
-(`LeaveApplications::queueFor`), payslip requests to approve
-(`PayslipRequests::queueFor`), payrolls waiting for withholding tax (for
-`enterTax` holders), and their own last-month DTR to sign or a leave
-application, SALN (with the Committee's remarks) or PDS returned for
-correction. A deferred `attention` prop; "You're all caught up" when empty.
-Covered by `tests/Feature/Portal/NeedsAttentionTest.php`.
+item with the page that settles it, in two groups. **For others**: leave
+applications to approve (`LeaveApplications::queueFor`), payslip requests
+(`PayslipRequests::queueFor`), DTR days entered by staff
+(`DtrEntryVerification::pending`), and the HR queues behind the sidebar
+counts in `HrQueues` (PDS submissions, L&D entries, data-correction
+requests, SALNs, payroll tax, payrolls back from Accounting), each only for
+those who may open the page. **Your own**: last month's DTR to sign, or a
+leave application, SALN (with the Committee's remarks) or PDS returned for
+correction. Each item carries `count`, `waiting` (whole days since the
+oldest thing in it; for leave, since it reached the current approver) and a
+`flag` when urgent: a leave starting today or tomorrow, anything waiting
+`attention_urgent_after_days` (default 3) or more, or the DTR still unsigned
+after the `attention_dtr_sign_due_working_day`-th working day (default 5).
+Urgent items come first, then the longest waiting. The card shows six rows
+with "Show all", and reloads `attention` when the bell's poll finds
+something new (`imis:notifications-arrived`). A deferred `attention` prop;
+"You're all caught up" when empty. Covered by
+`tests/Feature/Portal/NeedsAttentionTest.php`.
+
+### HR Settings
+`/admin/hr/settings` (`Admin\HrSettingController`, `hr_settings.manage`,
+given to HR Staff) is the one place the Human Resources settings group is
+changed: certifying officer, payroll accountant, SALN and DTR options, and
+the two reminder settings above. System Settings leaves the group out and
+refuses to save it (`SettingGroup::onSystemSettings()`), so nothing is kept
+in two places; the superadmin reaches HR Settings as they hold every
+permission. `UpdateHrSettingsRequest` reuses `UpdateSettingsRequest` fixed to
+that group, so other groups' keys and protected settings are refused; both
+screens present and save through `Support/Settings/SettingForms` (one audit
+entry per change). Covered by `tests/Feature/HrSettingsTest.php` and
+`tests/Feature/Admin/SettingsTest.php`.
 
 ### Dashboard "Get set up" checklist
 `Support/Portal/GettingStarted` lists the one-time setup still to do, each
@@ -2402,6 +2434,32 @@ real counts only):
 
 It shows system administration only (`Components/Admin/SystemDashboard.vue`).
 
+**Revised November 2026 (3.0.0-beta.2): "Needs attention".** The page now
+leads with what to do, not how big things are. Layout, in full-width bands
+so no card sits beside one of a different length: the four metric tiles
+(Login Activity also counts failed sign-ins today); **Needs attention**;
+the login trend and access by system side by side at one height; Recent
+Admin Activity, one line per entry. The roles chart, users by office, the
+Top Systems table (a copy of access by system) and the users-without-access
+table (now a Needs attention item) were dropped, as were the
+inactive-record counts.
+
+`Support/Admin/AdminAttention` builds the list, as a deferred prop (the
+health checks touch the disk, cache, scheduler and legacy database). Each
+source shows only to whoever can open the page it links to:
+
+| Source | Permission | Shows when |
+|---|---|---|
+| `HealthChecks` (backups, mail, failed jobs, debug, HTTPS, legacy DB, scheduler) | `settings.view` | a check is warn/fail; scheduled tasks are one grouped row, and none while cron itself is down |
+| API tokens | `api_tokens.manage` | an integration's every unrevoked token has expired (problem), or none lasts past 14 days (warning) |
+| Systems in maintenance | `applications.view` | any system is under maintenance |
+| Sign-ins | `audit_logs.view` | a lockout, or 10+ failed sign-ins, in the last 24 hours |
+| Account lifecycle | `users.view` | `AccountLifecycle::due()` names accounts the nightly run will deactivate |
+| Accounts without access | `users.view` + `applications.manage_access` | an active account has no system access |
+| Feedback | `feedback.view` | feedback with status New |
+
+Items are ordered problem → warning → security → review → notice.
+
 ### Two management areas: Administration and Human Resources
 Since 2026-10-03, system administration and Human Resources are separate
 areas, each with its own dashboard and sidebar. HR staff aren't system
@@ -2574,6 +2632,36 @@ Rules:
 
 Covered by `tests/Feature/LegacyImportTest.php` (a fictional legacy DB on
 a second SQLite connection).
+
+### System setup transfer (`imis:export-systems`, `imis:import-systems`)
+
+The legacy import only knows the legacy systems. What was set up in IMIS 3
+itself (TIMS, CARES, HGE, the rebuilt systems' roles and codes, SSO and feed
+addresses, the retired legacy systems, who holds which role) is not in the
+legacy data, and the migrations that add some of it run before the import
+on a fresh install, so they do nothing there. These two commands carry it
+over (`App\Support\SystemAccess\SystemSetup`):
+
+- `imis:export-systems [path]` writes every system, its roles and the
+  access granted directly (not through an office designation) to JSON,
+  default `storage/app/private/system-setup.json`. People are named by
+  username, offices by code, committees by name. Feed keys are never
+  written: they are secrets encrypted with each server's own `APP_KEY`.
+- `imis:import-systems <path> [--apply]` makes the database match the file:
+  systems by short name, roles by code (else name). Systems the file
+  doesn't have are removed with their access; direct access not in the
+  file is removed; access through an office designation is kept. Systems
+  and roles take the file's ids (rows are copied to the new id, references
+  re-pointed, then the old row removed, so foreign keys hold throughout).
+  Unknown usernames, offices and committees are skipped with a warning.
+  Without `--apply` it runs in a transaction that is rolled back, so the
+  report is a preview. Running it again changes nothing.
+
+Run it after `imis:import-legacy`, never before: re-running the legacy
+import re-applies legacy values to the legacy systems. Verified locally by
+building a fresh install in a scratch database and comparing it with the
+development database (systems, roles, access and listings identical).
+Covered by `tests/Feature/SystemSetupTest.php`.
 
 The import also records each account's legacy id (`users.legacy_id`), and
 runs with the legacy bridge paused, so nothing it reads is written back.
@@ -5226,6 +5314,18 @@ Seven independent features; none has a legacy counterpart.
   Email is off by default except the weekly summary.
 - Notification classes use `Notifications/Concerns/EmailsWhenWanted`
   (a `KIND` constant and their `toArray()`).
+
+### The bell and the Notifications page (`NotificationController`)
+- `/notifications` loads 30 at a time as you scroll (`Inertia::scroll`,
+  `<InfiniteScroll>`), filtered on the server by kind (`?kind=`, one of
+  `NotificationPreferences::KINDS`, unknown values ignored) and to unread
+  (`?unread=1`); `kinds` lists the kinds you have, with counts. Each can be
+  marked read or unread without opening it (`PATCH /notifications/{id}/read`,
+  your own only). The bell and the page share icons
+  (`Utils/notificationKinds.js`) and show the kind's name (`kind_label`).
+- `imis:prune-logs` deletes read notifications older than
+  `retention_notifications_months` (default 6) and unread ones after twice
+  that (System Settings → Log Retention; 0 keeps them).
 
 ### Push notifications (`Support/Notifications/PushNotifications`)
 - Web Push through `laravel-notification-channels/webpush` (subscriptions

@@ -1,4 +1,5 @@
 <script setup>
+import EmptyState from '@cscro8/ui/Components/UI/EmptyState.vue';
 import InputLabel from '@cscro8/ui/Components/Forms/InputLabel.vue';
 import { computed, ref, watch } from 'vue';
 import { Head, router, useForm } from '@inertiajs/vue3';
@@ -289,7 +290,7 @@ const assignmentColumns = computed(() => [
                                 </span>
                             </label>
                         </li>
-                        <li v-if="!shown.length" class="px-3 py-6 text-center text-sm text-text-muted">No one matches.</li>
+                        <li v-if="!shown.length" class="px-3"><EmptyState inline icon="search" title="No one matches" /></li>
                     </ul>
                     <InputError :message="assignForm.errors.employee_ids || assignForm.errors['employee_ids.0']" />
                 </div>

@@ -1,4 +1,5 @@
 <script setup>
+import EmptyState from '@cscro8/ui/Components/UI/EmptyState.vue';
 import { useId } from 'vue';
 import { Link } from '@inertiajs/vue3';
 import { formatCalendarDate } from '../../../Utils/datetime';
@@ -31,7 +32,7 @@ const id = useId();
             </Link>
         </div>
 
-        <p v-if="rows.length === 0" class="mt-4 rounded-md bg-surface-muted px-3 py-4 text-center text-sm text-text-muted">None yet.</p>
+        <EmptyState v-if="rows.length === 0" inline icon="documentText" title="None yet" class="mt-4" />
         <div v-else class="table-card mt-4">
             <table class="data-table">
                 <caption class="sr-only">{{ section.label }}</caption>

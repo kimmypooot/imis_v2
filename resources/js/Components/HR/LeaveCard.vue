@@ -4,6 +4,7 @@ import Card from '@cscro8/ui/Components/UI/Card.vue';
 import FilterButtons from '@cscro8/ui/Components/UI/FilterButtons.vue';
 import StatusBadge from '@cscro8/ui/Components/UI/StatusBadge.vue';
 import ActionButton from '@cscro8/ui/Components/UI/ActionButton.vue';
+import EmptyState from '@cscro8/ui/Components/UI/EmptyState.vue';
 import { formatCalendarDate, formatDateTime } from '../../Utils/datetime';
 
 /**
@@ -41,6 +42,8 @@ const signed = (value) => (value > 0 ? '+' : '') + days(value);
 // Filter the ledger to one type (VL and SL first, as the paper card does).
 const filter = ref('');
 const lines = computed(() => (filter.value ? props.card.lines.filter((line) => line.type_id === Number(filter.value)) : props.card.lines));
+// Nothing at all on this year's card (neither paper months nor ledger lines).
+const isEmpty = computed(() => props.card.lines.length === 0 && !hasMonthly.value);
 const forwardOf = (typeId) => props.card.forward[typeId] ?? 0;
 
 // Monthly (the paper card's layout) by default; the ledger is the audit trail.
@@ -183,6 +186,22 @@ const total = (key, field) => props.monthly.months.reduce((sum, month) => sum + 
                 </p>
             </template>
 
+            <!-- Nothing on the card this year: a blank card, not a bare line of text. -->
+            <EmptyState
+                v-else-if="isEmpty"
+                icon="calendar"
+                :title="`No leave entries for ${year} yet`"
+                :description="canReverse ? 'Credits earned, leave taken and adjustments will show here once they’re posted for this year.' : 'Your monthly credits and the leave you take will show here as HR posts them. Pick another year to see earlier cards.'"
+            >
+                <ul v-if="balances.length" class="flex flex-wrap justify-center gap-2" :aria-label="`Brought forward from ${year - 1}`">
+                    <li class="self-center text-xs text-text-muted">Brought forward from {{ year - 1 }}:</li>
+                    <li v-for="balance in balances" :key="balance.type_id" class="rounded-full border border-border bg-surface-muted px-3 py-1 text-xs">
+                        <span class="font-medium text-text">{{ balance.code }}</span>
+                        <span class="ml-1 tabular-nums text-text-muted">{{ days(forwardOf(balance.type_id)) }}</span>
+                    </li>
+                </ul>
+            </EmptyState>
+
             <template v-else>
             <p class="mb-3 text-sm text-text-muted">
                 Brought forward from {{ year - 1 }}:
@@ -191,7 +210,12 @@ const total = (key, field) => props.monthly.months.reduce((sum, month) => sum + 
                 </template>
             </p>
 
-            <p v-if="lines.length === 0" class="text-sm text-text-muted">No entries in {{ year }}.</p>
+            <EmptyState
+                v-if="lines.length === 0"
+                icon="search"
+                :title="filter ? 'No entries of this type' : 'No ledger entries'"
+                :description="filter ? `Nothing was credited or deducted under this leave type in ${year}.` : `${year} comes from the paper leave card only; see the Monthly card view.`"
+            />
             <div v-else class="overflow-x-auto">
                 <table class="w-full text-sm">
                     <caption class="sr-only">Leave card for {{ year }}</caption>

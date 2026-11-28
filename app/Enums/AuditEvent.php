@@ -51,6 +51,8 @@ enum AuditEvent: string
     case OrganizationalUnitUpdated = 'organizational_unit.updated';
     case OrganizationalUnitStatusChanged = 'organizational_unit.status_changed';
 
+    // The Services directory was removed (3.0.0-beta.2); these stay so
+    // entries already in the audit log still read.
     case ServiceCreated = 'service.created';
     case ServiceUpdated = 'service.updated';
     case ServiceStatusChanged = 'service.status_changed';

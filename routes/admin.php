@@ -33,6 +33,7 @@ use App\Http\Controllers\Admin\FlexibleWorkController;
 use App\Http\Controllers\Admin\HolidayController;
 use App\Http\Controllers\Admin\HrDashboardController;
 use App\Http\Controllers\Admin\HrReadinessController;
+use App\Http\Controllers\Admin\HrSettingController;
 use App\Http\Controllers\Admin\LdReportController;
 use App\Http\Controllers\Admin\LdReviewController;
 use App\Http\Controllers\Admin\LearningDevelopmentController;
@@ -63,8 +64,6 @@ use App\Http\Controllers\Admin\SalaryNoticeController;
 use App\Http\Controllers\Admin\SalaryScheduleController;
 use App\Http\Controllers\Admin\SalnController;
 use App\Http\Controllers\Admin\ScheduledTaskController;
-use App\Http\Controllers\Admin\ServiceCategoryController;
-use App\Http\Controllers\Admin\ServiceController as AdminServiceController;
 use App\Http\Controllers\Admin\SessionController;
 use App\Http\Controllers\Admin\SettingController;
 use App\Http\Controllers\Admin\StaffingController;
@@ -191,28 +190,6 @@ Route::middleware('auth')->group(function () {
     Route::middleware('permission:organizational_units.archive')->group(function () {
         Route::patch('admin/organizational-units/{organizationalUnit}/status', [AdminOrganizationalUnitController::class, 'updateStatus'])
             ->name('admin.organizational-units.update-status');
-    });
-
-    Route::middleware('permission:services.view')->group(function () {
-        Route::get('admin/services', [AdminServiceController::class, 'index'])->name('admin.services.index');
-        Route::get('admin/service-categories', [ServiceCategoryController::class, 'index'])->name('admin.service-categories.index');
-    });
-
-    Route::middleware('permission:services.create')->group(function () {
-        Route::post('admin/services', [AdminServiceController::class, 'store'])->name('admin.services.store');
-        Route::post('admin/service-categories', [ServiceCategoryController::class, 'store'])->name('admin.service-categories.store');
-    });
-
-    Route::middleware('permission:services.update')->group(function () {
-        Route::put('admin/services/{service}', [AdminServiceController::class, 'update'])->name('admin.services.update');
-        Route::put('admin/service-categories/{serviceCategory}', [ServiceCategoryController::class, 'update'])->name('admin.service-categories.update');
-    });
-
-    Route::middleware('permission:services.archive')->group(function () {
-        Route::patch('admin/services/{service}/status', [AdminServiceController::class, 'updateStatus'])
-            ->name('admin.services.update-status');
-        Route::patch('admin/service-categories/{serviceCategory}/status', [ServiceCategoryController::class, 'updateStatus'])
-            ->name('admin.service-categories.update-status');
     });
 
     Route::middleware('permission:applications.view')->group(function () {
@@ -405,6 +382,12 @@ Route::middleware('auth')->group(function () {
         Route::post('admin/hr/dtr/schedules/assignments/end-many', [WorkScheduleController::class, 'endMany'])->middleware('throttle:20,1')->name('admin.hr.dtr.schedules.assignments.end-many');
         Route::post('admin/hr/dtr/schedules/assignments/remove-many', [WorkScheduleController::class, 'destroyMany'])->middleware('throttle:20,1')->name('admin.hr.dtr.schedules.assignments.remove-many');
         Route::delete('admin/hr/dtr/schedules/assignments/{assignment}', [WorkScheduleController::class, 'destroy'])->name('admin.hr.dtr.schedules.assignments.destroy');
+    });
+
+    // HR Settings: the Human Resources settings group, for HRD.
+    Route::middleware('permission:hr_settings.manage')->group(function () {
+        Route::get('admin/hr/settings', [HrSettingController::class, 'index'])->name('admin.hr.settings.index');
+        Route::put('admin/hr/settings', [HrSettingController::class, 'update'])->name('admin.hr.settings.update');
     });
 
     Route::middleware('permission:leave.manage')->scopeBindings()->group(function () {

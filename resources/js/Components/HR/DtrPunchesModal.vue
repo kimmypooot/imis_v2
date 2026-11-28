@@ -1,4 +1,5 @@
 <script setup>
+import EmptyState from '@cscro8/ui/Components/UI/EmptyState.vue';
 import { ref, watch } from 'vue';
 import { router, useForm } from '@inertiajs/vue3';
 import Modal from '@cscro8/ui/Components/Feedback/Modal.vue';
@@ -117,7 +118,7 @@ const clock = (time) => time.slice(0, 5);
                     </form>
                 </li>
             </ul>
-            <p v-else-if="!loading && biometricId && !failed" class="text-sm text-text-muted">No punches on this day.</p>
+            <EmptyState v-else-if="!loading && biometricId && !failed" inline icon="clock" title="No punches on this day" />
 
             <form v-if="canManage && biometricId" class="space-y-3 border-t border-border pt-4" @submit.prevent="add">
                 <p class="text-sm font-medium text-text">Add a missing punch</p>

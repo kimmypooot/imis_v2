@@ -743,6 +743,21 @@ class LeaveApplicationTest extends TestCase
         return 'data:image/png;base64,'.base64_encode((string) ob_get_clean());
     }
 
+    public function test_the_approvers_dashboard_flags_a_leave_that_starts_tomorrow(): void
+    {
+        $this->file();
+        $this->travelTo('2026-06-14 09:00:00');
+        // A fresh session: 13 idle days would otherwise sign the approver out.
+        $this->flushSession();
+
+        $this->actingAs($this->supervisor)->get('/dashboard')
+            ->assertInertia(fn ($page) => $page
+                ->loadDeferredProps(fn ($reload) => $reload
+                    ->where('attention.0.key', 'leave-approvals')
+                    ->where('attention.0.flag', 'Leave starts tomorrow')
+                    ->where('attention.0.waiting', 13)));
+    }
+
     private function vacation(array $overrides = []): array
     {
         return ['leave_type_id' => $this->type('VL')->id, 'date_from' => '2026-06-15', 'date_to' => '2026-06-19', 'detail' => 'within_ph', ...$overrides];

@@ -1,4 +1,5 @@
 <script setup>
+import EmptyState from '@cscro8/ui/Components/UI/EmptyState.vue';
 import { reactive, ref } from 'vue';
 import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import PortalLayout from '../../Layouts/PortalLayout.vue';
@@ -184,7 +185,7 @@ const feedTones = { ok: 'success', failed: 'danger' };
                     </tr>
                 </tbody>
                 <template #empty>
-                    <p class="px-4 py-8 text-center text-sm text-text-muted">No active systems. Add them under Administration → Manage Systems.</p>
+                    <EmptyState icon="grid" title="No active systems" description="Add them under Administration → Manage Systems." />
                 </template>
             </Table>
         </Card>
@@ -262,7 +263,7 @@ const feedTones = { ok: 'success', failed: 'danger' };
                     </template>
                 </tbody>
                 <template #empty>
-                    <p class="px-4 py-8 text-center text-sm text-text-muted">No figures yet — collect them first.</p>
+                    <EmptyState icon="chartBar" title="No figures yet" description="Collect them first." />
                 </template>
             </Table>
 

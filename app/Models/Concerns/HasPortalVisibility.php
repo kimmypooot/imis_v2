@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Builder;
 
 /**
  * Shared active/visibility rules for portal directory models
- * (Application, Service). Every portal listing/detail controller must
+ * (Application). Every portal listing/detail controller must
  * query through `scopeVisibleTo()` (or check `isVisibleTo()` for a single
  * record) rather than filtering on `status`/`visibility` ad hoc — that is
  * what keeps an inactive or administrative-only record from leaking

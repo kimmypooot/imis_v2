@@ -153,7 +153,7 @@ const toggleMembership = async (member) => {
                         <dt class="text-xs font-semibold tracking-wide text-text-muted uppercase">Led by</dt>
                         <dd class="mt-1 space-y-2">
                             <PersonCell v-for="officer in officers" :key="officer.id" :name="officer.name" :photo-url="officer.photo_url" :subtitle="officer.position" />
-                            <p v-if="!officers.length" class="text-sm text-text-muted">No chairperson named yet.</p>
+                            <EmptyState v-if="!officers.length" inline icon="user" title="No chairperson named yet" />
                         </dd>
                     </div>
                 </dl>

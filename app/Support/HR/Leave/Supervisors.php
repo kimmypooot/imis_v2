@@ -20,7 +20,7 @@ use App\Support\Settings\Settings;
  *   the Chief Human Resource Specialists and the Attorney VI: the
  *   Director IV;
  * - Director IV: the Chairperson of the Civil Service Commission, who is
- *   outside IMIS (named in System Settings → Human Resources).
+ *   outside IMIS (named in HR → HR Settings).
  *
  * Anyone else the rule can't place (e.g. a Director II, or an office with
  * no head) needs HR to set theirs.

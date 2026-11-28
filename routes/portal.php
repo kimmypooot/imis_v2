@@ -46,7 +46,6 @@ use App\Http\Controllers\PdsPhotoController;
 use App\Http\Controllers\PdsSubmissionPrintController;
 use App\Http\Controllers\PortalController;
 use App\Http\Controllers\PortalSearchController;
-use App\Http\Controllers\ServiceController;
 use App\Http\Controllers\WhatsNewController;
 use App\Support\HR\Pds\PdsSchema;
 use Illuminate\Support\Facades\Route;
@@ -204,6 +203,7 @@ Route::middleware('auth')->group(function () {
     Route::get('notifications/recent', [NotificationController::class, 'recent'])->name('notifications.recent');
     Route::post('notifications/read-all', [NotificationController::class, 'readAll'])->name('notifications.read-all');
     Route::get('notifications/{id}', [NotificationController::class, 'open'])->name('notifications.open');
+    Route::patch('notifications/{id}/read', [NotificationController::class, 'toggleRead'])->middleware('throttle:120,1')->name('notifications.toggle-read');
 
     // DTR: your own monthly Daily Time Record (read-only).
     Route::get('my/dtr', [MyDtrController::class, 'show'])->name('my.dtr');
@@ -243,9 +243,6 @@ Route::middleware('auth')->group(function () {
     Route::get('applications/{application}/launch', ApplicationLaunchController::class)
         ->middleware('throttle:60,1')
         ->name('applications.launch');
-
-    Route::get('services', [ServiceController::class, 'index'])->name('services.index');
-    Route::get('services/{service}', [ServiceController::class, 'show'])->name('services.show');
 
     Route::get('organizational-units', [OrganizationalUnitController::class, 'index'])->name('organizational-units.index');
     Route::get('organizational-units/{organizationalUnit}', [OrganizationalUnitController::class, 'show'])->name('organizational-units.show');

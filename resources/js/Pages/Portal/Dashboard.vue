@@ -1,5 +1,6 @@
 <script setup>
-import { computed, ref } from 'vue';
+import EmptyState from '@cscro8/ui/Components/UI/EmptyState.vue';
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { Deferred, Head, Link, router, usePage } from '@inertiajs/vue3';
 import Icon from '@cscro8/ui/Components/UI/Icon.vue';
 import Skeleton from '@cscro8/ui/Components/UI/Skeleton.vue';
@@ -12,8 +13,6 @@ import { useInstallApp } from '../../Composables/useInstallApp';
 import PortalLayout from '../../Layouts/PortalLayout.vue';
 import WelcomeBanner from '../../Components/Portal/WelcomeBanner.vue';
 import GettingStartedCard from '../../Components/Portal/GettingStartedCard.vue';
-import PortalSection from '../../Components/Portal/PortalSection.vue';
-import PortalCard from '../../Components/Portal/PortalCard.vue';
 import SystemDirectory from '../../Components/Portal/SystemDirectory.vue';
 import MiniCalendar from '../../Components/Portal/MiniCalendar.vue';
 
@@ -21,14 +20,14 @@ import MiniCalendar from '../../Components/Portal/MiniCalendar.vue';
  * The portal home, laid out as a command center: the welcome banner and the
  * At a glance stat strip on top; then "Needs your attention" and the Systems
  * Directory in a card (three across), beside a side column with what's
- * coming up (a month calendar and the next 7 days), announcements, system
- * status and services. What's New pops up once per release.
+ * coming up (a month calendar and the next 7 days), announcements and system
+ * status. What's New pops up once per release.
  */
 defineOptions({ layout: PortalLayout });
 
 const props = defineProps({
     whatsNew: { type: Object, default: null },
-    // Needs your attention (a deferred prop): [{ key, kind, title, meta, href, action }].
+    // Needs your attention (a deferred prop): [{ key, group, kind, title, meta, href, action, count, waiting, flag }].
     attention: { type: Array, default: null },
     glance: { type: Array, default: null },
     shortcuts: { type: Array, default: () => [] },
@@ -38,7 +37,6 @@ const props = defineProps({
     division: { type: String, default: null },
     announcements: { type: Array, required: true },
     maintenanceNotices: { type: Array, required: true },
-    services: { type: Array, required: true },
     welcomeMessage: { type: String, default: null },
     userDivision: { type: String, default: null },
 });
@@ -81,13 +79,34 @@ const glanceColumns = {
 };
 const glanceGrid = computed(() => glanceColumns[Math.min(props.glance?.length ?? 4, 6)] ?? 'lg:grid-cols-4');
 
-// Needs your attention: the label and colour of each kind of item.
+// Needs your attention: an icon and tone per kind of item (named for screen readers).
 const attentionKinds = {
-    approve: { label: 'Approve', class: 'bg-warning-bg text-warning-fg' },
-    review: { label: 'Review', class: 'bg-warning-bg text-warning-fg' },
-    sign: { label: 'Sign', class: 'bg-info-bg text-info-fg' },
-    returned: { label: 'Returned', class: 'bg-danger-bg text-danger-fg' },
+    approve: { label: 'To approve', icon: 'checkCircle', class: 'bg-warning-bg text-warning-fg' },
+    review: { label: 'To check', icon: 'clipboard', class: 'bg-info-bg text-info-fg' },
+    sign: { label: 'To sign', icon: 'pencil', class: 'bg-success-bg text-success-fg' },
+    returned: { label: 'Sent back', icon: 'exclamation', class: 'bg-danger-bg text-danger-fg' },
 };
+
+// "For others" and "Your own", each already sorted (urgent, then longest waiting).
+const ATTENTION_SHOWN = 6;
+const attentionExpanded = ref(false);
+const attentionTotal = computed(() => (props.attention ?? []).reduce((sum, item) => sum + (item.count ?? 1), 0));
+const attentionGroups = computed(() => {
+    const items = props.attention ?? [];
+    const visible = attentionExpanded.value ? items : items.slice(0, ATTENTION_SHOWN);
+
+    return [
+        { key: 'others', title: 'For others', items: visible.filter((item) => item.group === 'others') },
+        { key: 'own', title: 'Your own', items: visible.filter((item) => item.group === 'own') },
+    ].filter((group) => group.items.length);
+});
+const attentionHidden = computed(() => Math.max(0, (props.attention?.length ?? 0) - ATTENTION_SHOWN));
+const waitingLabel = (days) => (days === 0 ? 'Since today' : days === 1 ? 'Waiting 1 day' : `Waiting ${days} days`);
+
+// Something new in the bell (e.g. a leave application to approve): refresh the list.
+const refreshAttention = () => router.reload({ only: ['attention'] });
+onMounted(() => window.addEventListener('imis:notifications-arrived', refreshAttention));
+onBeforeUnmount(() => window.removeEventListener('imis:notifications-arrived', refreshAttention));
 
 // Coming up: a date chip per item (today, holidays and the rest look different).
 const parseDate = (iso) => {
@@ -214,25 +233,48 @@ const greeting = computed(() => {
 
                         <div class="flex items-center justify-between gap-3">
                             <h2 id="attention-heading" class="text-lg font-semibold text-text">Needs your attention</h2>
-                            <span v-if="attention?.length" class="rounded-full bg-danger-bg px-2.5 py-0.5 text-xs font-semibold text-danger-fg">{{ attention.length }} open</span>
+                            <span v-if="attentionTotal" class="rounded-full bg-danger-bg px-2.5 py-0.5 text-xs font-semibold text-danger-fg">
+                                {{ attentionTotal }} {{ attentionTotal === 1 ? 'item' : 'items' }}
+                            </span>
                         </div>
-                        <ul v-if="attention?.length" class="stagger mt-2 divide-y divide-border">
-                            <li v-for="item in attention" :key="item.key" class="flex items-center gap-4 py-3.5">
-                                <span class="w-20 shrink-0 rounded-md py-1 text-center text-xs font-semibold uppercase" :class="attentionKinds[item.kind]?.class">
-                                    {{ attentionKinds[item.kind]?.label }}
-                                </span>
-                                <span class="min-w-0 flex-1">
-                                    <span class="block text-sm font-medium text-text">{{ item.title }}</span>
-                                    <span class="block truncate text-xs text-text-muted">{{ item.meta }}</span>
-                                </span>
-                                <Link
-                                    :href="item.href"
-                                    class="shrink-0 rounded-md border border-border px-3.5 py-2 text-sm font-semibold text-link transition-colors hover:bg-surface-muted focus:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
-                                >
-                                    {{ item.action }}<span class="sr-only">: {{ item.title }}</span>
-                                </Link>
-                            </li>
-                        </ul>
+                        <div v-if="attention?.length" class="mt-2 space-y-3">
+                            <div v-for="group in attentionGroups" :key="group.key">
+                                <h3 v-if="attentionGroups.length > 1" class="pt-2 text-xs font-semibold uppercase tracking-wide text-text-muted">{{ group.title }}</h3>
+                                <ul class="stagger divide-y divide-border">
+                                    <li v-for="item in group.items" :key="item.key" class="flex items-center gap-3.5 py-3">
+                                        <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full" :class="attentionKinds[item.kind]?.class">
+                                            <Icon :name="attentionKinds[item.kind]?.icon ?? 'info'" size="sm" />
+                                            <span class="sr-only">{{ attentionKinds[item.kind]?.label }}:</span>
+                                        </span>
+                                        <span class="min-w-0 flex-1">
+                                            <span class="block text-sm font-medium text-text">{{ item.title }}</span>
+                                            <span class="flex min-w-0 items-center gap-2 text-xs text-text-muted">
+                                                <span v-if="item.flag" class="shrink-0 rounded-full bg-danger-bg px-2 py-px font-semibold text-danger-fg">{{ item.flag }}</span>
+                                                <span v-else-if="item.waiting !== null" class="shrink-0">{{ waitingLabel(item.waiting) }}</span>
+                                                <span v-if="item.flag || item.waiting !== null" class="shrink-0" aria-hidden="true">·</span>
+                                                <span class="truncate">{{ item.meta }}</span>
+                                            </span>
+                                        </span>
+                                        <Link
+                                            :href="item.href"
+                                            class="group inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-1.5 text-sm font-semibold text-link transition-colors hover:bg-surface-muted focus:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+                                        >
+                                            {{ item.action }}<span class="sr-only">: {{ item.title }}</span>
+                                            <Icon name="arrowRight" size="xs" class="transition-transform group-hover:translate-x-0.5" />
+                                        </Link>
+                                    </li>
+                                </ul>
+                            </div>
+                            <button
+                                v-if="attentionHidden"
+                                type="button"
+                                class="text-sm font-medium text-link hover:text-primary-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+                                :aria-expanded="attentionExpanded"
+                                @click="attentionExpanded = !attentionExpanded"
+                            >
+                                {{ attentionExpanded ? 'Show fewer' : `Show all (${attention.length})` }}
+                            </button>
+                        </div>
                         <p v-else class="mt-3 flex items-center gap-2.5 text-sm text-text-muted">
                             <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-success-bg text-success-fg" aria-hidden="true"><Icon name="checkCircle" size="sm" /></span>
                             You're all caught up. Nothing is waiting on you.
@@ -284,7 +326,7 @@ const greeting = computed(() => {
                                 </Link>
                             </li>
                         </ol>
-                        <p v-else class="mt-3 text-sm text-text-muted">Nothing on the calendar for the next 7 days.</p>
+                        <EmptyState v-else inline icon="calendar" title="Nothing on the calendar for the next 7 days" class="mt-3" />
                         <p v-if="activities.items.length > COMING_UP_LIMIT" class="mt-3 text-xs text-text-muted">
                             and {{ activities.items.length - COMING_UP_LIMIT }} more this week
                         </p>
@@ -293,21 +335,35 @@ const greeting = computed(() => {
 
                 <section aria-labelledby="announcements-heading" class="rounded-lg border border-border bg-surface p-5">
                     <div class="flex items-center justify-between gap-3">
-                        <h2 id="announcements-heading" class="text-base font-semibold text-text">Announcements</h2>
+                        <h2 id="announcements-heading" class="flex items-center gap-2 text-base font-semibold text-text">
+                            <Icon name="megaphone" size="sm" class="text-link" />Announcements
+                        </h2>
                         <Link href="/announcements" class="text-sm font-medium text-link hover:text-primary-hover hover:underline">View all</Link>
                     </div>
-                    <ul v-if="announcements.length" class="mt-3 divide-y divide-border">
+                    <ul v-if="announcements.length" class="mt-3 space-y-2">
                         <li v-for="announcement in announcements" :key="announcement.id">
-                            <Link :href="`/announcements/${announcement.slug}`" class="group block py-2.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring">
-                                <span class="block text-sm font-medium text-text group-hover:text-link group-hover:underline">{{ announcement.title }}</span>
-                                <span class="block text-xs text-text-muted">
-                                    <span v-if="announcement.featured" class="font-semibold text-info-fg">Featured · </span>
+                            <Link
+                                :href="`/announcements/${announcement.slug}`"
+                                class="group block rounded-lg border p-3 transition-colors hover:border-primary/50 focus:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+                                :class="announcement.featured ? 'border-info-border bg-info-bg/40' : 'border-border hover:bg-surface-muted/50'"
+                            >
+                                <span class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-text-muted">
+                                    <span v-if="announcement.featured" class="rounded-full bg-info-bg px-2 py-0.5 text-2xs font-semibold text-info-fg">Featured</span>
                                     <time :datetime="announcement.publish_at">{{ formatDate(announcement.publish_at) }}</time>
+                                </span>
+                                <span class="mt-1 block text-sm font-semibold text-text group-hover:text-link">{{ announcement.title }}</span>
+                                <span v-if="announcement.excerpt || announcement.summary" class="mt-0.5 line-clamp-3 break-words text-sm leading-snug text-text-muted">{{ announcement.excerpt || announcement.summary }}</span>
+                                <span class="mt-1.5 inline-flex items-center gap-1 text-xs font-medium text-link">
+                                    Read more
+                                    <Icon name="arrowRight" size="xs" class="transition-transform group-hover:translate-x-0.5" />
                                 </span>
                             </Link>
                         </li>
                     </ul>
-                    <p v-else class="mt-3 text-sm text-text-muted">No announcements right now.</p>
+                    <div v-else class="mt-3 flex flex-col items-center rounded-lg border border-dashed border-border px-4 py-6 text-center">
+                        <Icon name="megaphone" class="text-text-muted" />
+                        <EmptyState inline icon="megaphone" title="No announcements right now" class="mt-2" />
+                    </div>
                 </section>
 
                 <!-- System status: what's under maintenance, or that everything is running. -->
@@ -327,19 +383,6 @@ const greeting = computed(() => {
                     </ul>
                     <p v-else class="mt-2 text-sm text-text-muted">All systems are running normally.</p>
                 </section>
-
-                <PortalSection v-if="services.length" title="Services" view-all-href="/services">
-                    <div class="space-y-3">
-                        <PortalCard
-                            v-for="service in services"
-                            :key="service.id"
-                            :href="`/services/${service.id}`"
-                            :icon="service.icon || 'clipboard'"
-                            :title="service.name"
-                            :description="service.description"
-                        />
-                    </div>
-                </PortalSection>
             </aside>
         </div>
     </div>

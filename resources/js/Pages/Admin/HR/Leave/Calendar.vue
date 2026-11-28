@@ -1,4 +1,5 @@
 <script setup>
+import EmptyState from '@cscro8/ui/Components/UI/EmptyState.vue';
 import { computed, ref, watch } from 'vue';
 import { Head, router } from '@inertiajs/vue3';
 import AdminLayout from '../../../../Layouts/AdminLayout.vue';
@@ -196,7 +197,7 @@ const chipClass = (item) => (item.status === 'approved' ? 'bg-success text-white
 
     <Card v-if="selected" class="mt-6" icon="users" :title="`On leave — ${formatCalendarDate(selected)}`">
         <p v-if="selectedHoliday" class="mb-3 text-sm text-info-fg">{{ selectedHoliday.name }}</p>
-        <p v-if="!selectedLeave.length" class="text-sm text-text-muted">No one is on leave this day.</p>
+        <EmptyState v-if="!selectedLeave.length" inline icon="calendar" title="No one is on leave this day" />
         <ul v-else class="divide-y divide-border">
             <li v-for="item in selectedLeave" :key="item.id" class="flex flex-wrap items-center justify-between gap-2 py-2">
                 <div>

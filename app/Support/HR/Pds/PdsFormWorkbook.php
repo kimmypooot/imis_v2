@@ -55,6 +55,13 @@ class PdsFormWorkbook
     /** Sheets with check boxes, and their legacy (VML) drawing. */
     private const VML = ['C1' => 'xl/drawings/vmlDrawing1.vml', 'C4' => 'xl/drawings/vmlDrawing2.vml'];
 
+    /**
+     * Entry cells CSC's template styles unlike their neighbours (C1's
+     * spouse business address is plain, centred Arial): each takes the
+     * font and alignment of the named cell, keeping its own borders.
+     */
+    private const RESTYLE = ['C1' => ['D41' => 'D40']];
+
     /** The country drop-down's list on C1 (column Q). */
     private const COUNTRY_LIST = [11, 217];
 
@@ -87,13 +94,17 @@ class PdsFormWorkbook
                 throw new RuntimeException('The CS Form No. 212 template could not be opened.');
             }
 
-            $this->fonts = $this->cellFonts($this->load($zip, 'xl/styles.xml'));
+            $styles = $this->load($zip, 'xl/styles.xml');
+            $this->fonts = $this->cellFonts($styles);
             $workbook = (string) $zip->getFromName('xl/workbook.xml');
 
             foreach ($this->bySheet($pages) as $name => $sheetPages) {
                 $part = 'xl/worksheets/sheet'.self::PARTS[$name].'.xml';
                 $sheet = $this->load($zip, $part);
                 $offsets = $this->makeRoom($sheet, $name, count($sheetPages), $workbook);
+                foreach (self::RESTYLE[$name] ?? [] as $ref => $like) {
+                    $this->restyle($styles, $this->cell($sheet, $ref), $this->cell($sheet, $like));
+                }
 
                 $checks = [];
                 $signatureBox = null;
@@ -132,6 +143,7 @@ class PdsFormWorkbook
                 $zip->addFromString($part, $sheet->saveXML());
             }
 
+            $this->pending['xl/styles.xml'] = $styles->saveXML();
             $this->flush($zip);
             $this->scrubProperties($zip, $workbook);
             $zip->close();
@@ -251,6 +263,36 @@ class PdsFormWorkbook
         }
 
         return $data->appendChild($row);
+    }
+
+    /**
+     * Gives the cell a new style: its own, with the other cell's font and
+     * alignment.
+     */
+    private function restyle(DOMDocument $styles, DOMElement $cell, DOMElement $like): void
+    {
+        $xpath = $this->xpath($styles);
+        $list = $xpath->query('//m:cellXfs')->item(0);
+        $xfs = $xpath->query('m:xf', $list);
+        $own = $xfs->item((int) $cell->getAttribute('s'));
+        $model = $xfs->item((int) $like->getAttribute('s'));
+
+        $style = $own->cloneNode(true);
+        $style->setAttribute('fontId', $model->getAttribute('fontId'));
+        $style->setAttribute('applyFont', '1');
+        $style->setAttribute('applyAlignment', '1');
+        foreach ($xpath->query('m:alignment', $style) as $alignment) {
+            $style->removeChild($alignment);
+        }
+        $alignment = $xpath->query('m:alignment', $model)->item(0);
+        if ($alignment instanceof DOMElement) {
+            $style->insertBefore($alignment->cloneNode(true), $style->firstChild);
+        }
+
+        $list->appendChild($style);
+        $list->setAttribute('count', (string) ($xfs->length + 1));
+        $cell->setAttribute('s', (string) $xfs->length);
+        $this->fonts[$xfs->length] = $this->fonts[(int) $like->getAttribute('s')];
     }
 
     /**

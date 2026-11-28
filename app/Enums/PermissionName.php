@@ -29,11 +29,6 @@ enum PermissionName: string
     case OrganizationalUnitsUpdate = 'organizational_units.update';
     case OrganizationalUnitsArchive = 'organizational_units.archive';
 
-    case ServicesView = 'services.view';
-    case ServicesCreate = 'services.create';
-    case ServicesUpdate = 'services.update';
-    case ServicesArchive = 'services.archive';
-
     case ApplicationsView = 'applications.view';
     case ApplicationsCreate = 'applications.create';
     case ApplicationsUpdate = 'applications.update';
@@ -161,6 +156,11 @@ enum PermissionName: string
     // Adding, editing and removing Service Record lines by hand — service
     // in another agency before the CSC (never on their own record).
     case ServiceRecordsManage = 'service_records.manage';
+
+    // HR Settings (Admin → HR → HR Settings): the Human Resources settings
+    // group (certifying officer, payroll accountant, reminders…) without
+    // needing System Settings.
+    case HrSettingsManage = 'hr_settings.manage';
 
     // Notices of Salary Adjustment and of Step Increment: generating them
     // (a NOSI also records the step increment on the plantilla), printing

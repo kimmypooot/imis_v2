@@ -1,4 +1,5 @@
 <script setup>
+import EmptyState from '@cscro8/ui/Components/UI/EmptyState.vue';
 import InputLabel from '@cscro8/ui/Components/Forms/InputLabel.vue';
 import { ref } from 'vue';
 import { Head, useForm } from '@inertiajs/vue3';
@@ -55,7 +56,7 @@ const titles = { decide: 'Decide the request', terminate: 'End the arrangement e
 
     <div class="space-y-6">
         <Card :title="`Requests (${pending.length})`" icon="clock">
-            <p v-if="pending.length === 0" class="text-sm text-text-muted">No requests waiting.</p>
+            <EmptyState v-if="pending.length === 0" inline icon="check" title="No requests waiting" />
             <ul v-else class="divide-y divide-border">
                 <li v-for="row in pending" :key="row.id" class="flex flex-wrap items-start justify-between gap-3 py-3 text-sm">
                     <div>
@@ -74,7 +75,7 @@ const titles = { decide: 'Decide the request', terminate: 'End the arrangement e
         </Card>
 
         <Card :title="`Weekly reports to acknowledge (${reports.length})`" icon="clipboard">
-            <p v-if="reports.length === 0" class="text-sm text-text-muted">Nothing waiting.</p>
+            <EmptyState v-if="reports.length === 0" inline icon="check" title="Nothing waiting" />
             <ul v-else class="divide-y divide-border">
                 <li v-for="row in reports" :key="row.id" class="flex flex-wrap items-start justify-between gap-3 py-3 text-sm">
                     <div class="min-w-0">
@@ -90,7 +91,7 @@ const titles = { decide: 'Decide the request', terminate: 'End the arrangement e
         </Card>
 
         <Card :title="`In effect today (${active.length})`" icon="calendar">
-            <p v-if="active.length === 0" class="text-sm text-text-muted">No arrangements in effect.</p>
+            <EmptyState v-if="active.length === 0" inline icon="clock" title="No arrangements in effect" />
             <ul v-else class="divide-y divide-border">
                 <li v-for="row in active" :key="row.id" class="flex flex-wrap items-start justify-between gap-3 py-3 text-sm">
                     <div>

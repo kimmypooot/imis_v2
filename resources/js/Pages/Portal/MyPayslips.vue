@@ -1,4 +1,5 @@
 <script setup>
+import EmptyState from '@cscro8/ui/Components/UI/EmptyState.vue';
 import InputLabel from '@cscro8/ui/Components/Forms/InputLabel.vue';
 import { computed } from 'vue';
 import { Head, router, useForm } from '@inertiajs/vue3';
@@ -136,8 +137,8 @@ const columns = [
 
     <div class="grid gap-6 xl:grid-cols-3">
         <Card title="Request a payslip" icon="clipboard" class="xl:col-span-1">
-            <p v-if="!months.length" class="text-sm text-text-muted">No finalized payroll includes you yet.</p>
-            <p v-else-if="!requestable.length" class="text-sm text-text-muted">You have a request for every month available.</p>
+            <EmptyState v-if="!months.length" compact icon="documentText" title="No finalized payroll includes you yet" />
+            <EmptyState v-else-if="!requestable.length" inline icon="check" title="You have a request for every month available" />
             <form v-else class="space-y-3" @submit.prevent="submit">
                 <div>
                     <InputLabel for="payslip-month">Month</InputLabel>

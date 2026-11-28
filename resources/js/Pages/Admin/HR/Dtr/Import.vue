@@ -37,7 +37,7 @@ const props = defineProps({
     monthLabel: { type: String, required: true },
     monitor: { type: Array, required: true },
     staffCount: { type: Number, default: 0 },
-    // Punches dated before this are skipped on upload (System Settings → Human Resources); null keeps all.
+    // Punches dated before this are skipped on upload (HR → HR Settings); null keeps all.
     punchesFrom: { type: String, default: null },
     result: { type: Object, default: null },
     imports: { type: Array, required: true },

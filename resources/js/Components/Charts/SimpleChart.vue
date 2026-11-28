@@ -1,4 +1,5 @@
 <script setup>
+import EmptyState from '@cscro8/ui/Components/UI/EmptyState.vue';
 import { computed, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue';
 import {
     BarController,
@@ -114,7 +115,9 @@ const empty = computed(() => props.values.every((value) => !value));
     <div>
         <div class="relative" :style="{ height: `${height}px` }">
             <canvas ref="canvasRef" role="img" :aria-label="summary" :aria-describedby="`${id}-table`" />
-            <p v-if="empty" class="absolute inset-0 flex items-center justify-center text-sm text-text-muted">No data yet.</p>
+            <div v-if="empty" class="absolute inset-0 flex items-center justify-center bg-surface/85">
+                <EmptyState compact icon="chartBar" title="No data yet" />
+            </div>
         </div>
         <details class="mt-2 text-xs">
             <summary class="cursor-pointer text-link hover:underline">View as table</summary>

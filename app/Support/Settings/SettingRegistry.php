@@ -96,13 +96,6 @@ final class SettingRegistry
                 'default' => 3,
                 'constraints' => ['required' => true, 'min' => 1, 'max' => 10],
             ],
-            'portal_services_enabled' => [
-                'type' => SettingType::Boolean,
-                'group' => SettingGroup::Portal,
-                'label' => 'Show the Services directory',
-                'description' => 'Turn off to hide Services from the menu, the portal home and search, and to close the /services pages. Admin → Services stays available for filling it in.',
-                'default' => true,
-            ],
             'portal_notice_enabled' => [
                 'type' => SettingType::Boolean,
                 'group' => SettingGroup::Portal,
@@ -229,6 +222,23 @@ final class SettingRegistry
                 'description' => 'The Branch column of the Service Record (National, for a national government agency).',
                 'default' => 'National',
                 'constraints' => ['required' => true, 'max' => 50],
+            ],
+            // The portal's "Needs your attention" (App\Support\Portal\NeedsAttention).
+            'attention_urgent_after_days' => [
+                'type' => SettingType::Integer,
+                'group' => SettingGroup::HumanResources,
+                'label' => 'Reminders: days before an item turns red',
+                'description' => 'In "Needs your attention", anything waiting this many days or more (leave and payslips to approve, DTR days, PDS, L&D, corrections, SALNs, payrolls, items sent back) is marked urgent and listed first (1–30).',
+                'default' => 3,
+                'constraints' => ['required' => true, 'min' => 1, 'max' => 30],
+            ],
+            'attention_dtr_sign_due_working_day' => [
+                'type' => SettingType::Integer,
+                'group' => SettingGroup::HumanResources,
+                'label' => 'Reminders: sign last month\'s DTR by working day',
+                'description' => 'Staff are reminded to sign last month\'s DTR; the reminder turns red after this working day of the month, counting weekdays that are not holidays (1–15).',
+                'default' => 5,
+                'constraints' => ['required' => true, 'min' => 1, 'max' => 15],
             ],
 
             // Security policy, read through App\Support\Security\SecurityPolicy.
@@ -374,6 +384,14 @@ final class SettingRegistry
                 'description' => 'Who viewed or printed an employee\'s HR records (RA 10173). Entries older than this are deleted (36–240). 0 keeps them forever.',
                 'default' => 0,
                 'constraints' => ['required' => true, 'min' => 0, 'max' => 240, 'min_unless_zero' => 36],
+            ],
+            'retention_notifications_months' => [
+                'type' => SettingType::Integer,
+                'group' => SettingGroup::Retention,
+                'label' => 'Notifications (months)',
+                'description' => 'Bell notifications already read are deleted after this long; unread ones are kept twice as long (1–60). 0 keeps them forever.',
+                'default' => 6,
+                'constraints' => ['required' => true, 'min' => 0, 'max' => 60, 'min_unless_zero' => 1],
             ],
             'retention_executive_history_months' => [
                 'type' => SettingType::Integer,

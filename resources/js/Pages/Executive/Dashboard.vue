@@ -291,7 +291,7 @@ const toneChip = { danger: 'bg-danger-bg text-danger-fg', warning: 'bg-warning-b
                             <div v-if="section.metrics.length" class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
                                 <MetricTile v-for="metric in keyFigures(section)" :key="metric.id" :metric="metric" :pinned="pins.includes(metric.id)" featured @open="open" @toggle-pin="togglePin" />
                             </div>
-                            <p v-else class="text-sm text-text-muted">No figures yet.</p>
+                            <EmptyState v-else inline icon="chartBar" title="No figures yet" />
                         </section>
                     </div>
                 </template>
@@ -307,7 +307,7 @@ const toneChip = { danger: 'bg-danger-bg text-danger-fg', warning: 'bg-warning-b
                     <div v-if="section.metrics.length" class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
                         <MetricTile v-for="metric in section.metrics" :key="metric.id" :metric="metric" :pinned="pins.includes(metric.id)" @open="open" @toggle-pin="togglePin" />
                     </div>
-                    <p v-else-if="!section.error" class="text-sm text-text-muted">No figures yet.</p>
+                    <EmptyState v-else-if="!section.error" inline icon="chartBar" title="No figures yet" />
                 </template>
 
                 <template #systems>
@@ -325,7 +325,7 @@ const toneChip = { danger: 'bg-danger-bg text-danger-fg', warning: 'bg-warning-b
                             <div v-if="section.metrics.length" class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
                                 <MetricTile v-for="metric in section.metrics" :key="metric.id" :metric="metric" :pinned="pins.includes(metric.id)" @open="open" @toggle-pin="togglePin" />
                             </div>
-                            <p v-else-if="!section.error" class="text-sm text-text-muted">No figures yet.</p>
+                            <EmptyState v-else-if="!section.error" inline icon="chartBar" title="No figures yet" />
                         </section>
                     </div>
                 </template>

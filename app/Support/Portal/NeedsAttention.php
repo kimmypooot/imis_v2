@@ -2,46 +2,97 @@
 
 namespace App\Support\Portal;
 
+use App\Enums\DataCorrectionStatus;
+use App\Enums\LdApprovalStatus;
 use App\Enums\LeaveApplicationStatus;
+use App\Enums\PayrollRunStatus;
 use App\Enums\PdsSubmissionStatus;
+use App\Enums\PermissionName;
 use App\Enums\SalnStatus;
+use App\Models\DataCorrectionRequest;
+use App\Models\DtrAdjustment;
 use App\Models\Employee;
 use App\Models\LeaveApplication;
 use App\Models\LeaveApplicationStep;
 use App\Models\PayrollRun;
+use App\Models\PayslipRequest;
+use App\Models\Pds\PdsLearningDevelopment;
+use App\Models\Pds\PdsSubmission;
 use App\Models\Saln;
 use App\Models\User;
+use App\Support\HR\Dtr\DtrEntryVerification;
 use App\Support\HR\Dtr\DtrSheets;
 use App\Support\HR\Leave\LeaveApplications;
-use App\Support\HR\Payroll\PayrollAccounting;
+use App\Support\HR\Leave\WorkingDays;
 use App\Support\HR\Payroll\PayslipRequests;
+use App\Support\Settings\Settings;
+use Carbon\CarbonInterface;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 
 /**
  * The dashboard's "Needs your attention" list: what is waiting on this
- * person right now, each with the page that settles it. Things to decide
- * for others (leave applications, payslip requests, payroll withholding
- * tax), and their own items sent back or still to sign (a returned leave
- * application, SALN or PDS, last month's DTR). Only what they can act on;
- * news and figures stay in the tiles and the bell.
+ * person right now, each with the page that settles it.
+ *
+ * Two groups. "For others": things to decide or check for other people
+ * (leave applications, payslip requests, entered DTR days, PDS
+ * submissions, L&D entries, data-correction requests, SALNs, payroll tax
+ * and payrolls to finalize), each shown only to someone who may open the
+ * page behind it, matching the menu counts in `HrQueues`. "Your own":
+ * items sent back to them or still to sign (a returned leave application,
+ * SALN or PDS, last month's DTR).
+ *
+ * Each item says how long it has waited (`waiting`, whole days, from the
+ * oldest thing in it) and carries a `flag` when it is urgent: a leave that
+ * starts today or tomorrow, anything waiting `attention_urgent_after_days`
+ * or more, or last month's DTR still unsigned after the
+ * `attention_dtr_sign_due_working_day`-th working day (both set by HRD in
+ * HR Settings). Urgent items come first in their group, then the longest
+ * waiting. Only what they can act on; news and figures stay in the tiles
+ * and the bell.
  */
 class NeedsAttention
 {
     public function __construct(
         private readonly LeaveApplications $applications,
         private readonly PayslipRequests $payslips,
-        private readonly PayrollAccounting $accounting,
         private readonly DtrSheets $sheets,
+        private readonly DtrEntryVerification $dtrEntries,
+        private readonly WorkingDays $workingDays,
     ) {}
 
     /**
-     * @return array<int, array{key: string, kind: string, title: string, meta: string, href: string, action: string}>
+     * @return array<int, array{key: string, group: string, kind: string, title: string, meta: string, href: string, action: string, count: int, waiting: ?int, flag: ?string}>
      */
     public function for(User $user): array
+    {
+        $items = $this->forOthers($user);
+
+        if ($employee = $user->employee) {
+            array_push($items, ...$this->own($employee));
+        }
+
+        $order = ['others' => 0, 'own' => 1];
+        usort($items, fn (array $a, array $b): int => [$order[$a['group']], $a['flag'] === null, -($a['waiting'] ?? -1)]
+            <=> [$order[$b['group']], $b['flag'] === null, -($b['waiting'] ?? -1)]);
+
+        return $items;
+    }
+
+    /**
+     * Things to decide or check for other people.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    private function forOthers(User $user): array
     {
         $items = [];
 
         $queue = $this->applications->queueFor($user);
         if ($queue->isNotEmpty()) {
+            $queue->load('application.steps');
             $count = $queue->count();
             $names = $queue->take(2)->map(fn (LeaveApplicationStep $step): string => sprintf(
                 '%s (%s, %s)',
@@ -50,53 +101,87 @@ class NeedsAttention
                 $this->days((float) $step->application->days),
             ))->implode(' · ');
 
-            $items[] = [
-                'key' => 'leave-approvals',
-                'kind' => 'approve',
-                'title' => $count === 1 ? 'Approve 1 leave application' : "Approve {$count} leave applications",
-                'meta' => $names.($count > 2 ? ' and '.($count - 2).' more' : ''),
-                'href' => '/leave/approvals',
-                'action' => 'Review',
-            ];
+            $items[] = $this->item('leave-approvals', 'others', 'approve',
+                $count === 1 ? 'Approve 1 leave application' : "Approve {$count} leave applications",
+                $names.($count > 2 ? ' and '.($count - 2).' more' : ''),
+                '/leave/approvals', 'Review', $count,
+                $queue->map(fn (LeaveApplicationStep $step) => $this->turnStartedAt($step))->min(),
+                $this->startsSoon($queue->map(fn (LeaveApplicationStep $step) => $step->application)),
+            );
         }
 
-        $payslips = $this->payslips->queueFor($user)->count();
-        if ($payslips) {
-            $items[] = [
-                'key' => 'payslip-approvals',
-                'kind' => 'approve',
-                'title' => $payslips === 1 ? 'Approve 1 payslip request' : "Approve {$payslips} payslip requests",
-                'meta' => 'Requested by staff, oldest first',
-                'href' => '/payslips/approvals',
-                'action' => 'Review',
-            ];
+        $payslips = $this->payslips->queueFor($user);
+        if ($payslips->isNotEmpty()) {
+            $count = $payslips->count();
+            $items[] = $this->item('payslip-approvals', 'others', 'approve',
+                $count === 1 ? 'Approve 1 payslip request' : "Approve {$count} payslip requests",
+                'Requested by staff, oldest first',
+                '/payslips/approvals', 'Review', $count,
+                $payslips->min(fn (PayslipRequest $request) => $request->created_at),
+            );
+        }
+
+        $entries = $this->dtrEntries->pending($user);
+        if ($entries->isNotEmpty()) {
+            $count = $entries->count();
+            $people = $entries->groupBy('employee_id');
+            $names = $people->take(2)->map(fn (Collection $days): string => sprintf(
+                '%s (%s)', $days->first()->employee->user->name, $this->days((float) $days->count()),
+            ))->implode(' · ');
+
+            $items[] = $this->item('dtr-entries', 'others', 'review',
+                $count === 1 ? 'Verify 1 day entered in a DTR' : "Verify {$count} days entered in DTRs",
+                $names.($people->count() > 2 ? ' and '.($people->count() - 2).' more' : ''),
+                '/dtr/entries', 'Verify', $count,
+                $entries->min(fn (DtrAdjustment $row) => $row->updated_at),
+            );
+        }
+
+        if ($user->hasPermission(PermissionName::PdsVerify->value)) {
+            $items[] = $this->counted('pds-verifications', PdsSubmission::query()->where('status', PdsSubmissionStatus::Submitted), 'created_at',
+                fn (int $n) => $n === 1 ? 'Verify 1 PDS submission' : "Verify {$n} PDS submissions",
+                'Signed and sent by staff', '/admin/hr/pds-verifications', 'Verify');
+        }
+
+        if ($user->hasPermission(PermissionName::LdApprove->value)) {
+            $items[] = $this->counted('ld-reviews', PdsLearningDevelopment::query()->where('approval_status', LdApprovalStatus::Pending), 'created_at',
+                fn (int $n) => $n === 1 ? 'Review 1 L&D entry' : "Review {$n} L&D entries",
+                'Trainings logged by staff', '/admin/hr/learning-development/reviews', 'Review');
+        }
+
+        if ($user->hasPermission(PermissionName::DataCorrectionsReview->value)) {
+            $items[] = $this->counted('data-corrections', DataCorrectionRequest::query()->where('status', DataCorrectionStatus::Pending), 'created_at',
+                fn (int $n) => $n === 1 ? 'Review 1 data-correction request' : "Review {$n} data-correction requests",
+                'Corrections staff asked for in their records', '/admin/hr/corrections', 'Review');
+        }
+
+        if ($user->hasAnyPermission([PermissionName::SalnReview->value, PermissionName::SalnManage->value])) {
+            $items[] = $this->counted('saln-reviews',
+                Saln::query()->where('status', SalnStatus::Received)->whereDoesntHave('employee', fn ($query) => $query->where('user_id', $user->id)),
+                'updated_at',
+                fn (int $n) => $n === 1 ? 'Review 1 SALN' : "Review {$n} SALNs",
+                'Hard copies received by HRD', '/admin/hr/saln/queue', 'Review');
         }
 
         if ($user->can('enterTax', PayrollRun::class)) {
-            $payrolls = $this->accounting->waiting()->count();
-            if ($payrolls) {
-                $items[] = [
-                    'key' => 'payroll-tax',
-                    'kind' => 'review',
-                    'title' => $payrolls === 1 ? 'Enter withholding tax for 1 payroll' : "Enter withholding tax for {$payrolls} payrolls",
-                    'meta' => 'Sent by HRD; returns to them to finalize',
-                    'href' => '/payroll/tax-review',
-                    'action' => 'Open',
-                ];
-            }
+            $items[] = $this->counted('payroll-tax', PayrollRun::query()->where('status', PayrollRunStatus::WithAccounting), 'submitted_at',
+                fn (int $n) => $n === 1 ? 'Enter withholding tax for 1 payroll' : "Enter withholding tax for {$n} payrolls",
+                'Sent by HRD; returns to them to finalize', '/payroll/tax-review', 'Open');
         }
 
-        if ($employee = $user->employee) {
-            array_push($items, ...$this->own($employee));
+        if ($user->hasPermission(PermissionName::PayrollManage->value)) {
+            $items[] = $this->counted('payroll-finalize', PayrollRun::query()->where('status', PayrollRunStatus::Returned), 'returned_at',
+                fn (int $n) => $n === 1 ? 'Finalize 1 payroll' : "Finalize {$n} payrolls",
+                'Withholding tax entered by Accounting', '/admin/hr/payroll', 'Open');
         }
 
-        return $items;
+        return array_values(array_filter($items));
     }
 
     /**
      * The employee's own items: sent back to them, or still to sign.
      *
-     * @return array<int, array{key: string, kind: string, title: string, meta: string, href: string, action: string}>
+     * @return array<int, array<string, mixed>>
      */
     private function own(Employee $employee): array
     {
@@ -110,28 +195,27 @@ class NeedsAttention
             ->limit(3)
             ->get()
             ->each(function (LeaveApplication $application) use (&$items): void {
-                $items[] = [
-                    'key' => "leave-returned-{$application->id}",
-                    'kind' => 'returned',
-                    'title' => "{$application->leaveType->name} returned for correction",
-                    'meta' => $application->reference_number.' · '.$application->date_from->format('j M').($application->date_to->isSameDay($application->date_from) ? '' : '–'.$application->date_to->format('j M')),
-                    'href' => '/my/leave/applications',
-                    'action' => 'Fix',
-                ];
+                $items[] = $this->item("leave-returned-{$application->id}", 'own', 'returned',
+                    "{$application->leaveType->name} returned for correction",
+                    $application->reference_number.' · '.$application->date_from->format('j M').($application->date_to->isSameDay($application->date_from) ? '' : '–'.$application->date_to->format('j M')),
+                    '/my/leave/applications', 'Fix', 1,
+                    $application->updated_at,
+                    $this->startsSoon(collect([$application])),
+                );
             });
 
         $last = today()->subMonthNoOverflow();
         $toSign = collect($this->sheets->forMonth($employee, $last)['sheets'])
             ->contains(fn (array $sheet): bool => (int) $sheet['totals']['minutes'] > 0 && ($sheet['signature']['status'] ?? null) !== 'valid');
         if ($toSign) {
-            $items[] = [
-                'key' => 'dtr-sign',
-                'kind' => 'sign',
-                'title' => "Sign your {$last->format('F')} DTR",
-                'meta' => 'Your daily time record for '.$last->format('F Y').' is not signed yet',
-                'href' => '/my/dtr?month='.$last->format('Y-m'),
-                'action' => 'Sign',
-            ];
+            $due = $this->dtrSignDue();
+            $items[] = $this->item('dtr-sign', 'own', 'sign',
+                "Sign your {$last->format('F')} DTR",
+                'Due '.$due->format('j M').': your daily time record for '.$last->format('F Y').' is not signed yet',
+                '/my/dtr?month='.$last->format('Y-m'), 'Sign', 1,
+                null,
+                today()->greaterThan($due) ? 'Overdue' : null,
+            );
         }
 
         $employee->salns()
@@ -140,31 +224,112 @@ class NeedsAttention
             ->latest('reckoning_date')
             ->get()
             ->each(function (Saln $saln) use (&$items): void {
-                $remarks = $saln->events->sortByDesc('id')->firstWhere('action', 'returned')?->remarks;
+                $returned = $saln->events->sortByDesc('id')->firstWhere('action', 'returned');
 
-                $items[] = [
-                    'key' => "saln-returned-{$saln->id}",
-                    'kind' => 'returned',
-                    'title' => "SALN {$saln->reckoning_date->year} returned for correction",
-                    'meta' => $remarks ?: 'Sent back by the SALN Committee',
-                    'href' => "/my/saln/{$saln->id}",
-                    'action' => 'Fix',
-                ];
+                $items[] = $this->item("saln-returned-{$saln->id}", 'own', 'returned',
+                    "SALN {$saln->reckoning_date->year} returned for correction",
+                    $returned?->remarks ?: 'Sent back by the SALN Committee',
+                    "/my/saln/{$saln->id}", 'Fix', 1,
+                    $returned?->created_at ?? $saln->updated_at,
+                );
             });
 
         $pds = $employee->submissions()->latest('id')->first();
         if ($pds?->status === PdsSubmissionStatus::Returned) {
-            $items[] = [
-                'key' => 'pds-returned',
-                'kind' => 'returned',
-                'title' => 'PDS returned by HR',
-                'meta' => $pds->remarks ?: 'Correct it and submit it again',
-                'href' => '/my/pds',
-                'action' => 'Fix',
-            ];
+            $items[] = $this->item('pds-returned', 'own', 'returned',
+                'PDS returned by HR',
+                $pds->remarks ?: 'Correct it and submit it again',
+                '/my/pds', 'Fix', 1,
+                $pds->reviewed_at ?? $pds->updated_at,
+            );
         }
 
         return $items;
+    }
+
+    /**
+     * An HR queue shown as one item with its count, or null when empty.
+     *
+     * @param  Builder<Model>  $query
+     * @param  callable(int): string  $title
+     * @return array<string, mixed>|null
+     */
+    private function counted(string $key, $query, string $since, callable $title, string $meta, string $href, string $action): ?array
+    {
+        $row = $query->toBase()->selectRaw("count(*) as aggregate, min({$since}) as oldest")->first();
+        $count = (int) $row->aggregate;
+
+        return $count
+            ? $this->item($key, 'others', 'review', $title($count), $meta, $href, $action, $count, $row->oldest ? Carbon::parse($row->oldest) : null)
+            : null;
+    }
+
+    /**
+     * @return array{key: string, group: string, kind: string, title: string, meta: string, href: string, action: string, count: int, waiting: ?int, flag: ?string}
+     */
+    private function item(string $key, string $group, string $kind, string $title, string $meta, string $href, string $action, int $count, ?CarbonInterface $since, ?string $flag = null): array
+    {
+        $waiting = $since ? max(0, (int) $since->copy()->startOfDay()->diffInDays(today())) : null;
+
+        if ($flag === null && $waiting !== null && $waiting >= (int) Settings::get('attention_urgent_after_days')) {
+            $flag = "Waiting {$waiting} days";
+        }
+
+        return compact('key', 'group', 'kind', 'title', 'meta', 'href', 'action', 'count', 'waiting', 'flag');
+    }
+
+    /**
+     * The day this month's DTR signing is due: the Nth working day (HR
+     * Settings), counting weekdays that are not holidays. Also shown on HR
+     * Settings, so HRD sees what the setting means this month.
+     */
+    public function dtrSignDue(): CarbonInterface
+    {
+        $wanted = max(1, (int) Settings::get('attention_dtr_sign_due_working_day'));
+        $day = today()->startOfMonth();
+        $found = 0;
+
+        while (true) {
+            if ($this->workingDays->isWorkingDay($day) && ++$found >= $wanted) {
+                return $day;
+            }
+
+            if ($day->isLastOfMonth()) {
+                return $day;
+            }
+
+            $day = $day->copy()->addDay();
+        }
+    }
+
+    /**
+     * When this step's turn came: the previous step's action, else the filing.
+     */
+    private function turnStartedAt(LeaveApplicationStep $step): ?CarbonInterface
+    {
+        $application = $step->application;
+
+        return $application->steps->where('step', '<', $step->step)->max('acted_at')
+            ?? $application->submitted_at
+            ?? $application->created_at;
+    }
+
+    /**
+     * "Leave starts today/tomorrow" when one of these leaves is about to start.
+     *
+     * @param  Collection<int, LeaveApplication>  $applications
+     */
+    private function startsSoon(Collection $applications): ?string
+    {
+        $first = $applications->map(fn (LeaveApplication $application) => $application->date_from)
+            ->filter(fn ($date) => $date && $date->isBetween(today(), today()->addDay()))
+            ->min();
+
+        return match (true) {
+            $first === null => null,
+            $first->isToday() => 'Leave starts today',
+            default => 'Leave starts tomorrow',
+        };
     }
 
     private function days(float $days): string

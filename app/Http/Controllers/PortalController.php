@@ -3,12 +3,10 @@
 namespace App\Http\Controllers;
 
 use App\Http\Resources\AnnouncementResource;
-use App\Http\Resources\ServiceResource;
 use App\Models\Activity;
 use App\Models\Announcement;
 use App\Models\Application;
 use App\Models\Changelog;
-use App\Models\Service;
 use App\Support\Activities\UpcomingActivities;
 use App\Support\Portal\AtAGlance;
 use App\Support\Portal\GettingStarted;
@@ -24,7 +22,7 @@ use Inertia\Response;
  * The portal's authenticated home, laid out as a command center: the
  * welcome banner and the At a glance stat strip; "Needs your attention"
  * and the Systems Directory drill-down; and a side column with what's
- * coming up, announcements, system status and services. It answers "what
+ * coming up, announcements and system status. It answers "what
  * is waiting on me", "what can I access" and "where do I go".
  */
 class PortalController extends Controller
@@ -32,14 +30,6 @@ class PortalController extends Controller
     public function index(Request $request, AtAGlance $glance, GettingStarted $gettingStarted, QuickAccess $quickAccess, UpcomingActivities $upcoming, NeedsAttention $attention): Response
     {
         $user = $request->user();
-
-        $services = Service::query()
-            ->visibleTo($user)
-            ->when(! Settings::get('portal_services_enabled'), fn ($query) => $query->whereRaw('1 = 0'))
-            ->orderBy('sort_order')
-            ->orderBy('name')
-            ->limit(6)
-            ->get();
 
         $announcements = Announcement::query()
             ->published()
@@ -83,6 +73,7 @@ class PortalController extends Controller
                 'phone' => Settings::get('contact_phone'),
                 'website' => Settings::get('contact_website_url'),
             ],
+            // Each with an excerpt of its body, so the home card shows what it says.
             'announcements' => AnnouncementResource::collection($announcements),
             // Every system the user can see that's down right now, so
             // nobody has to discover it by trying to open it.
@@ -97,7 +88,6 @@ class PortalController extends Controller
                     'message' => $application->maintenance_message,
                     'since' => $application->maintenance_started_at?->toIso8601String(),
                 ]),
-            'services' => ServiceResource::collection($services),
         ]);
     }
 }

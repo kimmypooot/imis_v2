@@ -29,6 +29,7 @@ class StoreOrganizationalUnitRequest extends FormRequest
             'unit_type' => ['required', new Enum(UnitType::class)],
             'status' => ['required', new Enum(Status::class)],
             'sort_order' => ['required', 'integer', 'min:0'],
+            'plantilla_only' => ['sometimes', 'boolean'],
             'email' => ['nullable', 'email', 'max:255'],
             'telephone' => ['nullable', 'string', 'max:50'],
             'address' => ['nullable', 'string', 'max:500'],
