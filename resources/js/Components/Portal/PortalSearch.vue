@@ -55,7 +55,7 @@ const onKeydown = (event) => {
 
 <template>
     <form role="search" class="relative w-full max-w-sm" @submit.prevent="submit">
-        <label :for="props.id" class="sr-only">Search services, systems, organizational units, and announcements</label>
+        <label :for="props.id" class="sr-only">Search systems, organizational units, and announcements</label>
         <Icon
             name="search"
             size="sm"

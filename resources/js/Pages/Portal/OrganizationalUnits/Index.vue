@@ -178,7 +178,7 @@ const plural = (count, word) => `${count} ${word}${count === 1 ? '' : 's'}`;
                             :href="`/organizational-units/${unit.id}`"
                             class="mt-4 inline-flex items-center gap-1 text-sm font-medium text-link hover:text-primary-hover hover:underline"
                         >
-                            View systems &amp; services
+                            View systems
                             <Icon name="chevronRight" size="sm" />
                         </Link>
                     </div>

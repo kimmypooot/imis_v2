@@ -96,8 +96,6 @@ class HandleInertiaRequests extends Middleware
                 'payslipApprover' => app(PayslipApprovers::class)->isApprover($user),
                 // HR-8: the Accountant III (or `payroll.tax`), who enters withholding tax on payrolls.
                 'payrollTaxReviewer' => app(PayrollAccounting::class)->isReviewer($user),
-                // Settings → Portal: the Services directory is switched on.
-                'services' => (bool) Settings::get('portal_services_enabled'),
             ] : [],
             // Counts shown on sidebar entries (navigation `badge`), only to
             // those who may open the page behind them.

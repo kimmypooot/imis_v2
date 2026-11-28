@@ -12,7 +12,6 @@ use App\Models\EmployeeAssignment;
 use App\Models\OrganizationalUnit;
 use App\Models\PlantillaItem;
 use App\Models\Position;
-use App\Models\Service;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -185,20 +184,18 @@ class OrganizationalUnitsTest extends TestCase
         $this->actingAs($user)->get("/organizational-units/{$unit->id}")->assertNotFound();
     }
 
-    public function test_active_unit_detail_renders_with_its_applications_and_services(): void
+    public function test_active_unit_detail_renders_with_its_applications(): void
     {
         $user = User::factory()->create();
         $unit = OrganizationalUnit::factory()->create(['name' => 'Detail Unit']);
         Application::factory()->create(['organizational_unit_id' => $unit->id]);
-        Service::factory()->create(['organizational_unit_id' => $unit->id]);
 
         $response = $this->actingAs($user)->get("/organizational-units/{$unit->id}");
 
         $response->assertOk();
         $response->assertInertia(fn ($page) => $page
             ->where('organizationalUnit.name', 'Detail Unit')
-            ->has('applications', 1)
-            ->has('services', 1));
+            ->has('applications', 1));
     }
 
     public function test_directory_index_only_lists_root_level_units(): void

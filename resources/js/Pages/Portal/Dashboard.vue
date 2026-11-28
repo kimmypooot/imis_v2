@@ -12,8 +12,6 @@ import { useInstallApp } from '../../Composables/useInstallApp';
 import PortalLayout from '../../Layouts/PortalLayout.vue';
 import WelcomeBanner from '../../Components/Portal/WelcomeBanner.vue';
 import GettingStartedCard from '../../Components/Portal/GettingStartedCard.vue';
-import PortalSection from '../../Components/Portal/PortalSection.vue';
-import PortalCard from '../../Components/Portal/PortalCard.vue';
 import SystemDirectory from '../../Components/Portal/SystemDirectory.vue';
 import MiniCalendar from '../../Components/Portal/MiniCalendar.vue';
 
@@ -21,8 +19,8 @@ import MiniCalendar from '../../Components/Portal/MiniCalendar.vue';
  * The portal home, laid out as a command center: the welcome banner and the
  * At a glance stat strip on top; then "Needs your attention" and the Systems
  * Directory in a card (three across), beside a side column with what's
- * coming up (a month calendar and the next 7 days), announcements, system
- * status and services. What's New pops up once per release.
+ * coming up (a month calendar and the next 7 days), announcements and system
+ * status. What's New pops up once per release.
  */
 defineOptions({ layout: PortalLayout });
 
@@ -38,7 +36,6 @@ const props = defineProps({
     division: { type: String, default: null },
     announcements: { type: Array, required: true },
     maintenanceNotices: { type: Array, required: true },
-    services: { type: Array, required: true },
     welcomeMessage: { type: String, default: null },
     userDivision: { type: String, default: null },
 });
@@ -341,19 +338,6 @@ const greeting = computed(() => {
                     </ul>
                     <p v-else class="mt-2 text-sm text-text-muted">All systems are running normally.</p>
                 </section>
-
-                <PortalSection v-if="services.length" title="Services" view-all-href="/services">
-                    <div class="space-y-3">
-                        <PortalCard
-                            v-for="service in services"
-                            :key="service.id"
-                            :href="`/services/${service.id}`"
-                            :icon="service.icon || 'clipboard'"
-                            :title="service.name"
-                            :description="service.description"
-                        />
-                    </div>
-                </PortalSection>
             </aside>
         </div>
     </div>

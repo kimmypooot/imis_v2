@@ -14,7 +14,6 @@ defineProps({
 });
 
 const icons = {
-    services: 'clipboard',
     applications: 'grid',
     organizational_units: 'building',
     announcements: 'megaphone',

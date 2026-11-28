@@ -24,7 +24,6 @@ export const adminAccessPermissions = [
     'permissions.view',
     'users.view',
     'organizational_units.view',
-    'services.view',
     'applications.view',
     'committees.view',
     'announcements.view',
@@ -82,7 +81,6 @@ export const portalNavItems = [
         group: 'Directory',
         items: [
             { label: 'Systems', href: '/applications', icon: 'grid' },
-            { label: 'Services', href: '/services', icon: 'clipboard', flag: 'services' },
             { label: 'Organizational Units', href: '/organizational-units', icon: 'building' },
         ],
     },
@@ -170,8 +168,6 @@ export const adminModuleGroups = [
         icon: 'building',
         items: [
             { label: 'Organizational Units', href: '/admin/organizational-units', icon: 'building', permission: 'organizational_units.view' },
-            { label: 'Services', href: '/admin/services', icon: 'clipboard', permission: 'services.view' },
-            { label: 'Service Categories', href: '/admin/service-categories', icon: 'tag', permission: 'services.view' },
             { label: 'Committees', href: '/admin/committees', icon: 'users', permission: 'committees.view' },
         ],
     },

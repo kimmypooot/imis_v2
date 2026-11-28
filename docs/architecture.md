@@ -715,7 +715,17 @@ hierarchy / invalid URL, mass-assignment protection, activate/deactivate,
 `tests/Feature/Portal/OrganizationalUnitsTest.php` for the roots-only
 index and parent/children on the detail page.
 
-## Services Directory — IMPLEMENTED (Phase 6)
+## Services Directory — REMOVED (was Phase 6)
+
+**Removed in 3.0.0-beta.2.** The directory was never filled in, so the
+`services` and `service_categories` tables, the `services.*` permissions,
+the `portal_services_enabled` setting, the portal `/services` pages, Admin →
+Services / Service Categories, the Services cards on the dashboard and office
+pages, and the Services search group are gone
+(`2027_04_29_090000_remove_services_directory`). The `service.*` /
+`service_category.*` `AuditEvent` cases stay so old audit entries still read.
+Portal search now covers systems, organizational units and announcements.
+What follows is the original description, kept for history.
 
 Extends the `services` table and directory from Phase 4 with the fields
 needed to actually describe a service (purpose, requirements, procedure,

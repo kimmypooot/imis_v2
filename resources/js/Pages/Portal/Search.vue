@@ -105,7 +105,7 @@ const onKeydown = (event) => {
 
     <PageHeader
         title="Search"
-        description="Find services, systems, organizational units, and announcements you have access to."
+        description="Find systems, organizational units, and announcements you have access to."
         :breadcrumbs="[{ label: 'Home', href: '/dashboard' }, { label: 'Search' }]"
     />
 
@@ -207,7 +207,6 @@ const onKeydown = (event) => {
         >
             <template #action>
                 <div class="flex flex-wrap justify-center gap-x-4 gap-y-1 text-sm">
-                    <Link href="/services" class="text-link underline">Services</Link>
                     <Link href="/applications" class="text-link underline">Systems / Applications</Link>
                     <Link href="/organizational-units" class="text-link underline">Organizational Units</Link>
                     <Link href="/announcements" class="text-link underline">Announcements</Link>

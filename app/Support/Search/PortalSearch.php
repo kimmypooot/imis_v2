@@ -6,27 +6,25 @@ use App\Enums\SearchType;
 use App\Models\Announcement;
 use App\Models\Application;
 use App\Models\OrganizationalUnit;
-use App\Models\Service;
 use App\Models\User;
-use App\Support\Settings\Settings;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Str;
 
 /**
- * Portal-wide search over the four portal content types — plain SQL
+ * Portal-wide search over the three portal content types — plain SQL
  * `LIKE` on a small, visibility-filtered dataset, not a search engine.
  *
  * Authorization is the same as every portal listing, because every query
  * starts from the same scope those listings use:
- * - services/applications: `visibleTo($user)` (active + visibility tier;
+ * - applications: `visibleTo($user)` (active + visibility tier;
  *   administrative-tier entries only for `access-admin` or `access-hr` users)
  * - organizational units: `active()`
  * - announcements: `published()` (published, past publish date, not expired)
  *
  * Every query is bounded (a count, a top-N preview, or one page), selects
- * only the columns a result needs (never long text such as service
- * procedures or announcement bodies), and eager-loads its one relation,
+ * only the columns a result needs (never long text such as
+ * announcement bodies), and eager-loads its one relation,
  * so there are no N+1 queries.
  */
 class PortalSearch
@@ -43,14 +41,12 @@ class PortalSearch
      * Searched columns per type; the first is the title used for ranking.
      */
     private const SEARCH_COLUMNS = [
-        'services' => ['name', 'short_name', 'description'],
         'applications' => ['name', 'short_name', 'description', 'category'],
         'organizational_units' => ['name', 'short_name', 'code', 'description'],
         'announcements' => ['title', 'summary'],
     ];
 
     private const SELECT_COLUMNS = [
-        'services' => ['id', 'name', 'short_name', 'description', 'category_id', 'sort_order'],
         'applications' => ['id', 'name', 'short_name', 'description', 'category', 'sort_order'],
         'organizational_units' => ['id', 'name', 'short_name', 'code', 'unit_type', 'description', 'sort_order'],
         'announcements' => ['id', 'title', 'slug', 'summary', 'featured', 'publish_at'],
@@ -104,7 +100,6 @@ class PortalSearch
         );
 
         return match ($type) {
-            SearchType::Services => $builder->with('category:id,name')->orderBy('sort_order')->orderBy('name'),
             SearchType::Applications,
             SearchType::OrganizationalUnits => $builder->orderBy('sort_order')->orderBy('name'),
             SearchType::Announcements => $builder->orderByDesc('featured')->orderByDesc('publish_at'),
@@ -120,12 +115,6 @@ class PortalSearch
     public function present(SearchType $type, Model $model): array
     {
         [$title, $subtitle, $excerpt, $href] = match ($type) {
-            SearchType::Services => [
-                $model->name,
-                $model->category?->name ?? $model->short_name,
-                $model->description,
-                "/services/{$model->id}",
-            ],
             SearchType::Applications => [
                 $model->name,
                 collect([$model->short_name, $model->category])->filter()->implode(' · ') ?: null,
@@ -161,8 +150,6 @@ class PortalSearch
     private function matching(SearchType $type, string $query): Builder
     {
         $builder = match ($type) {
-            SearchType::Services => Service::query()->visibleTo($this->user)
-                ->when(! Settings::get('portal_services_enabled'), fn ($query) => $query->whereRaw('1 = 0')),
             SearchType::Applications => Application::query()->visibleTo($this->user),
             SearchType::OrganizationalUnits => OrganizationalUnit::query()->active()->workingOffices(),
             SearchType::Announcements => Announcement::query()->published(),

@@ -4,7 +4,7 @@ import Icon from '@cscro8/ui/Components/UI/Icon.vue';
 import Badge from '@cscro8/ui/Components/UI/Badge.vue';
 
 /**
- * Shared compact card for Applications/Services/Organizational Units.
+ * Shared compact card for Applications/Organizational Units.
  * Always links to the entry's own internal detail page (`href`) — the
  * actual external application URL, if any, is only ever exposed on that
  * detail page itself, never directly on a listing/grid card.

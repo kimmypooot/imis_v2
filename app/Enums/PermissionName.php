@@ -29,11 +29,6 @@ enum PermissionName: string
     case OrganizationalUnitsUpdate = 'organizational_units.update';
     case OrganizationalUnitsArchive = 'organizational_units.archive';
 
-    case ServicesView = 'services.view';
-    case ServicesCreate = 'services.create';
-    case ServicesUpdate = 'services.update';
-    case ServicesArchive = 'services.archive';
-
     case ApplicationsView = 'applications.view';
     case ApplicationsCreate = 'applications.create';
     case ApplicationsUpdate = 'applications.update';

@@ -56,8 +56,7 @@ class PortalAccessTest extends TestCase
         $response->assertOk();
         $response->assertInertia(fn ($page) => $page
             ->component('Portal/Dashboard')
-            ->where('directory.categories', [])
-            ->where('services', []));
+            ->where('directory.categories', []));
     }
 
     public function test_greeting_shows_the_users_division(): void
