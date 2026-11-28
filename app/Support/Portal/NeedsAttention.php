@@ -280,9 +280,10 @@ class NeedsAttention
 
     /**
      * The day this month's DTR signing is due: the Nth working day (HR
-     * Settings), counting weekdays that are not holidays.
+     * Settings), counting weekdays that are not holidays. Also shown on HR
+     * Settings, so HRD sees what the setting means this month.
      */
-    private function dtrSignDue(): CarbonInterface
+    public function dtrSignDue(): CarbonInterface
     {
         $wanted = max(1, (int) Settings::get('attention_dtr_sign_due_working_day'));
         $day = today()->startOfMonth();

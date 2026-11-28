@@ -58,6 +58,26 @@ class HrSettingsTest extends TestCase
         $this->assertSame(1, AuditLog::query()->where('event', AuditEvent::SettingUpdated)->count());
     }
 
+    public function test_the_page_explains_this_months_reminders_and_lists_recent_changes(): void
+    {
+        // December 2026: the 5th working day (the default) is Monday the 7th.
+        $this->travelTo('2026-12-02 09:00:00');
+        $hr = $this->hrUser();
+        $this->actingAs($hr)->put('/admin/hr/settings', ['settings' => ['attention_urgent_after_days' => 5]]);
+
+        $this->actingAs($hr)->get('/admin/hr/settings')
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('reminders.urgent_after_days', 5)
+                ->where('reminders.dtr_due_working_day', 5)
+                ->where('reminders.dtr_due', '2026-12-07')
+                ->where('reminders.dtr_month', 'November 2026')
+                ->has('history', 1)
+                ->where('history.0.setting', 'Reminders: days before an item turns red')
+                ->where('history.0.from', '3')
+                ->where('history.0.to', '5')
+                ->where('history.0.by', $hr->name));
+    }
+
     public function test_hr_cannot_change_a_setting_outside_human_resources_or_out_of_range(): void
     {
         $hr = $this->hrUser();

@@ -205,6 +205,21 @@ class SettingsTest extends TestCase
         $this->assertSame('https://example.gov.ph/ro8', Settings::get('contact_website_url'));
     }
 
+    public function test_recent_changes_list_this_pages_saves_with_their_group(): void
+    {
+        $editor = $this->editor();
+        $this->actingAs($editor)->put('/admin/settings/portal', ['settings' => ['portal_home_announcement_limit' => 5]]);
+        $this->actingAs($editor)->put('/admin/settings/contact', ['settings' => ['contact_email' => 'helpdesk@example.gov.ph']]);
+
+        $this->actingAs($editor)->get('/admin/settings')->assertInertia(fn ($page) => $page
+            ->has('history', 2)
+            ->where('history.0.group', 'Contact Information')
+            ->where('history.0.to', 'helpdesk@example.gov.ph')
+            ->where('history.1.group', 'Portal')
+            ->where('history.1.to', '5')
+            ->where('history.1.by', $editor->name));
+    }
+
     public function test_human_resources_settings_are_not_on_system_settings(): void
     {
         $editor = $this->editor();

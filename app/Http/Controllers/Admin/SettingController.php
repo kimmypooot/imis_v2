@@ -33,6 +33,8 @@ class SettingController extends Controller
 
         return Inertia::render('Admin/Settings/Index', [
             'groups' => $groups,
+            // The side column's "Recent changes", for the groups on this page.
+            'history' => $forms->history(array_values(array_filter(SettingGroup::cases(), fn (SettingGroup $group) => $group->onSystemSettings()))),
             'canUpdate' => $request->user()->can('update', Setting::class),
             'leaveCreditsPurge' => $request->user()->hasRole(RoleName::SuperAdmin) && $request->user()->can('update', Setting::class)
                 ? ['entries' => DB::table('leave_ledger_entries')->count(), 'phrase' => LeaveCreditsPurgeController::PHRASE]

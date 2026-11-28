@@ -4,6 +4,7 @@ namespace App\Support\Settings;
 
 use App\Enums\AuditEvent;
 use App\Enums\SettingGroup;
+use App\Models\AuditLog;
 use App\Models\Setting;
 use App\Support\Audit\AuditLogger;
 use App\Support\HR\CertifyingOfficer;
@@ -56,6 +57,37 @@ class SettingForms
                 );
             }
         });
+    }
+
+    /**
+     * The latest changes to these groups' settings, from the audit log:
+     * which setting (and its group), from what to what, by whom and when.
+     *
+     * @param  array<int, SettingGroup>  $groups
+     * @return array<int, array{id: int, setting: string, group: ?string, from: mixed, to: mixed, by: ?string, at: ?string}>
+     */
+    public function history(array $groups, int $limit = 8): array
+    {
+        $values = array_map(fn (SettingGroup $group) => $group->value, $groups);
+        $labels = Setting::query()->whereIn('group', $values)->pluck('label', 'key');
+
+        return AuditLog::query()
+            ->with('actor:id,name')
+            ->where('event', AuditEvent::SettingUpdated)
+            ->whereIn('metadata->group', $values)
+            ->latest('id')
+            ->limit($limit)
+            ->get()
+            ->map(fn (AuditLog $log) => [
+                'id' => $log->id,
+                'setting' => $labels[$log->metadata['key'] ?? ''] ?? $log->target_label,
+                'group' => SettingGroup::tryFrom((string) ($log->metadata['group'] ?? ''))?->label(),
+                'from' => $log->metadata['changes']['value']['from'] ?? null,
+                'to' => $log->metadata['changes']['value']['to'] ?? null,
+                'by' => $log->actor?->name,
+                'at' => $log->created_at?->toIso8601String(),
+            ])
+            ->all();
     }
 
     /**
