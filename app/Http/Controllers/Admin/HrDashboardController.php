@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Enums\AuditEvent;
 use App\Http\Controllers\Controller;
+use App\Models\LeaveType;
 use App\Models\User;
 use App\Support\HR\CutoverReadiness;
 use App\Support\HR\HrDashboard;
@@ -12,6 +13,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Inertia\Inertia;
 use Inertia\Response;
+use Throwable;
 
 /**
  * The Human Resources dashboard at `/admin/hr`, the landing page of the HR
@@ -26,12 +28,16 @@ class HrDashboardController extends Controller
         $this->authorize('access-hr');
 
         $user = $request->user();
+        $month = app(HrMonth::class);
 
         return Inertia::render('Admin/HR/Dashboard', [
             'hr' => fn () => $this->analytics($user),
             'readiness' => fn () => $this->readiness($user),
-            // The banner: what is waiting on HR and this month's steps, loaded just after the page appears.
-            'month' => Inertia::defer(fn () => app(HrMonth::class)->for($user)),
+            // The banner: what is waiting on HR and this month's steps. With the page when the
+            // month's figures are cached (the scheduler keeps them so); otherwise just after it.
+            'month' => $month->isReady()
+                ? fn () => $month->for($user)
+                : Inertia::defer(fn () => $month->for($user)),
             'generatedAt' => now()->toIso8601String(),
         ]);
     }
@@ -39,7 +45,9 @@ class HrDashboardController extends Controller
     /**
      * What is left before the legacy LMS and ldms can be retired, for those
      * who may open the Cutover Readiness page; null once nothing blocks, or
-     * if the checks cannot run (e.g. no legacy connection).
+     * if the checks cannot run (e.g. no legacy connection). The counts are
+     * the same for everyone and take a moment, so they are kept for a few
+     * minutes.
      *
      * @return array{remaining: int, total: int}|null
      */
@@ -49,15 +57,17 @@ class HrDashboardController extends Controller
             return null;
         }
 
-        try {
-            $checks = collect(app(CutoverReadiness::class)->checks());
-        } catch (Throwable) {
-            return null;
-        }
+        $counts = Cache::remember('hr-cutover-readiness', 300, function (): array {
+            try {
+                $checks = collect(app(CutoverReadiness::class)->checks());
+            } catch (Throwable) {
+                return ['remaining' => 0, 'total' => 0];
+            }
 
-        $remaining = $checks->where('status', 'todo')->count();
+            return ['remaining' => $checks->where('status', 'todo')->count(), 'total' => $checks->count()];
+        });
 
-        return $remaining > 0 ? ['remaining' => $remaining, 'total' => $checks->count()] : null;
+        return $counts['remaining'] > 0 ? $counts : null;
     }
 
     /**

@@ -67,11 +67,23 @@ class HrMonthTest extends TestCase
         $this->assertSame(0, app(HrMonth::class)->for($this->userWith(['payroll.manage']))['waiting']);
     }
 
-    public function test_the_dashboard_sends_the_banner_after_the_page_appears(): void
+    public function test_without_ready_figures_the_dashboard_sends_the_banner_after_the_page_appears(): void
     {
         $this->actingAs($this->userWith(['payroll.manage']))->get('/admin/hr')
             ->assertInertia(fn (Assert $page) => $page->component('Admin/HR/Dashboard')->missing('month')
                 ->loadDeferredProps(fn (Assert $reload) => $reload->where('month.month', 'November')->where('month.steps.0.key', 'payroll')));
+    }
+
+    public function test_once_the_figures_are_warmed_the_banner_comes_with_the_page(): void
+    {
+        $this->assertFalse(app(HrMonth::class)->isReady());
+
+        app(HrMonth::class)->warm();
+
+        $this->assertTrue(app(HrMonth::class)->isReady());
+        $this->actingAs($this->userWith(['payroll.manage']))->get('/admin/hr')
+            ->assertInertia(fn (Assert $page) => $page->component('Admin/HR/Dashboard')
+                ->where('month.month', 'November')->where('month.steps.0.key', 'payroll'));
     }
 
     /**

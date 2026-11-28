@@ -22,11 +22,14 @@ use Illuminate\Support\Facades\Cache;
  * finalized — plus seasonal steps when they are due (the January year start,
  * SALN filing until April 30, step increments coming due). Each step shows
  * only to people with its permission. The month's figures are shared by
- * everyone and kept for a few minutes, since some of them build every DTR.
+ * everyone and kept for a few minutes, since some of them build every DTR
+ * (last month's tardiness takes seconds): the scheduler rebuilds them every
+ * five minutes (warm()), so the dashboard rarely has to build them itself.
  */
 class HrMonth
 {
-    private const CACHE_SECONDS = 300;
+    /** Longer than the scheduler's five minutes, so the figures never lapse between runs. */
+    private const CACHE_SECONDS = 600;
 
     /**
      * @return array{month: string, waiting: int, steps: array<int, array{key: string, label: string, detail: string, state: string, href: string}>, actions: array<int, array{label: string, href: string, icon: string}>}
@@ -34,7 +37,7 @@ class HrMonth
     public function for(User $user): array
     {
         $today = today();
-        $figures = Cache::remember('hr-month:'.$today->toDateString(), self::CACHE_SECONDS, fn () => $this->figures($today));
+        $figures = Cache::remember($this->cacheKey($today), self::CACHE_SECONDS, fn () => $this->figures($today));
         $can = fn (PermissionName ...$permissions) => $user->hasAnyPermission(array_map(fn (PermissionName $permission) => $permission->value, $permissions));
         $queues = HrQueues::countsFor($user);
         $leaveWaiting = $queues['leaveApplications'];
@@ -62,6 +65,30 @@ class HrMonth
             'steps' => $steps,
             'actions' => $actions,
         ];
+    }
+
+    /**
+     * Whether today's figures are at hand, so the banner can come with the
+     * page instead of after it.
+     */
+    public function isReady(): bool
+    {
+        return Cache::has($this->cacheKey(today()));
+    }
+
+    /**
+     * Builds today's figures ahead of anyone opening the dashboard (scheduled).
+     */
+    public function warm(): void
+    {
+        $today = today();
+
+        Cache::put($this->cacheKey($today), $this->figures($today), self::CACHE_SECONDS);
+    }
+
+    private function cacheKey(Carbon $today): string
+    {
+        return 'hr-month:'.$today->toDateString();
     }
 
     /**
