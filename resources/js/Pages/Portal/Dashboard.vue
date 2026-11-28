@@ -307,8 +307,8 @@ const greeting = computed(() => {
                                     <time :datetime="announcement.publish_at">{{ formatDate(announcement.publish_at) }}</time>
                                 </span>
                                 <span class="mt-1 block text-sm font-semibold text-text group-hover:text-link">{{ announcement.title }}</span>
-                                <span v-if="announcement.excerpt || announcement.summary" class="mt-1 line-clamp-3 block break-words text-sm leading-6 text-text-muted">{{ announcement.excerpt || announcement.summary }}</span>
-                                <span class="mt-2 inline-flex items-center gap-1 text-xs font-medium text-link">
+                                <span v-if="announcement.excerpt || announcement.summary" class="mt-0.5 line-clamp-3 break-words text-sm leading-snug text-text-muted">{{ announcement.excerpt || announcement.summary }}</span>
+                                <span class="mt-1.5 inline-flex items-center gap-1 text-xs font-medium text-link">
                                     Read more
                                     <Icon name="arrowRight" size="xs" class="transition-transform group-hover:translate-x-0.5" />
                                 </span>
