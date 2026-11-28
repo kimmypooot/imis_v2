@@ -46,3 +46,6 @@ error_log
 
 /.superpowers/
 /.claude/worktrees/
+
+# Old values written by deploy/relink-hub-users.php --apply
+/deploy/relink-backup-*.csv
