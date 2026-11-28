@@ -12,6 +12,7 @@ use App\Support\HR\EmployeeDocuments;
 use App\Support\HR\EmploymentCertificates\CompensationItems;
 use App\Support\HR\EmploymentCertificates\EmploymentCertificates;
 use App\Support\HR\Signatures;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -41,6 +42,7 @@ class EmploymentCertificateController extends Controller
 
         $draft = null;
         $draftError = null;
+        $employee = null;
         if ($tab === 'issue' && $request->filled('employee')) {
             $employee = Employee::query()->with('user')->find($request->integer('employee'));
             try {
@@ -49,6 +51,8 @@ class EmploymentCertificateController extends Controller
                 $draftError = collect($exception->errors())->flatten()->first();
             }
         }
+        // Who signs depends on whose certificate it is (the head of HRD's own goes to the Director IV).
+        $signatories = $draft ? $certificates->signatoryOptions($employee) : collect();
 
         return Inertia::render('Admin/HR/EmploymentCertificates/Index', [
             'tab' => $tab,
@@ -62,7 +66,8 @@ class EmploymentCertificateController extends Controller
             'employees' => $tab === 'issue' ? $certificates->employeeOptions() : [],
             'draft' => $draft,
             'draftError' => $draftError,
-            'signatories' => $tab === 'issue' ? $certificates->signatoryOptions() : [],
+            'signatories' => $signatories,
+            'noSignatoryReason' => $draft && $signatories->isEmpty() ? $certificates->noSignatoryReason($employee) : null,
             'items' => $tab === 'items' || $tab === 'issue'
                 ? CompensationItem::query()->ordered()->get()->map(fn (CompensationItem $item) => $items->present($item)) : [],
             'bases' => collect(CompensationBasis::cases())->map(fn (CompensationBasis $basis) => ['value' => $basis->value, 'label' => $basis->label()]),
@@ -71,20 +76,25 @@ class EmploymentCertificateController extends Controller
         ]);
     }
 
+    /**
+     * The certificate as it would print, without issuing it: the same
+     * validation and wording as issuing, nothing saved or numbered.
+     */
+    public function preview(Request $request, EmploymentCertificates $certificates): JsonResponse
+    {
+        $this->authorize('manage', EmploymentCertificate::class);
+
+        $data = $this->validateCertificate($request, $certificates);
+        $employee = Employee::query()->with('user')->findOrFail($data['employee_id']);
+
+        return response()->json(['certificate' => $certificates->printable($certificates->make($employee, $data, $request->user()))]);
+    }
+
     public function store(Request $request, EmploymentCertificates $certificates): RedirectResponse
     {
         $this->authorize('manage', EmploymentCertificate::class);
 
-        $data = $request->validate($certificates->rules(), [], [
-            'issue_date' => 'date issued',
-            'service_since' => 'employee since',
-            'signatory_user_id' => 'signatory',
-            'signatory_position' => 'signatory\'s position',
-            'rows.*.label' => 'row name',
-            'rows.*.monthly' => 'monthly amount',
-            'rows.*.annual' => 'annual amount',
-        ]);
-
+        $data = $this->validateCertificate($request, $certificates);
         $employee = Employee::query()->with('user')->findOrFail($data['employee_id']);
         $certificate = $certificates->issue($employee, $data, $request->user());
 
@@ -177,5 +187,21 @@ class EmploymentCertificateController extends Controller
         $this->audit()->record(AuditEvent::EmployeeDocumentUploaded, "Uploaded {$certificate->document->label}", $certificate->document, ['type' => $certificate->document->document_type->value, 'size' => $certificate->document->size]);
 
         return back()->with('status', "The signed certificate is now in {$certificate->employee->user->name}'s 201 File.");
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function validateCertificate(Request $request, EmploymentCertificates $certificates): array
+    {
+        return $request->validate($certificates->rules(), [], [
+            'issue_date' => 'date issued',
+            'service_since' => 'employee since',
+            'signatory_user_id' => 'signatory',
+            'signatory_position' => 'signatory\'s position',
+            'rows.*.label' => 'row name',
+            'rows.*.monthly' => 'monthly amount',
+            'rows.*.annual' => 'annual amount',
+        ]);
     }
 }

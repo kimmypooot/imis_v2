@@ -127,6 +127,64 @@ class EmploymentCertificatesTest extends TestCase
         $this->assertTrue(EmploymentCertificate::query()->where('control_number', 'COE-2027-00002')->exists());
     }
 
+    public function test_the_preview_shows_the_certificate_as_it_will_print_without_issuing_it(): void
+    {
+        $employee = $this->holder('Administrative Aide VI', 6, 'Kim', 'Banoyo', 'male', '2022-05-10');
+
+        $this->actingAs($this->hr())->postJson('/admin/hr/employment-certificates/preview', $this->issuePayload($employee, [
+            'rows' => [
+                ['label' => 'Basic Salary', 'monthly' => 20000, 'annual' => null],
+                ['label' => 'Clothing Allowance', 'monthly' => null, 'annual' => 6000],
+            ],
+        ]))->assertOk()
+            ->assertJsonPath('certificate.addressee', 'MR. KIM BANOYO')
+            ->assertJsonPath('certificate.since', 'May 10, 2022')
+            ->assertJsonPath('certificate.issued', '15th day of January 2027')
+            ->assertJsonPath('certificate.rows.0', ['label' => 'Basic Salary', 'monthly' => '20,000.00', 'annual' => '240,000.00'])
+            ->assertJsonPath('certificate.total', '246,000.00')
+            ->assertJsonPath('certificate.signatory_name', 'JUANA REYES');
+
+        $this->assertSame(0, EmploymentCertificate::query()->count());
+
+        $this->actingAs($this->hr())->postJson('/admin/hr/employment-certificates/preview', $this->issuePayload($employee, ['purpose' => '']))
+            ->assertUnprocessable()->assertJsonValidationErrors('purpose');
+    }
+
+    public function test_the_head_of_hrds_own_certificate_is_signed_by_the_director_iv(): void
+    {
+        $director = $this->holder('Director IV', 24, 'Rita', 'Santos', 'female', '2010-01-01');
+        $director->user->forceFill(['honorific' => 'Atty.'])->save();
+        $chief = $this->chief->fresh('user');
+
+        $this->actingAs($this->hr())->get("/admin/hr/employment-certificates?tab=issue&employee={$chief->id}")
+            ->assertInertia(fn (Assert $page) => $page
+                ->has('signatories', 1)
+                ->where('signatories.0.value', $director->user_id)
+                ->where('signatories.0.position', 'Director IV')
+                ->where('signatories.0.name', 'ATTY. RITA SANTOS')
+                ->where('signatories.0.office', ''));
+
+        // The chief can't sign their own.
+        $this->actingAs($this->hr())->post('/admin/hr/employment-certificates', $this->issuePayload($chief, ['signatory_user_id' => $chief->user_id]))
+            ->assertSessionHasErrors('signatory_user_id');
+
+        $this->actingAs($this->hr())->post('/admin/hr/employment-certificates', $this->issuePayload($chief, [
+            'signatory_user_id' => $director->user_id, 'signatory_position' => 'Director IV',
+        ]))->assertSessionHasNoErrors();
+
+        $certificate = EmploymentCertificate::query()->sole();
+        $this->assertSame('ATTY. RITA SANTOS', $certificate->signatory_name);
+        $this->assertSame('', $certificate->signatory_office);
+    }
+
+    public function test_with_no_director_iv_the_head_of_hrds_own_certificate_says_why_it_cant_be_signed(): void
+    {
+        $this->actingAs($this->hr())->get("/admin/hr/employment-certificates?tab=issue&employee={$this->chief->id}")
+            ->assertInertia(fn (Assert $page) => $page
+                ->has('signatories', 0)
+                ->where('noSignatoryReason', fn ($reason) => str_contains($reason, 'Director IV')));
+    }
+
     public function test_hrd_may_issue_their_own_certificate(): void
     {
         $hr = $this->hr();

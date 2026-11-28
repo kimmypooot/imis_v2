@@ -1,6 +1,6 @@
 <script setup>
 import { computed, ref, watch } from 'vue';
-import { Head, Link, router, useForm } from '@inertiajs/vue3';
+import { Head, Link, router, useForm, useHttp } from '@inertiajs/vue3';
 import AdminLayout from '../../../../Layouts/AdminLayout.vue';
 import PageHeader from '@cscro8/ui/Components/UI/PageHeader.vue';
 import Card from '@cscro8/ui/Components/UI/Card.vue';
@@ -20,6 +20,7 @@ import FileInput from '@cscro8/ui/Components/Forms/FileInput.vue';
 import InputError from '@cscro8/ui/Components/Forms/InputError.vue';
 import Combobox from '../../../../Components/Forms/Combobox.vue';
 import PesoInput from '../../../../Components/Forms/PesoInput.vue';
+import EmploymentCertificateSheet from '../../../../Components/HR/EmploymentCertificateSheet.vue';
 import { confirm } from '@cscro8/ui/Composables/useDialog.js';
 import { formatCalendarDate } from '../../../../Utils/datetime';
 import { formatPeso } from '../../../../Utils/money';
@@ -44,6 +45,7 @@ const props = defineProps({
     draft: { type: Object, default: null },
     draftError: { type: String, default: null },
     signatories: { type: Array, required: true },
+    noSignatoryReason: { type: String, default: null },
     items: { type: Array, required: true },
     bases: { type: Array, required: true },
     hasSignature: { type: Boolean, required: true },
@@ -161,13 +163,36 @@ const rowError = (index) => {
     return issueForm.errors[`rows.${sent}.label`] || issueForm.errors[`rows.${sent}.monthly`] || issueForm.errors[`rows.${sent}.annual`];
 };
 
+// What is sent, for the preview and for issuing alike: only the ticked rows.
+const issuePayload = (data) => ({
+    ...data,
+    rows: data.rows.filter((row) => row.include).map((row) => ({ label: row.label, monthly: row.monthlyRow ? Number(row.monthly || 0) : null, annual: annualOf(row) })),
+});
+
+// Preview first: the server words the certificate exactly as it will print, without issuing it.
+const preview = ref(null);
+// False when the sheet can't fit on one page even at its tightest; issuing waits until rows are removed or combined.
+const previewFits = ref(true);
+const previewHttp = useHttp({});
+const showPreview = async () => {
+    issueForm.clearErrors();
+    const response = await previewHttp.transform(() => issuePayload(issueForm.data())).post(`${BASE}/preview`);
+
+    if (response?.certificate) {
+        previewFits.value = true;
+        preview.value = response.certificate;
+    } else {
+        issueForm.setError(previewHttp.errors);
+    }
+};
+
 const submitIssue = () =>
-    issueForm
-        .transform((data) => ({
-            ...data,
-            rows: data.rows.filter((row) => row.include).map((row) => ({ label: row.label, monthly: row.monthlyRow ? Number(row.monthly || 0) : null, annual: annualOf(row) })),
-        }))
-        .post(BASE, { preserveScroll: true });
+    issueForm.transform(issuePayload).post(BASE, {
+        preserveScroll: true,
+        onSuccess: () => (preview.value = null),
+        // A problem found on issuing (the details changed meanwhile) shows on the form.
+        onError: () => (preview.value = null),
+    });
 
 // ── Compensation items ───────────────────────────────────────────────
 const itemColumns = [
@@ -275,7 +300,7 @@ const destroyItem = async (item) => {
                 <p v-if="draftError" class="mt-4 rounded-md border border-warning-border bg-warning-bg px-4 py-3 text-sm text-text">{{ draftError }}</p>
             </Card>
 
-            <form v-if="draft" class="mt-6 grid gap-6" @submit.prevent="submitIssue">
+            <form v-if="draft" class="mt-6 grid gap-6" @submit.prevent="showPreview">
                 <Card title="Certificate" icon="documentText">
                     <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                         <div>
@@ -306,8 +331,11 @@ const destroyItem = async (item) => {
                             <InputLabel for="issue-signatory">Signatory</InputLabel>
                             <Select v-if="signatoryOptions.length" id="issue-signatory" v-model="issueForm.signatory_user_id" class="mt-1 block w-full" :options="signatoryOptions" />
                             <p v-else class="mt-1 rounded-md border border-warning-border bg-warning-bg px-3 py-2 text-sm text-text">
-                                Nobody holds the Chief Human Resource Specialist item at HRD on the
-                                <Link href="/admin/hr/plantilla" class="font-medium text-link hover:underline">Plantilla</Link>, and nobody is designated head of HRD.
+                                {{ noSignatoryReason }}
+                                <Link href="/admin/hr/plantilla" class="font-medium text-link hover:underline">Open the Plantilla</Link>
+                            </p>
+                            <p v-if="signatories[0]?.position === 'Director IV'" class="mt-1 text-xs text-text-muted">
+                                This is the head of HRD's own certificate, so the Director IV signs it.
                             </p>
                             <InputError :message="issueForm.errors.signatory_user_id" />
                         </div>
@@ -361,7 +389,7 @@ const destroyItem = async (item) => {
                 </Card>
 
                 <div class="flex gap-2">
-                    <Button type="submit" icon="check" :loading="issueForm.processing" :disabled="!signatoryOptions.length">Issue the certificate</Button>
+                    <Button type="submit" icon="eye" :loading="previewHttp.processing" :disabled="!signatoryOptions.length">Preview</Button>
                     <Button variant="ghost" @click="resetIssue">Start over</Button>
                 </div>
             </form>
@@ -395,6 +423,23 @@ const destroyItem = async (item) => {
             </Card>
         </template>
     </Tabs>
+
+    <!-- The certificate as it will print, before it is issued -->
+    <Modal :open="preview !== null" size="xl" title="Preview the certificate" icon="eye" @close="preview = null">
+        <template v-if="preview">
+            <p v-if="!previewFits" class="mb-4 rounded-md border border-danger-border bg-danger-bg px-4 py-3 text-sm text-danger-fg" role="alert">
+                Too many rows to fit on one page: the signatory would run into the letterhead's footer. Go back to the form and remove or combine some rows.
+            </p>
+            <p v-else class="mb-4 text-sm text-text-muted">This is how the certificate will print. Check it, then issue it; it gets its number when issued. To change something, go back to the form.</p>
+            <div class="overflow-x-auto rounded-md bg-surface-muted p-4">
+                <EmploymentCertificateSheet :certificate="preview" @fit="(value) => (previewFits = value)" />
+            </div>
+        </template>
+        <template #footer>
+            <Button variant="ghost" icon="arrowLeft" @click="preview = null">Back to the form</Button>
+            <Button icon="check" :loading="issueForm.processing" :disabled="!previewFits" @click="submitIssue">Issue the certificate</Button>
+        </template>
+    </Modal>
 
     <!-- A compensation item -->
     <Modal :open="editingItem !== null" :title="editingItem?.id ? 'Edit the row' : 'Add a row'" icon="database" @close="editingItem = null">

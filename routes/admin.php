@@ -597,6 +597,7 @@ Route::middleware('auth')->group(function () {
     Route::middleware('permission:employment_certificates.manage')->group(function () {
         Route::get('admin/hr/employment-certificates', [EmploymentCertificateController::class, 'index'])->name('admin.hr.employment-certificates.index');
         Route::post('admin/hr/employment-certificates', [EmploymentCertificateController::class, 'store'])->name('admin.hr.employment-certificates.store');
+        Route::post('admin/hr/employment-certificates/preview', [EmploymentCertificateController::class, 'preview'])->middleware('throttle:60,1')->name('admin.hr.employment-certificates.preview');
         Route::get('admin/hr/employment-certificates/print', [EmploymentCertificateController::class, 'print'])->name('admin.hr.employment-certificates.print');
         Route::get('admin/hr/employment-certificates/{certificate}/signature', [EmploymentCertificateController::class, 'signature'])->whereNumber('certificate')->name('admin.hr.employment-certificates.signature');
         Route::post('admin/hr/employment-certificates/{certificate}/sign', [EmploymentCertificateController::class, 'sign'])->whereNumber('certificate')->middleware('throttle:10,1')->name('admin.hr.employment-certificates.sign');

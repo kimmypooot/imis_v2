@@ -5690,13 +5690,25 @@ three tabs: certificates (the register), issue, and items.
 - **What the server always sets:** it re-reads the position, status,
   grade, step and salary from the plantilla. It counts a monthly row
   twelve times and adds up the total.
+- **Preview first:** the form's button is Preview. The server validates
+  the form and words the certificate with `make()` and `printable()`,
+  exactly as issuing would, without saving or numbering it
+  (`POST …/preview`, JSON). The dialog shows the A4 sheet
+  (`Components/HR/EmploymentCertificateSheet.vue`, shared with the print
+  page), and "Issue the certificate" is there.
 - **Snapshot:** each certificate stores everything it prints. Numbered
-  `COE-YYYY-NNNNN`.
+  `COE-YYYY-NNNNN` when issued.
 - **Own certificate:** HRD may issue their own, unlike NOSA (user's
   decision).
 - **Signatory:** the head of HRD, meaning whoever holds the Chief HRS item
   at HRD or is designated head (`PayslipApprovers`). The position line is
   editable, as printed.
+- **The head of HRD's own certificate:** when the employee is the head of
+  HRD (the Chief HRS or a designated head), whoever holds the Director IV
+  item signs it, printed with the honorific, as "Director IV" only (no
+  office line, at the user's request). Nobody is ever offered as the
+  signatory of their own certificate (`signatoryOptions($employee)`,
+  checked again on issuing).
 
 ### Signing
 - **Default:** the signature space is blank. It is signed by hand, or the
@@ -5709,8 +5721,28 @@ three tabs: certificates (the register), issue, and items.
 ### Printing (`Pages/HR/EmploymentCertificatePrint.vue`)
 - **Page:** A4 on the NOSA & NOSI letterhead
   (`csc-ro8-letterhead-a4.jpg`), with a switch to turn the letterhead off.
-- **Text and table:** Arial 11 pt. The table is in Calibri with ₱ columns,
-  and tightens past 24 rows so the page still fits above the footer.
+- **Text and table:** Aptos throughout, 11 pt text. The table is 148 mm
+  wide and centred, with bold Monthly and Annual headers and ₱ columns.
+- **Room at the bottom:** the footer's "Lingkod Bayani" mark only takes
+  the middle of the page (about 90–119 mm across, from about 268 mm
+  down). So the text and table must end by 265 mm, but the notary's space
+  (64 mm wide, on the left) and the signatory (text from 129 mm across,
+  on the right) may go beside the mark, down to 276 mm, just above the
+  footer's rule.
+- **Always one page:** the sheet
+  (`Components/HR/EmploymentCertificateSheet.vue`) measures itself and
+  tightens step by step until it fits:
+  1. the notary's space (34 mm down to 22 mm) and the air between rows;
+  2. the table's font, the whole table together, from 10.5 pt down to
+     9 pt.
+
+  HRD's standard 23 rows fit at 10.5 pt with 23 mm for the notary (each
+  row about 4.8 mm), measured in the browser. Bigger isn't possible on A4
+  with this letterhead: at 11 pt even snug rows overflow by about 6 mm.
+  If it still doesn't fit, the preview says so and turns off "Issue the
+  certificate", and the print page's toolbar warns.
+- **The signatory:** the name prints with its honorific ("ATTY. …"). The
+  Director IV prints with no office line.
 - **Bottom of the page:** the lower left is left free for the notary.
   The signatory is on the right.
 - **File name:** the page title is `COE_Surname, First name`.

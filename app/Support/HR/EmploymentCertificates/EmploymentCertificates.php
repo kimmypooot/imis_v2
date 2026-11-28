@@ -7,6 +7,7 @@ use App\Enums\Sex;
 use App\Models\Employee;
 use App\Models\EmploymentCertificate;
 use App\Models\PlantillaAppointment;
+use App\Models\PlantillaItem;
 use App\Models\User;
 use App\Support\HR\EmployeeDocuments;
 use App\Support\HR\Payroll\PayslipApprovers;
@@ -36,6 +37,9 @@ class EmploymentCertificates
     public const PLACE = 'the Government Center, Candahug, Palo, Leyte, Philippines';
 
     public const OFFICE = 'Human Resource Division';
+
+    /** The head of HRD's own certificate is signed by the Director IV (printed with no office line). */
+    public const DIRECTOR_POSITION = 'Director IV';
 
     public const MAX_ROWS = 40;
 
@@ -128,10 +132,30 @@ class EmploymentCertificates
      */
     public function issue(Employee $employee, array $data, User $preparer): EmploymentCertificate
     {
+        $certificate = $this->make($employee, $data, $preparer);
+
+        return DB::transaction(function () use ($certificate) {
+            $certificate->forceFill(['control_number' => $this->nextControlNumber($certificate->issue_date->year)])->save();
+
+            return $certificate;
+        });
+    }
+
+    /**
+     * The certificate as it would be issued, not saved: what "Preview"
+     * shows, worded by printable() exactly as the printout will be.
+     *
+     * @param  array<string, mixed>  $data  validated by rules()
+     */
+    public function make(Employee $employee, array $data, User $preparer): EmploymentCertificate
+    {
         $period = $this->currentPeriod($employee);
         $salary = $this->salaryOf($period);
-        $signatory = $this->signatoryOptions()->firstWhere('value', (int) $data['signatory_user_id'])
-            ?? throw ValidationException::withMessages(['signatory_user_id' => 'Choose the head of HRD, or whoever is designated head of HRD, as the signatory.']);
+        $options = $this->signatoryOptions($employee);
+        $signatory = $options->firstWhere('value', (int) $data['signatory_user_id'])
+            ?? throw ValidationException::withMessages(['signatory_user_id' => $options->isEmpty()
+                ? $this->noSignatoryReason($employee)
+                : 'Choose '.$options->pluck('label')->implode(' or ').' as the signatory.']);
 
         // A monthly row is always twelve months a year.
         $rows = collect($data['rows'])->map(function (array $row) {
@@ -145,57 +169,66 @@ class EmploymentCertificates
         })->values();
 
         $user = $employee->user;
+        $certificate = new EmploymentCertificate;
+        $certificate->forceFill([
+            'employee_id' => $employee->id,
+            'plantilla_appointment_id' => $period->id,
+            'issue_date' => $data['issue_date'],
+            'addressee' => $this->plainName($user),
+            'honorific' => filled($data['honorific'] ?? null) ? trim($data['honorific']) : null,
+            'surname' => $user->last_name ?: Str::afterLast(trim($user->name), ' '),
+            'sex' => $data['sex'] ?? null,
+            'service_since' => $data['service_since'],
+            'position_title' => $period->item->position_title,
+            'employment_status' => $period->status,
+            'salary_grade' => $period->item->salary_grade,
+            'step' => $period->step,
+            'monthly_salary' => $salary,
+            'compensation' => $rows->all(),
+            'annual_total' => round($rows->sum('annual'), 2),
+            'purpose' => rtrim(trim($data['purpose']), '.'),
+            'signatory_user_id' => $signatory['value'],
+            'signatory_name' => $signatory['name'],
+            'signatory_position' => trim($data['signatory_position']),
+            'signatory_office' => $signatory['office'],
+            'prepared_by' => $preparer->id,
+        ]);
 
-        return DB::transaction(function () use ($employee, $period, $salary, $signatory, $rows, $data, $user, $preparer) {
-            $certificate = new EmploymentCertificate;
-            $certificate->forceFill([
-                'control_number' => $this->nextControlNumber(Carbon::parse($data['issue_date'])->year),
-                'employee_id' => $employee->id,
-                'plantilla_appointment_id' => $period->id,
-                'issue_date' => $data['issue_date'],
-                'addressee' => $this->plainName($user),
-                'honorific' => filled($data['honorific'] ?? null) ? trim($data['honorific']) : null,
-                'surname' => $user->last_name ?: Str::afterLast(trim($user->name), ' '),
-                'sex' => $data['sex'] ?? null,
-                'service_since' => $data['service_since'],
-                'position_title' => $period->item->position_title,
-                'employment_status' => $period->status,
-                'salary_grade' => $period->item->salary_grade,
-                'step' => $period->step,
-                'monthly_salary' => $salary,
-                'compensation' => $rows->all(),
-                'annual_total' => round($rows->sum('annual'), 2),
-                'purpose' => rtrim(trim($data['purpose']), '.'),
-                'signatory_user_id' => $signatory['value'],
-                'signatory_name' => $signatory['name'],
-                'signatory_position' => trim($data['signatory_position']),
-                'signatory_office' => self::OFFICE,
-                'prepared_by' => $preparer->id,
-            ])->save();
-
-            return $certificate;
-        });
+        return $certificate->setRelation('employee', $employee);
     }
 
     /**
-     * The head of HRD (the Chief HRS) and anyone designated head of HRD.
+     * Who may sign $employee's certificate: the head of HRD (the Chief HRS)
+     * and anyone designated head of HRD. When the certificate is the head
+     * of HRD's own, whoever holds the Director IV item signs instead.
+     * Nobody is ever offered for their own.
      *
-     * @return Collection<int, array{value: int, name: string, position: string, label: string}>
+     * @return Collection<int, array{value: int, name: string, position: string, office: string, label: string}>
      */
-    public function signatoryOptions(): Collection
+    public function signatoryOptions(?Employee $employee = null): Collection
     {
+        $heads = $this->hrdHeads->approvers();
+
+        if ($employee !== null && $heads->contains('id', $employee->user_id)) {
+            $director = $this->directorIv();
+
+            return collect($director && $director->id !== $employee->user_id ? [$this->option($director, self::DIRECTOR_POSITION, '')] : []);
+        }
+
         $chief = $this->hrdHeads->chief();
 
-        return $this->hrdHeads->approvers()->map(function (User $user) use ($chief) {
-            $position = $chief?->is($user) ? PayslipApprovers::HEAD_TITLE : 'Officer-in-Charge';
+        return $heads
+            ->reject(fn (User $user) => $user->id === $employee?->user_id)
+            ->map(fn (User $user) => $this->option($user, $chief?->is($user) ? PayslipApprovers::HEAD_TITLE : 'Officer-in-Charge', self::OFFICE))
+            ->values();
+    }
 
-            return [
-                'value' => $user->id,
-                'name' => Str::upper($this->plainName($user)),
-                'position' => $position,
-                'label' => "{$user->name} ({$position})",
-            ];
-        })->values();
+    /** Why nobody can sign $employee's certificate, for the issue form. */
+    public function noSignatoryReason(Employee $employee): string
+    {
+        return $this->hrdHeads->approvers()->contains('id', $employee->user_id)
+            ? 'This is the head of HRD\'s own certificate, so the Director IV signs it, but nobody holds the Director IV item on the Plantilla now.'
+            : 'Nobody holds the Chief Human Resource Specialist item at HRD on the Plantilla, and nobody is designated head of HRD.';
     }
 
     // ── Signing, deleting, filing ────────────────────────────────────
@@ -336,6 +369,42 @@ class EmploymentCertificates
 
     // ── Internals ────────────────────────────────────────────────────
 
+    /**
+     * A signatory as printed: the name with its honorific ("ATTY. MARILYN
+     * E. TALDO"), the position, and the office line (empty for the
+     * Director IV).
+     *
+     * @return array{value: int, name: string, position: string, office: string, label: string}
+     */
+    private function option(User $user, string $position, string $office): array
+    {
+        $name = $user->first_name
+            ? User::composeName($user->first_name, $user->middle_name, $user->last_name, $user->name_extension, $user->honorific)
+            : $user->name;
+
+        return [
+            'value' => $user->id,
+            'name' => Str::upper($name),
+            'position' => $position,
+            'office' => $office,
+            'label' => "{$user->name} ({$position})",
+        ];
+    }
+
+    /** Whoever holds the one Director IV item now, if exactly one and active. */
+    private function directorIv(): ?User
+    {
+        $items = PlantillaItem::query()->active()
+            ->whereRaw('LOWER(TRIM(position_title)) = ?', [mb_strtolower(self::DIRECTOR_POSITION)])
+            ->whereHas('incumbency')
+            ->with('incumbency.employee.user')
+            ->get();
+
+        $user = $items->count() === 1 ? $items->first()->incumbency->employee?->user : null;
+
+        return $user?->isActive() ? $user : null;
+    }
+
     /** Their open plantilla period, complete enough to certify. */
     private function currentPeriod(Employee $employee): PlantillaAppointment
     {
@@ -352,6 +421,7 @@ class EmploymentCertificates
         return $period;
     }
 
+    /** What the period pays today: the salary schedule in force today. */
     private function salaryOf(PlantillaAppointment $period): float
     {
         return $this->schedules->salaryOf($period, today())
