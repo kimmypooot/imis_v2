@@ -118,9 +118,11 @@ particular:
   announcements and system status. Keep the legacy "View Systems" /
   "Access System" buttons (slim, role badge outside the button).
 - Versions are tracked in What's New notes. IMIS 3 is in development until
-  its 2027 launch as 3.0.0 (the legacy IMIS ended at 2.7.0), so 2026 work is
-  one pre-release per month: 3.0.0-beta.1 (October 2026, published) and
-  3.0.0-beta.2 (November 2026, a draft published at month end). Add new work
+  its January 2027 launch as 3.0.0, the public version (the legacy IMIS
+  ended at 2.7.0), so 2026 work is one pre-release per month: 3.0.0-beta.1
+  (October 2026) and 3.0.0-beta.2 (November 2026), both published, and
+  3.0.0-beta.3 (December 2026), the last beta: it gathers December's
+  features, improvements and fixes, and 3.0.0 follows it. Add new work
   to the current month's draft; don't create a new version per feature. The
   former 3.0.0–3.7.1 development notes were folded into these betas. After
   launch: one MINOR per month, PATCH for fixes only.

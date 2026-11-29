@@ -28,9 +28,10 @@ Features carried over from the legacy system keep its behavior. Where the
 legacy system had no counterpart (payroll, SALN, NOSA & NOSI, the executive
 dashboard, the Calendar of Activities), the feature is new.
 
-IMIS 3 is in development until its 2027 launch as **3.0.0** (the legacy IMIS
-ended at 2.7.0). Until then there is one pre-release a month (3.0.0-beta.1 in
-October 2026, 3.0.0-beta.2 in November 2026), each with What's New notes.
+IMIS 3 is in development until its public launch as **3.0.0** in January 2027
+(the legacy IMIS ended at 2.7.0). Until then there is one pre-release a month,
+each with What's New notes: 3.0.0-beta.1 (October 2026), 3.0.0-beta.2
+(November 2026) and 3.0.0-beta.3 (December 2026), the last beta.
 
 ## Features
 
