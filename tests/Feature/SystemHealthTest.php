@@ -74,6 +74,18 @@ class SystemHealthTest extends TestCase
         $this->assertStringContainsString('Solo Parent ID numbers', $check['detail']);
     }
 
+    public function test_production_over_https_warns_until_the_sign_in_cookie_is_https_only(): void
+    {
+        config(['app.url' => 'https://imis.test', 'session.secure' => false]);
+        $this->assertSame('ok', $this->check('Sign-in cookie sent over HTTPS only')['status']);
+
+        $this->app['env'] = 'production';
+        $this->assertSame('warn', $this->check('Sign-in cookie sent over HTTPS only')['status']);
+
+        config(['session.secure' => true]);
+        $this->assertSame('ok', $this->check('Sign-in cookie sent over HTTPS only')['status']);
+    }
+
     public function test_the_command_exits_non_zero_when_a_check_fails(): void
     {
         // Nothing has run on the scheduler in a fresh test database.

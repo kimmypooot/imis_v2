@@ -82,6 +82,10 @@ class HealthChecks
         $https = str_starts_with((string) config('app.url'), 'https://');
         $add('Application', 'Site address uses HTTPS', $https || ! $production ? 'ok' : 'warn',
             $https ? 'Yes' : ($production ? 'APP_URL is not https://' : 'Not required outside production'));
+        // Without the Secure flag the sign-in cookie also travels over plain http://, where it can be read off the network.
+        $secureCookie = config('session.secure') === true;
+        $add('Application', 'Sign-in cookie sent over HTTPS only', $secureCookie || ! $production || ! $https ? 'ok' : 'warn',
+            $secureCookie ? 'Yes' : ($production && $https ? 'Set SESSION_SECURE_COOKIE=true in .env' : 'Not required outside production'));
 
         // Database.
         $attempt('Database', 'Database connection', function () {

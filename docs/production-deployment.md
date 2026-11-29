@@ -18,7 +18,8 @@ must never change: no renumbering and no re-importing accounts.
 2. Create the database with `CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci`
    (the server default may be `utf8mb4_general_ci`).
 3. Set `.env`: `APP_ENV=production`, `APP_DEBUG=false`, `APP_URL`, the
-   database, mail and trusted hosts. Generate `APP_KEY` once
+   database, mail and trusted hosts, and `SESSION_SECURE_COOKIE=true` (the
+   sign-in cookie then never travels over plain http). Generate `APP_KEY` once
    (`php artisan key:generate`) and **back it up off the server right away**:
    it decrypts PDS identity numbers, items 34–40, signed PDS submissions and
    SALNs, and cannot be replaced.
