@@ -1313,8 +1313,19 @@ permission list; the module is registered under *Portal Management* in
 ### Content security
 Rich HTML is **not** supported. `body`, `summary`, and `title` are plain
 text, stored verbatim, and rendered only through Vue `{{ }}`
-interpolation (auto-escaped) — `AnnouncementBody.vue` splits on blank
-lines into paragraphs with `whitespace-pre-line`. No `v-html`, no
+interpolation (auto-escaped). The body has a small formatting language
+of its own (`resources/js/Utils/announcementMarkup.js`): `##`/`###`
+headings, `**bold**`, `_italic_`/`*italic*`, `[label](https://…)` links,
+`-`/`1.` lists, `>` quotes, `Note:`/`Important:`/`Warning:`/`Deadline:`/
+`Reminder:`/`Tip:` callout boxes and `---` dividers; bare web and email
+addresses link by themselves. The parser returns blocks and inline
+tokens that `AnnouncementBody` → `AnnouncementBlock` → `AnnouncementInline`
+render with interpolation; link hrefs are only ever `http(s)://` or
+`mailto:`. The admin form's `AnnouncementBodyEditor` adds a toolbar that
+types these marks (Ctrl+B/I/K), a formatting help panel and a Preview
+tab; the portal page lists two or more headings under "On this page"
+and has a copy-link button. `Announcement::plainBody()` strips the marks
+for excerpts and reading time. No `v-html`, no
 Markdown renderer, no sanitizer dependency: with no HTML ever
 interpreted, there's nothing to sanitize and no allowlist to keep
 correct. The Inertia page JSON embedded in the initial HTML response is

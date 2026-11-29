@@ -5,6 +5,7 @@ import FormGroup from '@cscro8/ui/Components/Forms/FormGroup.vue';
 import Textarea from '@cscro8/ui/Components/Forms/Textarea.vue';
 import Checkbox from '@cscro8/ui/Components/Forms/Checkbox.vue';
 import Button from '@cscro8/ui/Components/UI/Button.vue';
+import AnnouncementBodyEditor from './AnnouncementBodyEditor.vue';
 
 /**
  * Shared create/edit fields. `form` is the parent's Inertia useForm()
@@ -48,10 +49,10 @@ defineEmits(['submit']);
             id="body"
             label="Body"
             required
-            helper-text="Plain text. Separate paragraphs with a blank line. HTML is shown as text, not formatted."
+            helper-text="Separate paragraphs with a blank line. Use the toolbar for headings, emphasis, links, lists and colored boxes; HTML is shown as text, not formatted."
             :error="form.errors.body"
         >
-            <Textarea id="body" v-model="form.body" :rows="12" required :invalid="!!form.errors.body" />
+            <AnnouncementBodyEditor id="body" v-model="form.body" :invalid="!!form.errors.body" :described-by="form.errors.body ? null : 'body-helper'" />
         </FormGroup>
 
         <div class="grid gap-5 sm:grid-cols-2">
