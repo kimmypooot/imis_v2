@@ -45,32 +45,71 @@ class DailyTimeRecord
      */
     public function build(Employee $employee, Carbon $from, Carbon $to, array $overrides = []): array
     {
+        return $this->buildMany(collect([$employee]), $from, $to, [$employee->id => $overrides])[$employee->id];
+    }
+
+    /**
+     * Several employees' records over the same period: the punches, HRD
+     * adjustments, approved leave and schedules are read once for all of
+     * them (holidays once in all), then each record is worked out the same
+     * way build() does.
+     *
+     * @param  Collection<int, Employee>  $employees
+     * @param  array<int, array<string, DtrAdjustment>>  $overrides  per employee id, as build()'s
+     * @return array<int, array{days: Collection<int, array<string, mixed>>, totals: array<string, mixed>}> keyed by employee id
+     */
+    public function buildMany(Collection $employees, Carbon $from, Carbon $to, array $overrides = []): array
+    {
         $from = $from->copy()->startOfDay();
         $to = $to->copy()->startOfDay();
+        $ids = $employees->pluck('id')->unique()->values()->all();
 
-        $punches = $this->punches->byDay($employee, $from, $to);
+        $punches = $this->punches->byDayForMany($employees, $from, $to);
         $holidays = (new HolidayCalendar)->between($from, $to)
             ->keyBy(fn (Holiday $holiday) => $holiday->date->toDateString());
-        $adjustments = DtrAdjustment::query()->where('employee_id', $employee->id)
-            ->whereBetween('date', [$from->toDateString(), $to->toDateString()])->get()
-            ->keyBy(fn (DtrAdjustment $adjustment) => $adjustment->date->toDateString())
-            ->toBase()->merge($overrides);
-        $leave = $this->leaveByDay($employee, $from, $to);
-        $assignments = EmployeeWorkSchedule::query()->with('schedule')->where('employee_id', $employee->id)
+        $adjustments = $this->forEach($ids, fn (array $chunk) => DtrAdjustment::query()->whereIn('employee_id', $chunk)
+            ->whereBetween('date', [$from->toDateString(), $to->toDateString()])->get())
+            ->groupBy('employee_id');
+        $leave = $this->leaveByDay($ids, $from, $to);
+        $assignments = $this->forEach($ids, fn (array $chunk) => EmployeeWorkSchedule::query()->with('schedule')->whereIn('employee_id', $chunk)
             ->where('valid_from', '<=', $to->toDateString())
             ->where(fn ($query) => $query->whereNull('valid_to')->orWhere('valid_to', '>=', $from->toDateString()))
-            ->get();
+            ->get())
+            ->groupBy('employee_id');
 
-        $days = collect(CarbonPeriod::create($from, $to))->map(fn (Carbon $day) => $this->day(
-            $day,
-            $punches->get($day->toDateString()),
-            $this->scheduleOn($assignments, $day),
-            $holidays->get($day->toDateString()),
-            $leave[$day->toDateString()] ?? null,
-            $adjustments->get($day->toDateString()),
-        ))->values();
+        $records = [];
+        foreach ($employees as $employee) {
+            $own = ($adjustments->get($employee->id) ?? collect())
+                ->keyBy(fn (DtrAdjustment $adjustment) => $adjustment->date->toDateString())
+                ->toBase()->merge($overrides[$employee->id] ?? []);
+            $schedules = $assignments->get($employee->id) ?? collect();
+            $days = collect(CarbonPeriod::create($from, $to))->map(fn (Carbon $day) => $this->day(
+                $day,
+                $punches[$employee->id]->get($day->toDateString()),
+                $this->scheduleOn($schedules, $day),
+                $holidays->get($day->toDateString()),
+                $leave[$employee->id][$day->toDateString()] ?? null,
+                $own->get($day->toDateString()),
+            ))->values();
 
-        return ['days' => $days, 'totals' => $this->totals($days, $holidays)];
+            $records[$employee->id] = ['days' => $days, 'totals' => $this->totals($days, $holidays)];
+        }
+
+        return $records;
+    }
+
+    /**
+     * Runs a whereIn query over the ids a few hundred at a time.
+     *
+     * @template TModel of \Illuminate\Database\Eloquent\Model
+     *
+     * @param  array<int, int>  $ids
+     * @param  callable(array<int, int>): \Illuminate\Database\Eloquent\Collection<int, TModel>  $query
+     * @return Collection<int, TModel>
+     */
+    private function forEach(array $ids, callable $query): Collection
+    {
+        return collect(array_chunk($ids, 500))->flatMap(fn (array $chunk) => $query($chunk)->all())->values();
     }
 
     /**
@@ -215,28 +254,30 @@ class DailyTimeRecord
 
     /**
      * Approved leave by date: a full day, or half a day when the leave is
-     * a single half day.
+     * a single half day. Per employee id.
      *
-     * @return array<string, array{fraction: float, name: string, without_pay: bool}>
+     * @param  array<int, int>  $employeeIds
+     * @return array<int, array<string, array{fraction: float, name: string, without_pay: bool}>>
      */
-    private function leaveByDay(Employee $employee, Carbon $from, Carbon $to): array
+    private function leaveByDay(array $employeeIds, Carbon $from, Carbon $to): array
     {
         $byDay = [];
 
-        LeaveApplication::query()
+        $this->forEach($employeeIds, fn (array $chunk) => LeaveApplication::query()
             ->with('leaveType')
-            ->where('employee_id', $employee->id)
+            ->whereIn('employee_id', $chunk)
             ->where('status', LeaveApplicationStatus::Approved)
             ->whereDate('date_from', '<=', $to)->whereDate('date_to', '>=', $from)
-            ->orderBy('date_from')->get()
+            ->orderBy('date_from')->orderBy('id')->get())
+            ->sortBy(fn (LeaveApplication $application) => [$application->date_from->toDateString(), $application->id])
             ->each(function (LeaveApplication $application) use (&$byDay, $from, $to) {
                 foreach ($application->coveredDates() as $date) {
                     $day = Carbon::parse($date);
-                    if ($day->lt($from) || $day->gt($to) || isset($byDay[$day->toDateString()])) {
+                    if ($day->lt($from) || $day->gt($to) || isset($byDay[$application->employee_id][$day->toDateString()])) {
                         continue;
                     }
 
-                    $byDay[$day->toDateString()] = [
+                    $byDay[$application->employee_id][$day->toDateString()] = [
                         'fraction' => $application->is_half_day && $application->date_from->equalTo($application->date_to) ? 0.5 : 1.0,
                         'name' => $application->leaveType->name,
                         'without_pay' => $application->leaveType->code === 'LWOP',

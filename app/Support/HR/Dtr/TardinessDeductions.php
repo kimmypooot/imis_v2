@@ -68,17 +68,24 @@ class TardinessDeductions
         $cardThrough = $this->cardThrough();
         $key = $from->year * 100 + $from->month;
 
-        return Employee::query()->with('user')
+        $employees = Employee::query()->with('user')
             ->whereNotNull('biometric_id')
             ->keepsDtr()
             ->where(fn ($query) => $query->whereNull('separation_date')->orWhereDate('separation_date', '>=', $from))
-            ->get()
-            ->map(function (Employee $employee) use ($from, $to, $vacation, $cardThrough, $key) {
-                $built = $this->record->build($employee, $from, $to);
+            ->get();
+
+        // Everyone's month in one pass, rather than a few queries per person.
+        $records = $this->record->buildMany($employees, $from, $to);
+        $habituals = $this->habitual->evaluateMany($employees, $from, array_map(fn (array $built) => $built['days'], $records));
+        $postedCharges = $this->activeFor($employees->pluck('id')->all(), $from);
+
+        return $employees
+            ->map(function (Employee $employee) use ($to, $vacation, $cardThrough, $key, $records, $habituals, $postedCharges) {
+                $built = $records[$employee->id];
                 $totals = $built['totals'];
                 $minutes = $totals['late_minutes'] + $totals['undertime_minutes'];
-                $posted = $this->active($employee, $from);
-                $habitual = $this->habitual->evaluate($employee, $from, $built['days']);
+                $posted = $postedCharges->get($employee->id);
+                $habitual = $habituals[$employee->id];
 
                 if ($minutes === 0 && ! $posted && ! $habitual['tardiness'] && ! $habitual['absenteeism']) {
                     return null;
@@ -418,10 +425,25 @@ class TardinessDeductions
 
     private function active(Employee $employee, Carbon $from): ?DtrLeaveDeduction
     {
-        return DtrLeaveDeduction::query()->with('leaveType')
-            ->where('employee_id', $employee->id)
-            ->where('period_year', $from->year)->where('period_month', $from->month)
-            ->latest('id')->get()
-            ->first(fn (DtrLeaveDeduction $deduction) => $deduction->isActive());
+        return $this->activeFor([$employee->id], $from)->get($employee->id);
+    }
+
+    /**
+     * Each employee's charge for the month that still stands (the latest
+     * one, if a reversed charge was posted again).
+     *
+     * @param  array<int, int>  $employeeIds
+     * @return Collection<int, DtrLeaveDeduction> by employee id
+     */
+    private function activeFor(array $employeeIds, Carbon $from): Collection
+    {
+        return collect(array_chunk($employeeIds, 500))
+            ->flatMap(fn (array $chunk) => DtrLeaveDeduction::query()->with('leaveType')
+                ->whereIn('employee_id', $chunk)
+                ->where('period_year', $from->year)->where('period_month', $from->month)
+                ->latest('id')->get()->all())
+            ->filter(fn (DtrLeaveDeduction $deduction) => $deduction->isActive())
+            ->groupBy('employee_id')
+            ->map(fn (Collection $charges) => $charges->first());
     }
 }

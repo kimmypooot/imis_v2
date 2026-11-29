@@ -28,7 +28,43 @@ class HabitualAttendance
     /** @var array<string, array{lates: int, absences: float, unverified: int}> */
     private array $months = [];
 
-    public function __construct(private readonly DailyTimeRecord $record = new DailyTimeRecord) {}
+    /**
+     * The people whose earlier months are worked out together, a month at
+     * a time, when one of them needs it (see evaluateMany()).
+     *
+     * @var Collection<int, Employee>
+     */
+    private Collection $group;
+
+    public function __construct(private readonly DailyTimeRecord $record = new DailyTimeRecord)
+    {
+        $this->group = collect();
+    }
+
+    /**
+     * evaluate() for many people at once. Only those whose month already
+     * qualifies need their earlier months, and those are built together,
+     * a month at a time, rather than one person at a time.
+     *
+     * @param  Collection<int, Employee>  $employees
+     * @param  array<int, Collection<int, array<string, mixed>>>  $daysById  each person's rows for the month, by employee id
+     * @return array<int, array{tardiness: ?string, absenteeism: ?string, unverified: int}> by employee id
+     */
+    public function evaluateMany(Collection $employees, Carbon $month, array $daysById): array
+    {
+        $month = $month->copy()->startOfMonth();
+        $this->group = $employees->filter(function (Employee $employee) use ($month, $daysById) {
+            $figures = $this->months[$this->key($employee, $month)] = $this->figures($daysById[$employee->id]);
+
+            return $figures['lates'] >= self::LATES_A_MONTH || $figures['absences'] > self::ABSENCE_ALLOWANCE;
+        })->keyBy('id');
+
+        try {
+            return $employees->mapWithKeys(fn (Employee $employee) => [$employee->id => $this->evaluate($employee, $month, $daysById[$employee->id])])->all();
+        } finally {
+            $this->group = collect();
+        }
+    }
 
     /**
      * @param  Collection<int, array<string, mixed>>  $days  a month's DTR rows
@@ -99,7 +135,17 @@ class HabitualAttendance
     /** @return array{lates: int, absences: float, unverified: int} */
     private function figuresOf(Employee $employee, Carbon $month): array
     {
-        return $this->months[$this->key($employee, $month)] ??= $this->figures(
+        $key = $this->key($employee, $month);
+
+        if (! isset($this->months[$key]) && $this->group->has($employee->id)) {
+            $missing = $this->group->reject(fn (Employee $other) => isset($this->months[$this->key($other, $month)]));
+            $built = $this->record->buildMany($missing, $month->copy()->startOfMonth(), $month->copy()->endOfMonth()->startOfDay());
+            foreach ($missing as $other) {
+                $this->months[$this->key($other, $month)] = $this->figures($built[$other->id]['days']);
+            }
+        }
+
+        return $this->months[$key] ??= $this->figures(
             $this->record->build($employee, $month->copy()->startOfMonth(), $month->copy()->endOfMonth()->startOfDay())['days'],
         );
     }
