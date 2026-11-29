@@ -188,9 +188,13 @@ status (see `Pages/Errors`). Keep it flat: no gradients, no container shadows.
 - Every transition has `motion-reduce:transition-none`.
 - Print pages (`*Print.vue`) are exempt: they mirror official paper forms and
   keep their own pt and hex values.
-- Dark mode is not built. Color tokens are CSS variables, so it can be added
-  later with one override block (and a review of the white-on-navy surfaces
-  and print pages).
+- There is a dark theme: `data-theme="dark"` on `<html>`, set by `useTheme`
+  (and the inline script in `app.blade.php`, so the first paint is right) and
+  switched from "Appearance" in the user menu (light, dark or follow the
+  system). Only the tokens change (`:root[data-theme='dark']` in
+  `@cscro8/ui/tokens.css`), so components follow on their own: use tokens,
+  including the `-fg` text tokens, never fixed colors, and give any new color
+  token a dark value too. Printing always stays light.
 
 ## Known gaps
 
