@@ -112,7 +112,7 @@ const feedTones = { ok: 'success', failed: 'danger' };
         </template>
     </PageHeader>
 
-    <div class="space-y-6">
+    <div class="space-y-3">
         <p class="text-xs text-text-muted">
             Last collection:
             <template v-if="lastCollectedAt">

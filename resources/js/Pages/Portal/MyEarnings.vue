@@ -94,7 +94,7 @@ const historyColumns = [
         :breadcrumbs="[{ label: 'Home', href: '/dashboard' }, { label: 'My Earnings & Deductions' }]"
     />
 
-    <Alert tone="info" class="mb-6">
+    <Alert tone="info" class="mb-3">
         This is an IMIS record of your compensation, shown once HR finalizes a month. It is not the official payslip issued by the payroll office.
         A scheduled deduction is not proof it was collected or remitted.
     </Alert>
@@ -105,7 +105,7 @@ const historyColumns = [
 
     <template v-else>
         <!-- The latest finalized payroll at a glance. -->
-        <section class="relative mb-6 overflow-hidden rounded-lg bg-brand p-6 text-white md:p-8" aria-label="Latest payroll summary">
+        <section class="relative mb-3 overflow-hidden rounded-lg bg-brand p-6 text-white md:p-8" aria-label="Latest payroll summary">
             <OrbitCircles />
             <div class="relative z-10">
                 <p class="flex items-center gap-2 text-xs font-semibold tracking-wide text-white/75 uppercase">
@@ -138,7 +138,7 @@ const historyColumns = [
             </div>
         </section>
 
-        <div class="mb-6 grid gap-6 lg:grid-cols-2">
+        <div class="mb-3 grid gap-3 lg:grid-cols-2">
             <Card :title="`Earnings — ${latest.period}`" icon="chartBar">
                 <table class="w-full text-sm">
                     <caption class="sr-only">Earnings for {{ latest.period }}</caption>
@@ -174,7 +174,7 @@ const historyColumns = [
         </div>
     </template>
 
-    <Card title="Recurring deductions" icon="key" class="mb-6" description="Loans and other deductions taken every month until they are settled.">
+    <Card title="Recurring deductions" icon="key" class="mb-3" description="Loans and other deductions taken every month until they are settled.">
         <p v-if="!loans.length" class="text-sm text-text-muted">You have no recurring deductions.</p>
         <ul v-else class="space-y-5">
             <li v-for="loan in [...activeLoans, ...pastLoans]" :key="loan.id" class="rounded-md border border-border p-4">
@@ -218,7 +218,7 @@ const historyColumns = [
     </Card>
 
     <!-- Profile items and the net-pay chart share a row when both are shown. -->
-    <div v-if="items.length || trend.length > 1" class="mb-6 grid gap-6" :class="items.length && trend.length > 1 ? 'md:grid-cols-2' : ''">
+    <div v-if="items.length || trend.length > 1" class="mb-3 grid gap-3" :class="items.length && trend.length > 1 ? 'md:grid-cols-2' : ''">
     <Card v-if="items.length" title="Allowances and deductions on your profile" icon="clipboard" description="Set by HR for you, on top of the items everyone gets.">
         <ul class="divide-y divide-border text-sm">
             <li v-for="(item, index) in items" :key="index" class="flex flex-wrap justify-between gap-2 py-2">

@@ -56,7 +56,7 @@ const summary = computed(() => {
         </template>
     </PageHeader>
 
-    <div v-if="hasRecord" class="space-y-6">
+    <div v-if="hasRecord" class="space-y-3">
         <RecordSummary v-if="lines.length" :items="summary" class="lg:grid-cols-3" />
         <Card title="Service" icon="clipboard">
             <ServiceRecordTable :lines="lines" />

@@ -30,7 +30,7 @@ const { can, hasRole } = useAuthorization();
         :breadcrumbs="[{ label: 'Authorization demo' }]"
     />
 
-    <div class="grid gap-6 md:grid-cols-2">
+    <div class="grid gap-3 md:grid-cols-2">
         <Card title="Your roles">
             <ul class="space-y-2">
                 <li v-for="role in roles" :key="role.id" class="flex items-center justify-between text-sm">

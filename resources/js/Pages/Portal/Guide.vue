@@ -209,7 +209,7 @@ const goTo = (id) => {
                         {{ category.title }}
                     </h2>
 
-                    <div class="space-y-6">
+                    <div class="space-y-3">
                         <Card
                             v-for="article in category.articles"
                             :id="article.slug"

@@ -88,7 +88,7 @@ const columns = [
         :breadcrumbs="[{ label: 'Home', href: '/dashboard' }, { label: 'My Payslips' }]"
     />
 
-    <div class="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
+    <div class="mb-3 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <div v-for="stat in stats" :key="stat.label" class="flex items-center gap-3.5 rounded-lg border border-border bg-surface p-4">
             <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-md" :class="stat.tile" aria-hidden="true"><Icon :name="stat.icon" /></span>
             <div class="min-w-0">
@@ -107,7 +107,7 @@ const columns = [
         <Button variant="success" :href="`/payslips/${latestReady.entry_id}`" external icon="eye">View payslip</Button>
     </div>
 
-    <Card v-if="monthTiles.length" title="Your months" icon="calendar" class="mb-6">
+    <Card v-if="monthTiles.length" title="Your months" icon="calendar" class="mb-3">
         <ul class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             <li v-for="month in monthTiles" :key="month.entry_id">
                 <div v-if="monthState[month.request_status]" class="flex h-full items-center gap-3 rounded-lg border p-3" :class="monthState[month.request_status].classes">
@@ -135,7 +135,7 @@ const columns = [
         </ul>
     </Card>
 
-    <div class="grid gap-6 xl:grid-cols-3">
+    <div class="grid gap-3 xl:grid-cols-3">
         <Card title="Request a payslip" icon="clipboard" class="xl:col-span-1">
             <EmptyState v-if="!months.length" compact icon="documentText" title="No finalized payroll includes you yet" />
             <EmptyState v-else-if="!requestable.length" inline icon="check" title="You have a request for every month available" />

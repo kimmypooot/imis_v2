@@ -87,7 +87,7 @@ const canWrite = computed(() => (isEditing.value ? can('announcements.update') :
 
     <PageHeader title="Announcement Management" :breadcrumbs="[{ label: 'Home', href: '/admin' }, { label: 'Announcements' }]" />
 
-    <div class="grid items-start gap-6 xl:grid-cols-12">
+    <div class="grid items-start gap-3 xl:grid-cols-12">
         <Card v-if="canWrite" :title="isEditing ? 'Edit Announcement' : 'Create Announcement'" :icon="isEditing ? 'pencil' : 'plus'" class="xl:sticky xl:top-20 xl:col-span-5">
             <template #actions>
                 <Badge pill :tone="isEditing ? 'warning' : 'success'">

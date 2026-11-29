@@ -72,7 +72,7 @@ const signed = (amount) => `${amount > 0 ? '+' : '−'}${formatPeso(Math.abs(amo
     </Card>
 
     <template v-if="result">
-        <Card :title="`2. Result: ${result.file}`" icon="clipboard" class="mt-6" :description="`Compared ${formatDateTime(result.at)}`">
+        <Card :title="`2. Result: ${result.file}`" icon="clipboard" class="mt-3" :description="`Compared ${formatDateTime(result.at)}`">
             <template #actions>
                 <Button variant="secondary" size="sm" @click="clear">Clear</Button>
             </template>
@@ -107,7 +107,7 @@ const signed = (amount) => `${amount > 0 ? '+' : '−'}${formatPeso(Math.abs(amo
             </DataTable>
         </Card>
 
-        <Card v-if="result.only_in_imis.length" title="On this payroll but not in the workbook" icon="exclamation" class="mt-6">
+        <Card v-if="result.only_in_imis.length" title="On this payroll but not in the workbook" icon="exclamation" class="mt-3">
             <ul class="divide-y divide-border text-sm">
                 <li v-for="name in result.only_in_imis" :key="name" class="py-2">{{ name }}</li>
             </ul>

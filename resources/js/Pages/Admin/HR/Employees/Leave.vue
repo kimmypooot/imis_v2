@@ -154,7 +154,7 @@ const field = 'mt-1 block w-full';
         </template>
     </PageHeader>
 
-    <div class="space-y-6">
+    <div class="space-y-3">
         <Card title="Leave settings" icon="cog">
             <template v-if="canManage" #actions>
                 <Button variant="secondary" @click="openSettings"><Icon name="pencil" size="sm" />Edit</Button>

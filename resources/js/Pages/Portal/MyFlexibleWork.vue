@@ -76,7 +76,7 @@ const submitReport = () => report.post('/my/flexible-work/reports', { preserveSc
         </template>
     </PageHeader>
 
-    <div class="space-y-6">
+    <div class="space-y-3">
         <Card title="Now" icon="clock">
             <EmptyState v-if="!current" inline icon="clock" title="No flexible work arrangement in effect today" />
             <div v-else class="text-sm text-text">
@@ -107,7 +107,7 @@ const submitReport = () => report.post('/my/flexible-work/reports', { preserveSc
             </form>
         </Card>
 
-        <div class="grid gap-6 xl:grid-cols-2">
+        <div class="grid gap-3 xl:grid-cols-2">
             <Card title="Your arrangements" icon="calendar">
                 <EmptyState v-if="arrangements.length === 0" inline icon="documentText" title="None yet" />
                 <ul v-else class="divide-y divide-border">

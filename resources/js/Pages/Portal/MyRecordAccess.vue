@@ -87,7 +87,7 @@ const initial = (name) => (name || '?').trim().charAt(0).toUpperCase();
             </div>
         </div>
 
-        <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <div v-for="stat in stats" :key="stat.label" class="flex items-center gap-3.5 rounded-lg border border-border bg-surface p-4 transition-colors hover:border-primary/40">
                 <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-md" :class="stat.tile" aria-hidden="true">
                     <Icon :name="stat.icon" />

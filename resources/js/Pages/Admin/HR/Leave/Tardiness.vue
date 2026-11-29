@@ -137,7 +137,7 @@ const columns = computed(() => [
         </template>
     </PageHeader>
 
-    <div class="space-y-6">
+    <div class="space-y-3">
         <Card title="How it is worked out" icon="info">
             <ul class="list-disc space-y-1 pl-5 text-sm text-text">
                 <li>Minutes late plus undertime minutes from the DTR for the month. Absences are not charged here.</li>

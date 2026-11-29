@@ -18,7 +18,7 @@ const date = (value) => (value ? formatCalendarDate(value) : '—');
 </script>
 
 <template>
-    <div class="grid gap-6 lg:grid-cols-3">
+    <div class="grid gap-3 lg:grid-cols-3">
         <Card title="Personal" icon="user">
             <div class="flex items-center gap-4">
                 <UserAvatar :name="employee.user.name" :photo-url="employee.user.profile_photo_url" size="lg" />

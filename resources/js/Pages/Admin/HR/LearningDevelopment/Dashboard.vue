@@ -74,7 +74,7 @@ const dateRange = (row) =>
     <div class="space-y-6">
         <p class="text-sm text-text-muted">Approved trainings that started in {{ year }}. Pending and rejected entries aren't counted.</p>
 
-        <div class="stagger grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <div class="stagger grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
             <StatTile label="Employees" :value="stats.employees" icon="users" tone="primary" :progress="reached">
                 <span class="font-semibold text-success-fg">{{ stats.trained }}</span> with training this year ({{ reached }}%)
             </StatTile>
@@ -91,7 +91,7 @@ const dateRange = (row) =>
             <StatTile label="Offices" :value="stats.offices" icon="building" tone="info">offices with employees</StatTile>
         </div>
 
-        <div class="grid gap-4 xl:grid-cols-12">
+        <div class="grid gap-3 xl:grid-cols-12">
             <Card title="Monthly activity" :description="`Trainings by start month, ${year}`" icon="activity" class="xl:col-span-8">
                 <SimpleChart
                     type="line"
@@ -113,7 +113,7 @@ const dateRange = (row) =>
             </Card>
         </div>
 
-        <div class="grid gap-4 xl:grid-cols-12">
+        <div class="grid gap-3 xl:grid-cols-12">
             <Card title="Top employees" description="Most training hours" icon="users" class="xl:col-span-5">
                 <p v-if="top.length === 0" class="text-sm text-text-muted">No approved trainings in {{ year }}.</p>
                 <ol v-else class="divide-y divide-border">

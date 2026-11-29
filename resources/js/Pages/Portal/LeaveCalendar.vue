@@ -174,7 +174,7 @@ const details = ref(null);
     </Card>
     </BusyRegion>
 
-    <Card v-if="(division || seesEveryone) && showDivision && selected" class="mt-6" icon="users" :title="`${seesEveryone ? 'Everyone' : 'Your division'} on ${formatCalendarDate(selected)}`">
+    <Card v-if="(division || seesEveryone) && showDivision && selected" class="mt-3" icon="users" :title="`${seesEveryone ? 'Everyone' : 'Your division'} on ${formatCalendarDate(selected)}`">
         <p v-if="!selectedColleagues.length" class="text-sm text-text-muted">No one else {{ seesEveryone ? 'in any office' : `in ${division}` }} has filed leave for this day.</p>
         <ul v-else class="divide-y divide-border">
             <li v-for="item in selectedColleagues" :key="item.id" class="flex flex-wrap items-center justify-between gap-2 py-2">

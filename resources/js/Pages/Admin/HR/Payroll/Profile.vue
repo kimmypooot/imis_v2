@@ -146,10 +146,10 @@ const recentColumns = [
         :breadcrumbs="[{ label: 'Human Resources', href: '/admin/hr' }, { label: 'Pay Profiles', href: '/admin/hr/payroll/profiles' }, { label: employee.name }]"
     />
 
-    <Alert v-if="!canManage" tone="info" class="mb-6">Read-only: this is your own pay profile, or you can only view payroll.</Alert>
+    <Alert v-if="!canManage" tone="info" class="mb-3">Read-only: this is your own pay profile, or you can only view payroll.</Alert>
 
     <div class="grid gap-6 xl:grid-cols-3">
-        <div class="space-y-6 xl:col-span-2">
+        <div class="space-y-3 xl:col-span-2">
             <Card title="Recurring items" icon="clipboard" description="On top of the items everyone gets. An amount here replaces the item’s own rule.">
                 <template v-if="canManage" #actions>
                     <Button size="sm" variant="success" @click="editItem()"><Icon name="plus" size="sm" />Add item</Button>
@@ -207,7 +207,7 @@ const recentColumns = [
             </Card>
         </div>
 
-        <div class="space-y-6">
+        <div class="space-y-3">
             <Card title="Everyone gets" icon="users" description="Automatic items, unless an item on this profile replaces one.">
                 <ul class="divide-y divide-border text-sm">
                     <li v-for="component in automatic" :key="component.id" class="flex justify-between gap-3 py-2">

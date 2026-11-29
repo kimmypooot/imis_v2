@@ -94,12 +94,12 @@ function columnsOf(section) {
         </template>
     </PageHeader>
 
-    <Card class="mb-6" title="Where it is" icon="activity">
+    <Card class="mb-3" title="Where it is" icon="activity">
         <ApprovalTrail :trail="saln.trail" label="SALN progress" />
     </Card>
 
-    <div class="grid gap-6 xl:grid-cols-[1fr_22rem]">
-        <div class="space-y-6">
+    <div class="grid gap-3 xl:grid-cols-[1fr_22rem]">
+        <div class="space-y-3">
             <Card v-if="can.decide" title="Review" icon="checkCircle" description="Compare the hard copy with these entries and the form's requirements. Every applicable item must be filled in or marked N/A, and every page signed.">
                 <InputLabel for="decide-remarks">Remarks (needed to return it)</InputLabel>
                 <Textarea id="decide-remarks" v-model="decision.remarks" class="mt-1" placeholder="What the declarant should correct" />

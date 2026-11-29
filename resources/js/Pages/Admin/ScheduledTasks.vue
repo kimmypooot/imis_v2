@@ -65,7 +65,7 @@ const lastState = (task) => {
         :breadcrumbs="[{ label: 'Home', href: '/admin' }, { label: 'System' }, { label: 'Scheduled Tasks' }]"
     />
 
-    <section v-if="lastRun" class="mb-4 rounded-lg border p-4" :class="lastRun.ok ? 'border-success-border bg-success-bg' : 'border-danger-border bg-danger-bg'" aria-live="polite">
+    <section v-if="lastRun" class="mb-3 rounded-lg border p-4" :class="lastRun.ok ? 'border-success-border bg-success-bg' : 'border-danger-border bg-danger-bg'" aria-live="polite">
         <h2 class="text-sm font-semibold" :class="lastRun.ok ? 'text-success-fg' : 'text-danger-fg'">
             {{ lastRun.task }} {{ lastRun.ok ? 'finished' : 'failed' }}
         </h2>

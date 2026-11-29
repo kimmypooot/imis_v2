@@ -109,7 +109,7 @@ const copy = async () => {
         </template>
     </PageHeader>
 
-    <div class="space-y-4">
+    <div class="space-y-3">
         <Card v-for="integration in integrations" :key="integration.value" :title="integration.label" icon="key">
             <template #actions>
                 <Button variant="secondary" size="sm" @click="openIssue(integration.value)">Issue token</Button>

@@ -54,8 +54,8 @@ const breadcrumbs = computed(() => [
 
     <PageHeader :title="`PDS of ${employee.name}`" :breadcrumbs="breadcrumbs" />
 
-    <div class="space-y-6">
-        <div class="grid gap-6 lg:grid-cols-3">
+    <div class="space-y-3">
+        <div class="grid gap-3 lg:grid-cols-3">
             <Card title="Signature" icon="pencil" class="lg:col-span-2">
                 <div class="flex flex-wrap items-start justify-between gap-4">
                     <div class="space-y-1 text-sm">

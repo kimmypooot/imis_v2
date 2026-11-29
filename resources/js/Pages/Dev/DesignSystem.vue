@@ -275,7 +275,7 @@ const showAllToasts = () => {
         </Card>
 
         <Card title="Stat tiles">
-            <div class="grid gap-4 sm:grid-cols-3">
+            <div class="grid gap-3 sm:grid-cols-3">
                 <StatTile label="Employees" :value="412" icon="users" :progress="82">of 500 plantilla items</StatTile>
                 <StatTile label="Vacancies" :value="18" icon="clipboard" tone="warning" />
                 <StatTile label="On leave today" :value="9" icon="calendar" tone="success" />

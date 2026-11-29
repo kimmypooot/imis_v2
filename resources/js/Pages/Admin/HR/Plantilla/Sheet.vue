@@ -51,7 +51,7 @@ const discard = () => router.delete('/admin/hr/plantilla-sheet');
         :breadcrumbs="[{ label: 'Human Resources', href: '/admin/hr' }, { label: 'Plantilla', href: '/admin/hr/plantilla' }, { label: 'Spreadsheet' }]"
     />
 
-    <div class="space-y-6">
+    <div class="space-y-3">
         <Card title="1. Download, fill in, upload" icon="download">
             <ol class="list-decimal space-y-1 pl-5 text-sm text-text">
                 <li>

@@ -72,7 +72,7 @@ const columns = [
         :breadcrumbs="[{ label: 'Human Resources', href: '/admin/hr' }, { label: 'Training Report' }]"
     />
 
-    <div class="space-y-6">
+    <div class="space-y-3">
         <Card title="Filters" icon="funnel">
             <div class="flex flex-wrap items-end gap-4">
                 <div>

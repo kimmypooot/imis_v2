@@ -108,7 +108,7 @@ const isGrantingSuperAdmin = computed(() => {
         <Badge :tone="user.status === 'active' ? 'success' : 'neutral'">{{ user.status }}</Badge>
     </div>
 
-    <div class="grid items-start gap-6 lg:grid-cols-2">
+    <div class="grid items-start gap-3 lg:grid-cols-2">
         <Card title="Assigned roles">
             <form class="space-y-3" @submit.prevent="submit">
                 <div v-if="roles.length > 1" class="flex gap-2">
@@ -143,7 +143,7 @@ const isGrantingSuperAdmin = computed(() => {
     <Card
         title="System access"
         description="This person's role inside each CSC RO VIII system. Separate from IMIS roles above — it controls which systems they can launch and where they land."
-        class="mt-6 max-w-2xl"
+        class="mt-3 max-w-2xl"
     >
         <p v-if="systemAccess.length === 0" class="text-sm text-text-muted">
             No system has roles defined yet. Define them from a system's Roles &amp; access page.

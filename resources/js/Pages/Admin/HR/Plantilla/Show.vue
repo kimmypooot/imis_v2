@@ -148,7 +148,7 @@ const field = 'mt-1 block w-full';
         </template>
     </PageHeader>
 
-    <div class="space-y-6">
+    <div class="space-y-3">
         <Card title="Item" icon="grid">
             <dl class="grid gap-x-6 gap-y-4 text-sm sm:grid-cols-2 lg:grid-cols-4">
                 <div><dt class="text-text-muted">Item number</dt><dd class="mt-0.5 font-medium text-text">{{ item.item_number || 'Not yet assigned' }}</dd></div>

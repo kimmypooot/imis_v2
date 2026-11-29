@@ -80,7 +80,7 @@ const save = () => {
         :breadcrumbs="[{ label: 'Home', href: '/admin' }, { label: 'Manage Dashboard' }]"
     />
 
-    <div class="space-y-6">
+    <div class="space-y-3">
         <Alert v-if="unplaced.length" tone="info">
             <strong>{{ unplaced.length }} {{ unplaced.length === 1 ? 'system is' : 'systems are' }} not placed under any division</strong>
             and {{ unplaced.length === 1 ? 'appears' : 'appear' }} under “Other Systems”: {{ unplaced.map((system) => system.short_name || system.name).join(', ') }}.

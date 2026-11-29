@@ -42,7 +42,7 @@ const shown = computed(() => {
         <p class="text-sm text-text-muted" role="status">{{ shown.length }} of {{ applications.length }} systems</p>
     </div>
 
-    <div v-if="shown.length" class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+    <div v-if="shown.length" class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         <PortalCard
             v-for="application in shown"
             :key="application.id"

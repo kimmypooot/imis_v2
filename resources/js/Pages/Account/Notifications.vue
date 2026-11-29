@@ -51,7 +51,7 @@ const reset = () => form.reset();
         :breadcrumbs="[{ label: 'Home', href: '/dashboard' }, { label: 'Notification Settings' }]"
     />
 
-    <div class="max-w-3xl space-y-6">
+    <div class="max-w-3xl space-y-3">
         <!-- Where emails go. -->
         <div
             class="flex items-center gap-4 rounded-lg border p-5"

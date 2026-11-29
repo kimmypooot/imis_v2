@@ -167,7 +167,7 @@ const onDetailsAction = (action, activity) => {
         </div>
     </div>
 
-    <Alert v-if="clashes.length && showClashes" tone="warning" title="Saved, but it clashes with" dismissible class="mb-4" @dismiss="showClashes = false">
+    <Alert v-if="clashes.length && showClashes" tone="warning" title="Saved, but it clashes with" dismissible class="mb-3" @dismiss="showClashes = false">
         <ul class="list-disc pl-5">
             <li v-for="clash in clashes" :key="clash.id">
                 “{{ clash.title }}” on {{ formatCalendarDate(clash.date) }}<template v-if="clash.office"> ({{ clash.office }})</template>
@@ -200,7 +200,7 @@ const onDetailsAction = (action, activity) => {
                 <p class="mt-3 text-xs text-text-muted">Click an activity for its details, or a day for its list. Light blue chip without a border: holiday.</p>
             </Card>
 
-            <Card v-if="selected" class="mt-6" icon="calendar" :title="formatCalendarDate(selected)">
+            <Card v-if="selected" class="mt-3" icon="calendar" :title="formatCalendarDate(selected)">
                 <ul v-if="holidaysOn(selected).length" class="mb-2 space-y-1 text-sm text-info-fg">
                     <li v-for="holiday in holidaysOn(selected)" :key="holiday.name">{{ holiday.name }}<template v-if="holiday.day_off"> (holiday)</template></li>
                 </ul>
@@ -218,7 +218,7 @@ const onDetailsAction = (action, activity) => {
                 </ul>
             </Card>
 
-            <Card class="mt-6" icon="clock" title="Dates to be announced">
+            <Card class="mt-3" icon="clock" title="Dates to be announced">
                 <EmptyState v-if="!monthOnly.length" inline icon="calendar" title="No activities without a date this month" />
                 <ul v-else class="divide-y divide-border">
                     <li v-for="activity in monthOnly" :key="activity.id" class="flex flex-wrap items-center justify-between gap-2 py-2">
@@ -286,7 +286,7 @@ const onDetailsAction = (action, activity) => {
             <p class="mt-3 text-xs text-text-muted">The same layout as the printed sheet. Switch to Calendar to open an activity.</p>
         </Card>
 
-        <Card v-if="removed.length" class="mt-6" icon="trash" title="Removed" description="Activities PALD removed this month, with the reason.">
+        <Card v-if="removed.length" class="mt-3" icon="trash" title="Removed" description="Activities PALD removed this month, with the reason.">
             <ul class="divide-y divide-border">
                 <li v-for="item in removed" :key="item.id" class="py-2">
                     <div class="font-medium text-text">{{ item.title }}</div>

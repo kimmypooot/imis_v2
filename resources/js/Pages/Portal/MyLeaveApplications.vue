@@ -67,7 +67,7 @@ const rows = computed(() => props.applications.filter(matches[filter.value]));
         </template>
     </PageHeader>
 
-    <div class="space-y-6">
+    <div class="space-y-3">
         <FilterTiles v-model="filter" label="Filter applications" :options="stats.map((stat) => ({ value: stat.key, label: stat.label, count: stat.value, icon: stat.icon, tone: stat.tone }))" />
 
         <Card title="Applications" icon="clipboard">

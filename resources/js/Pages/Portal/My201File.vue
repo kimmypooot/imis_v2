@@ -37,8 +37,8 @@ const groups = computed(() => new Set(props.documents.map((document) => document
         :breadcrumbs="[{ label: 'Home', href: '/dashboard' }, { label: 'My 201 File' }]"
     />
 
-    <div v-if="hasRecord" class="space-y-6">
-        <div class="stagger grid gap-4 sm:grid-cols-3">
+    <div v-if="hasRecord" class="space-y-3">
+        <div class="stagger grid gap-3 sm:grid-cols-3">
             <StatTile label="Documents on file" :value="documents.length" icon="clipboard" tone="primary" />
             <StatTile label="Parts of the file" :value="groups" icon="documentText" tone="info" />
             <StatTile

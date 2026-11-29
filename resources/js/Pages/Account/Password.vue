@@ -88,14 +88,14 @@ const tips = [
     />
 
     <div class="max-w-5xl">
-        <Alert v-if="setByAdmin" tone="warning" class="mb-6">
+        <Alert v-if="setByAdmin" tone="warning" class="mb-3">
             An administrator set your password. Choose a new one of your own to continue using IMIS; use the one you were given as your current password.
         </Alert>
-        <Alert v-else-if="expired" tone="warning" class="mb-6">
+        <Alert v-else-if="expired" tone="warning" class="mb-3">
             Your password is more than {{ expiryDays }} days old. Choose a new one to continue using IMIS.
         </Alert>
 
-        <div class="grid gap-6 xl:grid-cols-[minmax(0,1fr)_17rem]">
+        <div class="grid gap-3 xl:grid-cols-[minmax(0,1fr)_17rem]">
             <Card title="Update your password" icon="lock" description="You'll stay signed in on this device.">
                 <form class="space-y-6" @submit.prevent="submit">
                     <div>

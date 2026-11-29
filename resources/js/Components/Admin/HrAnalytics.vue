@@ -45,9 +45,9 @@ const onLeaveToday = computed(() => props.hr.leave?.onLeaveToday.length ?? 0);
 </script>
 
 <template>
-    <div class="space-y-4">
+    <div class="space-y-3">
         <!-- Headline numbers -->
-        <div class="stagger grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <div class="stagger grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
             <StatTile label="Personnel in service" :value="hr.headcount" icon="users" tone="primary">
                 {{ hr.sex.female }} female · {{ hr.sex.male }} male<template v-if="hr.age.average !== null"> · average age {{ hr.age.average }}</template>
             </StatTile>
@@ -71,7 +71,7 @@ const onLeaveToday = computed(() => props.hr.leave?.onLeaveToday.length ?? 0);
         </div>
 
         <!-- What's waiting, and gaps in the records -->
-        <div class="grid gap-4 xl:grid-cols-12">
+        <div class="grid gap-3 xl:grid-cols-12">
             <Card id="waiting-on-hr" title="Waiting on HR" :description="pendingTotal ? `${pendingTotal} to act on` : 'Nothing waiting'" icon="bell" class="xl:col-span-7">
                 <ul class="divide-y divide-border">
                     <li v-for="item in hr.pending" :key="item.href" class="flex items-center justify-between py-2 text-sm">
@@ -95,7 +95,7 @@ const onLeaveToday = computed(() => props.hr.leave?.onLeaveToday.length ?? 0);
         </div>
 
         <!-- Breakdowns -->
-        <div class="grid gap-4 xl:grid-cols-12">
+        <div class="grid gap-3 xl:grid-cols-12">
             <Card title="By sex" icon="users" class="xl:col-span-4">
                 <SplitBar
                     :segments="sexSegments"
@@ -124,7 +124,7 @@ const onLeaveToday = computed(() => props.hr.leave?.onLeaveToday.length ?? 0);
         </div>
 
         <!-- Birthdays and retirement -->
-        <div class="grid gap-4 xl:grid-cols-12">
+        <div class="grid gap-3 xl:grid-cols-12">
             <Card title="Upcoming birthdays" description="Next 30 days" icon="calendar" class="xl:col-span-5">
                 <template #actions>
                     <Link href="/admin/hr/age-and-service?view=birthdays_30" class="text-sm font-medium text-link hover:text-primary-hover">View all</Link>
@@ -185,7 +185,7 @@ const onLeaveToday = computed(() => props.hr.leave?.onLeaveToday.length ?? 0);
         </div>
 
         <!-- Leave -->
-        <div v-if="hr.leave" class="grid gap-4 xl:grid-cols-12">
+        <div v-if="hr.leave" class="grid gap-3 xl:grid-cols-12">
             <Card title="On leave" description="Today and the next 14 days" icon="calendar" class="xl:col-span-5">
                 <ul class="max-h-80 divide-y divide-border overflow-y-auto text-sm">
                     <li v-if="!hr.leave.onLeaveToday.length && !hr.leave.upcoming.length" class="px-3"><EmptyState inline icon="calendar" title="No approved leave today or in the next 14 days" /></li>
@@ -234,7 +234,7 @@ const onLeaveToday = computed(() => props.hr.leave?.onLeaveToday.length ?? 0);
         </div>
 
         <!-- Service, loyalty, L&D -->
-        <div class="grid gap-4 xl:grid-cols-12">
+        <div class="grid gap-3 xl:grid-cols-12">
             <Card
                 title="Length of service"
                 :description="hr.service.average !== null ? `Average ${hr.service.average} years` : 'From the original appointment date'"

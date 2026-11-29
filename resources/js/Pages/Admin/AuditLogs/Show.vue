@@ -49,7 +49,7 @@ const metadata = computed(() => (props.log.metadata ? JSON.stringify(props.log.m
         ]"
     />
 
-    <div class="grid gap-6 lg:grid-cols-3">
+    <div class="grid gap-3 lg:grid-cols-3">
         <Card title="Entry" class="lg:col-span-1">
             <dl class="space-y-4 text-sm">
                 <div v-for="field in fields" :key="field.label">

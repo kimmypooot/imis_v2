@@ -65,7 +65,7 @@ const total = (key, field) => props.monthly.months.reduce((sum, month) => sum + 
 </script>
 
 <template>
-    <div class="space-y-6">
+    <div class="space-y-3">
         <!-- On wide screens the cards share one row edge to edge (up to six), whatever their number. -->
         <dl class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:[grid-template-columns:repeat(var(--cols),minmax(0,1fr))]" :style="{ '--cols': Math.min(Math.max(balances.length, 1), 6) }">
             <div v-for="balance in balances" :key="balance.type_id" class="relative overflow-hidden rounded-lg border border-border bg-surface p-4 transition-colors hover:border-primary/40">

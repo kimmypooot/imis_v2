@@ -160,7 +160,7 @@ const field = 'mt-1 block w-full';
         :breadcrumbs="[{ label: 'Home', href: '/dashboard' }, { label: 'My Leave', href: '/my/leave' }, { label: resubmitting ? 'Correct application' : 'File leave' }]"
     />
 
-    <div class="grid gap-6 xl:grid-cols-3">
+    <div class="grid gap-3 xl:grid-cols-3">
         <Card title="Application" icon="clipboard" class="xl:col-span-2">
             <ErrorSummary :errors="form.errors" class="mb-4" />
             <p v-if="resubmitting?.returned_remarks" class="mb-4 rounded-md border border-warning-border bg-warning-bg px-3 py-2 text-sm text-text">
@@ -362,7 +362,7 @@ const field = 'mt-1 block w-full';
             </div>
         </Card>
 
-        <div class="space-y-6">
+        <div class="space-y-3">
             <Card title="Summary" icon="calendar">
                 <dl class="space-y-3 text-sm">
                     <div class="flex justify-between gap-3">

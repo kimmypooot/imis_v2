@@ -114,7 +114,7 @@ const breadcrumbs = computed(() => [
 
     <EmployeeDetails :employee="employee" />
 
-    <PlantillaHistory v-if="plantilla" class="mt-6" :periods="plantilla" link-items />
+    <PlantillaHistory v-if="plantilla" class="mt-3" :periods="plantilla" link-items />
 
     <AssignmentTimeline
         class="mt-6"

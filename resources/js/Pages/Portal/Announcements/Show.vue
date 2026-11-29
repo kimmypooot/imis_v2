@@ -66,7 +66,7 @@ const print = () => window.print();
             </div>
         </article>
 
-        <aside class="space-y-4 lg:col-span-4 print:hidden" aria-labelledby="more-announcements-heading">
+        <aside class="space-y-3 lg:col-span-4 print:hidden" aria-labelledby="more-announcements-heading">
             <section class="rounded-xl border border-border bg-surface p-5">
                 <h2 id="more-announcements-heading" class="text-sm font-semibold text-text">More announcements</h2>
                 <ul v-if="more.length" class="mt-3 divide-y divide-border">

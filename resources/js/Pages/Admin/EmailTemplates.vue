@@ -155,7 +155,7 @@ const insert = (placeholder) => {
         </button>
     </nav>
 
-    <div v-if="selected" class="grid items-start gap-6 xl:grid-cols-[minmax(0,26rem)_minmax(0,1fr)]">
+    <div v-if="selected" class="grid items-start gap-3 xl:grid-cols-[minmax(0,26rem)_minmax(0,1fr)]">
         <Card :title="selected.label" icon="pencil" :description="selected.description">
             <form class="space-y-5" @submit.prevent="save" @focusin="rememberField">
                 <p v-if="!canUpdate" class="rounded-md border border-border bg-surface-muted px-3 py-2 text-sm text-text-muted">

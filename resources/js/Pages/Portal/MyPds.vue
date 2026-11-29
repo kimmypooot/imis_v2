@@ -45,8 +45,8 @@ const openPart = (key) => editor.value?.openTab(key);
         :breadcrumbs="[{ label: 'Home', href: '/dashboard' }, { label: 'My Personal Data Sheet' }]"
     />
 
-    <div v-if="pds" class="space-y-6">
-        <div class="grid gap-6 lg:grid-cols-3">
+    <div v-if="pds" class="space-y-3">
+        <div class="grid gap-3 lg:grid-cols-3">
             <PdsStatusCard :status="status" :checks="checks" class="lg:col-span-2" @open="openPart">
                 <template #default="{ canSign }">
                     <a

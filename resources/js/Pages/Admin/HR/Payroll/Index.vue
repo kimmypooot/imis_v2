@@ -73,7 +73,7 @@ const columns = [
         </template>
     </PageHeader>
 
-    <div class="stagger mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+    <div class="stagger mb-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <StatTile label="Latest payroll" :value="latest ? latest.period : '—'" icon="calendar" tone="primary">
             <template v-if="latest">{{ latest.status_label }} · {{ latest.totals.people }} people</template>
             <template v-else>none yet</template>
@@ -91,7 +91,7 @@ const columns = [
         </StatTile>
     </div>
 
-    <div class="grid gap-6 xl:grid-cols-3">
+    <div class="grid gap-3 xl:grid-cols-3">
         <Card title="Payrolls" icon="database" class="xl:col-span-2">
             <DataTable :columns="columns" :rows="runs" caption="Monthly payrolls" export-name="imis-payrolls" :searchable="false" empty-text="No payrolls yet.">
                 <template #cell-period="{ row }">
@@ -111,7 +111,7 @@ const columns = [
             </DataTable>
         </Card>
 
-        <div class="space-y-6">
+        <div class="space-y-3">
             <Card title="Loans nearly paid" icon="key" :description="`Two amortizations or fewer left.`">
                 <ul v-if="loans.nearlyPaid.length" class="divide-y divide-border text-sm">
                     <li v-for="loan in loans.nearlyPaid" :key="loan.id" class="flex items-start justify-between gap-3 py-2">

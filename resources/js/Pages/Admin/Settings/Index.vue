@@ -53,13 +53,13 @@ const sectionId = (key) => `settings-${key}`;
                 description="Settings are created by running the settings seeder (php artisan db:seed --class=SettingSeeder)."
             />
 
-            <div v-if="leaveCreditsPurge || testDataReset" id="settings-danger-zone" class="scroll-mt-6 space-y-6">
+            <div v-if="leaveCreditsPurge || testDataReset" id="settings-danger-zone" class="scroll-mt-6 space-y-3">
                 <LeaveCreditsDangerZone v-if="leaveCreditsPurge" :entries="leaveCreditsPurge.entries" :phrase="leaveCreditsPurge.phrase" />
                 <TestDataResetDangerZone v-if="testDataReset" :categories="testDataReset.categories" :phrase="testDataReset.phrase" />
             </div>
         </div>
 
-        <aside class="min-w-0 space-y-6 lg:sticky lg:top-6 lg:max-h-[calc(100vh-3rem)] lg:overflow-y-auto" aria-label="About these settings">
+        <aside class="min-w-0 space-y-3 lg:sticky lg:top-6 lg:max-h-[calc(100vh-3rem)] lg:overflow-y-auto" aria-label="About these settings">
             <Card v-if="groups.length" title="On this page" icon="cog">
                 <nav aria-label="Settings sections">
                     <ul class="-mx-2 space-y-0.5 text-sm">

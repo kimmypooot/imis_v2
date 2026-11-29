@@ -51,7 +51,7 @@ const dtrDue = computed(() => formatCalendarDate(props.reminders.dtr_due));
             <SettingsGroupForm :group="group" can-update action="/admin/hr/settings" />
         </div>
 
-        <aside class="min-w-0 space-y-6" aria-label="About these settings">
+        <aside class="min-w-0 space-y-3" aria-label="About these settings">
             <Card title="Reminders this month" icon="bell" description="What staff see in “Needs your attention” with the saved settings.">
                 <ul class="space-y-4 text-sm">
                     <li class="flex gap-3">

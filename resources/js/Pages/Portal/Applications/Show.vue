@@ -26,7 +26,7 @@ defineProps({
         :breadcrumbs="[{ label: 'Home', href: '/dashboard' }, { label: 'Systems', href: '/applications' }, { label: application.name }]"
     />
 
-    <div class="max-w-4xl space-y-6">
+    <div class="max-w-4xl space-y-3">
         <!-- The system and the way in: icon, who you are in it, and the launch button. -->
         <section class="relative overflow-hidden rounded-lg bg-brand p-6 text-white md:p-8">
             <OrbitCircles />

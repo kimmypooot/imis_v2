@@ -46,7 +46,7 @@ const attach = () =>
         :breadcrumbs="[{ label: 'Home', href: '/dashboard' }, { label: 'My Personal Data Sheet', href: '/my/pds' }, { label: 'Submission' }]"
     />
 
-    <div class="space-y-6">
+    <div class="space-y-3">
         <Card>
             <div class="flex flex-wrap items-start justify-between gap-4">
                 <div class="flex items-start gap-4">

@@ -61,7 +61,7 @@ const reset = async (asset) => {
         <Link href="/admin/settings" class="text-link hover:underline">System Settings → General</Link>.
     </p>
 
-    <div class="grid gap-6 lg:grid-cols-3">
+    <div class="grid gap-3 lg:grid-cols-3">
         <Card v-for="asset in assets" :key="asset.key" :title="asset.label" :description="asset.description">
             <template #actions>
                 <Badge :tone="asset.custom ? 'info' : 'neutral'">{{ asset.custom ? 'Uploaded' : 'Built-in' }}</Badge>

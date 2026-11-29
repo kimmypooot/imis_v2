@@ -49,7 +49,7 @@ const summary = computed(() => (props.employee ? [
         </template>
     </PageHeader>
 
-    <div v-if="employee" class="space-y-6">
+    <div v-if="employee" class="space-y-3">
         <RecordSummary :items="summary" />
         <EmployeeDetails :employee="employee" />
         <PlantillaHistory v-if="plantilla" :periods="plantilla" />

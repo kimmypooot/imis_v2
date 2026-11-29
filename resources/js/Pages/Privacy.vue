@@ -105,7 +105,7 @@ const sections = computed(() =>
                     </ol>
                 </nav>
 
-                <div class="space-y-5">
+                <div class="space-y-3">
                     <section
                         v-for="section in sections"
                         :id="section.id"

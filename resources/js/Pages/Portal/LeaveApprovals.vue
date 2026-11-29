@@ -78,7 +78,7 @@ const recentColumns = [
 
     <PageHeader title="Leave Approvals" description="Applications waiting for your recommendation, certification or approval." :breadcrumbs="[{ label: 'Home', href: '/dashboard' }, { label: 'Leave Approvals' }]" />
 
-    <div class="space-y-6">
+    <div class="space-y-3">
         <Alert v-for="item in delegatedToMe" :key="item.delegator" tone="info">
             You can act on {{ item.delegator }}'s supervisor approvals until {{ formatCalendarDate(item.date_to) }}.
         </Alert>

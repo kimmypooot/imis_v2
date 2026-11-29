@@ -139,7 +139,7 @@ const greeting = computed(() => {
 <template>
     <Head title="Portal" />
 
-    <div class="space-y-6">
+    <div class="space-y-3">
         <WelcomeBanner
             :greeting="greeting"
             :division="userDivision"
@@ -210,8 +210,8 @@ const greeting = computed(() => {
             </section>
         </Deferred>
 
-        <div class="grid items-start gap-6 lg:grid-cols-3">
-            <div class="min-w-0 space-y-6 lg:col-span-2">
+        <div class="grid items-start gap-3 lg:grid-cols-3">
+            <div class="min-w-0 space-y-3 lg:col-span-2">
                 <!-- One-time setup still to do (signature, PDS, fingerprint); gone once done. -->
                 <GettingStartedCard v-if="gettingStarted" :checklist="gettingStarted" />
 
@@ -285,7 +285,7 @@ const greeting = computed(() => {
                 <SystemDirectory :directory="directory" :division="division" framed />
             </div>
 
-            <aside class="min-w-0 space-y-6" aria-label="Coming up and notices">
+            <aside class="min-w-0 space-y-3" aria-label="Coming up and notices">
                 <!-- Coming up: the next 7 days from the Calendar of Activities (hidden without access). -->
                 <Deferred data="activities">
                     <template #fallback>

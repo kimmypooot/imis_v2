@@ -38,7 +38,7 @@ const ageLabel = (iso) => (daysSince(iso) === 0 ? 'today' : `${daysSince(iso)} d
 
     <QueueSummary :since="waiting.map((run) => run.submitted_at)" noun="payroll" :late-after="2" class="mb-6" />
 
-    <Card :title="`Waiting for you (${waiting.length})`" icon="checkCircle" class="mb-6">
+    <Card :title="`Waiting for you (${waiting.length})`" icon="checkCircle" class="mb-3">
         <EmptyState v-if="!waiting.length" icon="check" title="Nothing waiting" description="When HRD submits a payroll for withholding tax, it appears here and under the bell." />
         <ul v-else class="divide-y divide-border">
             <li v-for="run in waiting" :key="run.id" class="flex flex-wrap items-center gap-x-4 gap-y-3 py-4 first:pt-0 last:pb-0">

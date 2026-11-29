@@ -50,7 +50,7 @@ const rows = computed(() => (props.preview ? props.preview.rows.filter((row) => 
         :breadcrumbs="[{ label: 'Home', href: '/admin' }, { label: 'Manage Users', href: '/users' }, { label: 'Import' }]"
     />
 
-    <div class="space-y-6">
+    <div class="space-y-3">
         <Card v-if="result" title="Import finished" icon="checkCircle">
             <p class="text-sm text-text">
                 {{ result.created.length }} {{ result.created.length === 1 ? 'account' : 'accounts' }} created.

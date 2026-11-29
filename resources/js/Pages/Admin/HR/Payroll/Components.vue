@@ -87,7 +87,7 @@ const columns = [
         </template>
     </PageHeader>
 
-    <div class="space-y-6">
+    <div class="space-y-3">
         <Card v-for="group in groups" :key="group.value" :title="group.label" icon="database">
             <DataTable :columns="columns" :rows="group.rows" :caption="group.label" :export-name="`imis-pay-components-${group.value}`" :searchable="false" :numbered="false" :empty-text="`No ${group.label.toLowerCase()} types yet.`">
                 <template #cell-name="{ row }">

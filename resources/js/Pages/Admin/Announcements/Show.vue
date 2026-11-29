@@ -138,14 +138,14 @@ const toggleFeatured = () => {
         </template>
     </PageHeader>
 
-    <div class="space-y-6">
+    <div class="space-y-3">
         <Alert v-if="statusForm.errors.status" tone="danger">{{ statusForm.errors.status }}</Alert>
 
         <Alert :tone="announcement.visibility_state === 'live' ? 'success' : 'info'">
             {{ visibilityExplanations[announcement.visibility_state] }}
         </Alert>
 
-        <div class="grid gap-6 lg:grid-cols-3">
+        <div class="grid gap-3 lg:grid-cols-3">
             <Card class="lg:col-span-2" title="Portal preview">
                 <article>
                     <div class="flex flex-wrap items-center gap-2">

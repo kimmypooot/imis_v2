@@ -54,7 +54,7 @@ const hasContactInfo = computed(() =>
         </Badge>
     </PageHeader>
 
-    <div class="mb-6 grid gap-6 lg:grid-cols-2">
+    <div class="mb-3 grid gap-3 lg:grid-cols-2">
         <Card title="About">
             <p class="text-sm text-text-muted">
                 {{ organizationalUnit.description || 'No description provided.' }}

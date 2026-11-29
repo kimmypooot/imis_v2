@@ -181,7 +181,7 @@ const importColumns = [
         :breadcrumbs="[{ label: 'Human Resources', href: '/admin/hr' }, { label: 'Biometric logs' }]"
     />
 
-    <div class="space-y-6">
+    <div class="space-y-3">
         <Card v-if="canManage" title="Upload the consolidated log" icon="download" description="Upload the device's whole export: every month in it is stored, and punches already on file are skipped. Employees whose punches it adds are told under the bell.">
             <form class="space-y-4" @submit.prevent="send">
                 <div>
