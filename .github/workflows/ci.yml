@@ -23,6 +23,12 @@ jobs:
             run:
                 working-directory: new-imis
 
+        # The app checks the database while booting (e.g. Composer's
+        # package:discover), so every step gets the tests' in-memory SQLite.
+        env:
+            DB_CONNECTION: sqlite
+            DB_DATABASE: ':memory:'
+
         steps:
             - name: Check out IMIS
               uses: actions/checkout@v4
