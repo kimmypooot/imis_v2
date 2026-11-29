@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\EmploymentStatus;
 use App\Enums\PermissionName;
+use App\Enums\UserStatus;
 use App\Models\Pds\PdsLearningDevelopment;
 use App\Models\Pds\PdsProfile;
 use App\Models\Pds\PdsSubmission;
@@ -16,6 +17,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Carbon;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules\Exists;
 
 /**
  * HR-1: a person's employee record, one per user. Identity (name, sex,
@@ -297,6 +300,27 @@ class Employee extends Model
     public function isSeparated(): bool
     {
         return $this->separation_date !== null && $this->separation_date->isPast();
+    }
+
+    /**
+     * Staff whose account is active. Pickers of people (appointing,
+     * recording periods, assigning schedules, bulk entries) list only
+     * these: an inactive account is hidden everywhere it can be chosen.
+     *
+     * @param  Builder<self>  $query
+     */
+    public function scopeWithActiveAccount(Builder $query): void
+    {
+        $query->whereHas('user', fn (Builder $query) => $query->where('status', UserStatus::Active));
+    }
+
+    /**
+     * Validation for an employee picked from such a list: the record
+     * exists and its account is active.
+     */
+    public static function activeAccountRule(): Exists
+    {
+        return Rule::exists('employees', 'id')->where(fn ($query) => $query->whereIn('user_id', User::query()->where('status', UserStatus::Active)->select('id')));
     }
 
     /**

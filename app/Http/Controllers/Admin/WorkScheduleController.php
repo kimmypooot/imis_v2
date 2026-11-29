@@ -109,7 +109,7 @@ class WorkScheduleController extends Controller
 
         $data = $request->validate([
             'employee_ids' => ['required', 'array', 'min:1', 'max:1000'],
-            'employee_ids.*' => ['integer', 'distinct', 'exists:employees,id'],
+            'employee_ids.*' => ['integer', 'distinct', Employee::activeAccountRule()],
             'work_schedule_id' => ['required', 'integer', 'exists:work_schedules,id'],
             'valid_from' => ['required', 'date'],
             'valid_to' => ['nullable', 'date'],
@@ -249,7 +249,7 @@ class WorkScheduleController extends Controller
     {
         $current = EmployeeWorkSchedule::query()->with('schedule:id,name')->coveringDate(today())->get()->keyBy('employee_id');
 
-        return Employee::query()->with('user.organizationalUnit')->whereNull('separation_date')->where('employment_status', EmploymentStatus::Permanent)->get()
+        return Employee::query()->withActiveAccount()->with('user.organizationalUnit')->whereNull('separation_date')->where('employment_status', EmploymentStatus::Permanent)->get()
             ->map(fn (Employee $employee) => [
                 'id' => $employee->id,
                 'name' => $employee->user->name,

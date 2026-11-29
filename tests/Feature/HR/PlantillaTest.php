@@ -330,6 +330,23 @@ class PlantillaTest extends TestCase
         $this->actingAs($this->userWith(['plantilla.view']))->post("/admin/hr/plantilla/{$item->id}/appointments/past", [...$past, 'employee_id' => $this->employee()->id])->assertForbidden();
     }
 
+    public function test_inactive_accounts_are_never_offered_or_accepted_for_an_item(): void
+    {
+        $hr = $this->hr();
+        $item = $this->item();
+        $active = $this->employee();
+        $inactive = Employee::factory()->for(User::factory()->inactive())->create();
+
+        $this->actingAs($hr)->get("/admin/hr/plantilla/{$item->id}")->assertInertia(fn (Assert $page) => $page
+            ->where('pastEmployees', [['value' => $active->id, 'label' => $active->user->name]])
+            ->where('appointForm.employees', [['value' => $active->id, 'label' => $active->user->name]]));
+
+        $past = ['employee_id' => $inactive->id, 'step' => 1, 'status' => 'permanent', 'nature' => 'original', 'date_from' => '2020-01-01', 'date_to' => '2020-12-31', 'end_reason' => 'Promotion'];
+        $this->actingAs($hr)->post("/admin/hr/plantilla/{$item->id}/appointments/past", $past)->assertSessionHasErrors('employee_id');
+        $this->actingAs($hr)->post("/admin/hr/plantilla/{$item->id}/appointments", $this->appointment($inactive))->assertSessionHasErrors('employee_id');
+        $this->assertSame(0, PlantillaAppointment::query()->count());
+    }
+
     public function test_only_a_vacant_item_can_be_abolished_and_it_can_be_restored(): void
     {
         $hr = $this->hr();

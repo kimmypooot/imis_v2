@@ -115,7 +115,8 @@ class Plantilla
     // ── Appointments ─────────────────────────────────────────────────
 
     /**
-     * Whom HR can appoint to an item: anyone in service except the viewer
+     * Whom HR can appoint to an item: anyone in service with an active
+     * account except the viewer
      * (never your own appointment). Staff whose account position is the
      * item's title come first as matches; the rest show their title.
      *
@@ -125,7 +126,7 @@ class Plantilla
     {
         $title = mb_strtolower(trim($item->position_title));
 
-        [$matches, $others] = Employee::query()->with('user')->get()
+        [$matches, $others] = Employee::query()->withActiveAccount()->with('user')->get()
             ->reject(fn (Employee $employee) => $employee->isSeparated() || $employee->user_id === $viewer->id)
             ->sortBy(fn (Employee $employee) => $employee->user->name, SORT_NATURAL | SORT_FLAG_CASE)
             ->partition(fn (Employee $employee) => mb_strtolower(trim((string) $employee->user->position)) === $title);
@@ -224,7 +225,7 @@ class Plantilla
     public function appointmentRules(bool $choosingEmployee = true): array
     {
         return [
-            ...($choosingEmployee ? ['employee_id' => ['required', 'integer', 'exists:employees,id']] : []),
+            ...($choosingEmployee ? ['employee_id' => ['required', 'integer', Employee::activeAccountRule()]] : []),
             'step' => ['required', 'integer', 'between:1,'.SalarySchedules::STEPS],
             'status' => ['required', Rule::enum(EmploymentStatus::class)->only(EmploymentStatus::onPlantilla())],
             'nature' => ['required', Rule::enum(AppointmentNature::class)],
@@ -294,13 +295,13 @@ class Plantilla
 
     /**
      * Whom HR can record a past period for: anyone with an employee record
-     * but the viewer, separated staff included (they held positions too).
+     * and an active account but the viewer (never your own record).
      *
      * @return array<int, array{value: int, label: string}>
      */
     public function pastPeriodEmployees(User $viewer): array
     {
-        return Employee::query()->with('user')->get()
+        return Employee::query()->withActiveAccount()->with('user')->get()
             ->reject(fn (Employee $employee) => $employee->user_id === $viewer->id)
             ->sortBy(fn (Employee $employee) => $employee->user->name, SORT_NATURAL | SORT_FLAG_CASE)
             ->map(fn (Employee $employee) => ['value' => $employee->id, 'label' => $employee->user->name])

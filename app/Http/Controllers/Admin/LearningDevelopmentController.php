@@ -60,6 +60,7 @@ class LearningDevelopmentController extends Controller
                     'position' => $employee->user->position,
                     'unit' => $employee->user->organizationalUnit?->short_name ?: $employee->user->organizationalUnit?->name,
                     'separated' => $employee->isSeparated(),
+                    'active' => $employee->user->isActive(),
                     'trainings' => $approved->count(),
                     'hours' => (float) $approved->sum('hours'),
                     'pending' => $own->count() - $approved->count(),
@@ -88,7 +89,7 @@ class LearningDevelopmentController extends Controller
 
         // Every id must be a record this person may manage (never their own).
         if ($employees->count() !== count($validated['employee_ids'])
-            || $employees->contains(fn (Employee $employee) => $request->user()->cannot('manageLd', $employee))) {
+            || $employees->contains(fn (Employee $employee) => ! $employee->user->isActive() || $request->user()->cannot('manageLd', $employee))) {
             throw ValidationException::withMessages(['employee_ids' => 'Pick employees from the list (you cannot add to your own log).']);
         }
 
