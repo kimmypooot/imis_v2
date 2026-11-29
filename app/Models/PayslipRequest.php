@@ -57,7 +57,7 @@ class PayslipRequest extends Model
     /** @return Attribute<string, never> */
     protected function label(): Attribute
     {
-        return Attribute::get(fn () => 'payslip request '.($this->reference_number ?? "#{$this->id}")
+        return Attribute::get(fn (): string => 'payslip request '.($this->reference_number ?? "#{$this->id}")
             .' of '.$this->loadMissing('employee.user')->employee?->user?->name);
     }
 }

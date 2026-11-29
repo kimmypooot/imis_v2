@@ -45,6 +45,6 @@ class LeaveDesignation extends Model
     /** @return Attribute<string, never> */
     protected function label(): Attribute
     {
-        return Attribute::get(fn () => 'officer-in-charge designation of '.$this->loadMissing('designee')->designee?->name);
+        return Attribute::get(fn (): string => 'officer-in-charge designation of '.$this->loadMissing('designee')->designee?->name);
     }
 }

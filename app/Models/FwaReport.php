@@ -45,6 +45,6 @@ class FwaReport extends Model
     /** @return Attribute<string, never> */
     protected function label(): Attribute
     {
-        return Attribute::get(fn () => 'field activity report ('.$this->week_start?->toDateString().') of '.$this->loadMissing('employee.user')->employee?->user?->name);
+        return Attribute::get(fn (): string => 'field activity report ('.$this->week_start?->toDateString().') of '.$this->loadMissing('employee.user')->employee?->user?->name);
     }
 }

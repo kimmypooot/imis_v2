@@ -62,6 +62,6 @@ class PayrollEntry extends Model
     /** @return Attribute<string, never> */
     protected function label(): Attribute
     {
-        return Attribute::get(fn () => "pay of {$this->name} for ".$this->loadMissing('run')->run?->period);
+        return Attribute::get(fn (): string => "pay of {$this->name} for ".$this->loadMissing('run')->run?->period);
     }
 }

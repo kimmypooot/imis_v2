@@ -60,6 +60,6 @@ class PayComponent extends Model
     /** @return Attribute<string, never> */
     protected function label(): Attribute
     {
-        return Attribute::get(fn () => "pay component {$this->code} ({$this->name})");
+        return Attribute::get(fn (): string => "pay component {$this->code} ({$this->name})");
     }
 }

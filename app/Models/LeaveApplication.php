@@ -138,6 +138,6 @@ class LeaveApplication extends Model
     /** @return Attribute<string, never> */
     protected function label(): Attribute
     {
-        return Attribute::get(fn () => 'leave application '.($this->reference_number ?? "#{$this->id}").' of '.$this->loadMissing('employee.user')->employee?->user?->name);
+        return Attribute::get(fn (): string => 'leave application '.($this->reference_number ?? "#{$this->id}").' of '.$this->loadMissing('employee.user')->employee?->user?->name);
     }
 }

@@ -291,7 +291,7 @@ class Employee extends Model
      */
     protected function label(): Attribute
     {
-        return Attribute::get(fn () => 'Employee record of '.$this->loadMissing('user')->user?->name);
+        return Attribute::get(fn (): string => 'Employee record of '.$this->loadMissing('user')->user?->name);
     }
 
     public function isSeparated(): bool

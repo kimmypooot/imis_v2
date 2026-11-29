@@ -53,6 +53,6 @@ class ServiceRecordEntry extends Model
      */
     protected function label(): Attribute
     {
-        return Attribute::get(fn () => "service line {$this->designation}, {$this->agency} ({$this->date_from?->toDateString()} to {$this->date_to?->toDateString()})");
+        return Attribute::get(fn (): string => "service line {$this->designation}, {$this->agency} ({$this->date_from?->toDateString()} to {$this->date_to?->toDateString()})");
     }
 }

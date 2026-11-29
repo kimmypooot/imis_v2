@@ -53,7 +53,7 @@ class EmployeeLoan extends Model
     /** @return Attribute<string, never> */
     protected function label(): Attribute
     {
-        return Attribute::get(fn () => $this->loadMissing('component')->component?->name.($this->reference ? " {$this->reference}" : '')
+        return Attribute::get(fn (): string => $this->loadMissing('component')->component?->name.($this->reference ? " {$this->reference}" : '')
             .' of '.$this->loadMissing('employee.user')->employee?->user?->name);
     }
 }

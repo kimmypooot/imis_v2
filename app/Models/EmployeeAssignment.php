@@ -137,6 +137,6 @@ class EmployeeAssignment extends Model
      */
     protected function label(): Attribute
     {
-        return Attribute::get(fn () => $this->kind->label().($this->as_head ? ' as '.$this->capacity()->label() : '').' of '.$this->loadMissing('employee.user')->employee?->user?->name);
+        return Attribute::get(fn (): string => $this->kind->label().($this->as_head ? ' as '.$this->capacity()->label() : '').' of '.$this->loadMissing('employee.user')->employee?->user?->name);
     }
 }

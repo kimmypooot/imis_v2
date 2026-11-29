@@ -64,6 +64,6 @@ class EmployeeDocument extends Model
      */
     protected function label(): Attribute
     {
-        return Attribute::get(fn () => $this->document_type->label().' in the 201 file of '.$this->loadMissing('employee.user')->employee?->user?->name);
+        return Attribute::get(fn (): string => $this->document_type->label().' in the 201 file of '.$this->loadMissing('employee.user')->employee?->user?->name);
     }
 }

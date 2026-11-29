@@ -92,6 +92,6 @@ class FwaArrangement extends Model
     /** @return Attribute<string, never> */
     protected function label(): Attribute
     {
-        return Attribute::get(fn () => 'flexible work arrangement of '.$this->loadMissing('employee.user')->employee?->user?->name);
+        return Attribute::get(fn (): string => 'flexible work arrangement of '.$this->loadMissing('employee.user')->employee?->user?->name);
     }
 }

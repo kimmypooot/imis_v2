@@ -44,6 +44,6 @@ class Position extends Model
     /** @return Attribute<string, never> */
     protected function label(): Attribute
     {
-        return Attribute::get(fn () => "position {$this->title}");
+        return Attribute::get(fn (): string => "position {$this->title}");
     }
 }

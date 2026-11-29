@@ -230,7 +230,7 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
      */
     protected function listName(): Attribute
     {
-        return Attribute::get(function () {
+        return Attribute::get(function (): string {
             if (blank($this->last_name)) {
                 return $this->name;
             }
@@ -248,7 +248,7 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
      */
     protected function profilePhotoUrl(): Attribute
     {
-        return Attribute::get(fn () => $this->profile_photo_path
+        return Attribute::get(fn (): ?string => $this->profile_photo_path
             ? Storage::disk('public')->url($this->profile_photo_path)
             : null);
     }

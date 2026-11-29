@@ -71,6 +71,6 @@ class PdsSubmission extends Model
      */
     protected function label(): Attribute
     {
-        return Attribute::get(fn () => 'PDS submission of '.$this->loadMissing('employee.user')->employee?->user?->name);
+        return Attribute::get(fn (): string => 'PDS submission of '.$this->loadMissing('employee.user')->employee?->user?->name);
     }
 }

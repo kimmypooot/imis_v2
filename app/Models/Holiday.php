@@ -46,7 +46,7 @@ class Holiday extends Model
     /** @return Attribute<string, never> */
     protected function label(): Attribute
     {
-        return Attribute::get(fn () => $this->repeats_annually
+        return Attribute::get(fn (): string => $this->repeats_annually
             ? "holiday {$this->name} (every {$this->date?->format('F j')})"
             : "holiday {$this->name} ({$this->date?->toDateString()})");
     }

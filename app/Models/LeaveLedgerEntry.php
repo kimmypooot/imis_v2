@@ -56,6 +56,6 @@ class LeaveLedgerEntry extends Model
     /** @return Attribute<string, never> */
     protected function label(): Attribute
     {
-        return Attribute::get(fn () => 'leave credit entry for '.$this->loadMissing('employee.user')->employee?->user?->name);
+        return Attribute::get(fn (): string => 'leave credit entry for '.$this->loadMissing('employee.user')->employee?->user?->name);
     }
 }

@@ -49,6 +49,6 @@ class EmployeePayItem extends Model
     /** @return Attribute<string, never> */
     protected function label(): Attribute
     {
-        return Attribute::get(fn () => $this->loadMissing('component')->component?->name.' on the pay profile of '.$this->loadMissing('employee.user')->employee?->user?->name);
+        return Attribute::get(fn (): string => $this->loadMissing('component')->component?->name.' on the pay profile of '.$this->loadMissing('employee.user')->employee?->user?->name);
     }
 }

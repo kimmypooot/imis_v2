@@ -79,12 +79,12 @@ class PayrollRun extends Model
      */
     protected function period(): Attribute
     {
-        return Attribute::get(fn () => $this->month()->format('F Y'));
+        return Attribute::get(fn (): string => $this->month()->format('F Y'));
     }
 
     /** @return Attribute<string, never> */
     protected function label(): Attribute
     {
-        return Attribute::get(fn () => "payroll for {$this->period}");
+        return Attribute::get(fn (): string => "payroll for {$this->period}");
     }
 }

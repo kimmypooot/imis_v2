@@ -80,6 +80,6 @@ class Saln extends Model
      */
     protected function label(): Attribute
     {
-        return Attribute::get(fn () => $this->reference().' ('.$this->loadMissing('employee.user')->employee?->user?->name.')');
+        return Attribute::get(fn (): string => $this->reference().' ('.$this->loadMissing('employee.user')->employee?->user?->name.')');
     }
 }

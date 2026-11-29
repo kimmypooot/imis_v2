@@ -127,7 +127,7 @@ class PlantillaItem extends Model
     /** @return Attribute<string, never> */
     protected function label(): Attribute
     {
-        return Attribute::get(fn () => $this->item_number
+        return Attribute::get(fn (): string => $this->item_number
             ? "plantilla item {$this->item_number} ({$this->position_title})"
             : "plantilla item {$this->position_title} (no item number yet)");
     }
@@ -139,6 +139,6 @@ class PlantillaItem extends Model
      */
     protected function reference(): Attribute
     {
-        return Attribute::get(fn () => $this->item_number ?: $this->position_title);
+        return Attribute::get(fn (): string => $this->item_number ?: $this->position_title);
     }
 }

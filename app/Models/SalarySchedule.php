@@ -41,6 +41,6 @@ class SalarySchedule extends Model
     /** @return Attribute<string, never> */
     protected function label(): Attribute
     {
-        return Attribute::get(fn () => 'Salary schedule '.$this->name);
+        return Attribute::get(fn (): string => 'Salary schedule '.$this->name);
     }
 }

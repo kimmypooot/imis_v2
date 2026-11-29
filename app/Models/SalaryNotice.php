@@ -86,12 +86,12 @@ class SalaryNotice extends Model
      */
     protected function difference(): Attribute
     {
-        return Attribute::get(fn () => round((float) $this->to_salary - (float) $this->from_salary, 2));
+        return Attribute::get(fn (): float => round((float) $this->to_salary - (float) $this->from_salary, 2));
     }
 
     /** @return Attribute<string, never> */
     protected function label(): Attribute
     {
-        return Attribute::get(fn () => "{$this->type->code()} of {$this->addressee} effective {$this->effective_date->toDateString()}");
+        return Attribute::get(fn (): string => "{$this->type->code()} of {$this->addressee} effective {$this->effective_date->toDateString()}");
     }
 }

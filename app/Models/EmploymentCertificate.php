@@ -92,6 +92,6 @@ class EmploymentCertificate extends Model
     /** @return Attribute<string, never> */
     protected function label(): Attribute
     {
-        return Attribute::get(fn () => "Certificate of Employment {$this->control_number} of {$this->addressee}");
+        return Attribute::get(fn (): string => "Certificate of Employment {$this->control_number} of {$this->addressee}");
     }
 }

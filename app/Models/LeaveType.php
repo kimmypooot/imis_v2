@@ -116,6 +116,6 @@ class LeaveType extends Model
     /** @return Attribute<string, never> */
     protected function label(): Attribute
     {
-        return Attribute::get(fn () => "leave type {$this->code} ({$this->name})");
+        return Attribute::get(fn (): string => "leave type {$this->code} ({$this->name})");
     }
 }

@@ -113,7 +113,7 @@ class LeaveApplications
      * chosen one by one, e.g. five separate days of VL.
      *
      * @param  array<string, mixed>  $input
-     * @return array{days: float, credit: ?array{code: string, balance: float, pending: float, available: float}, issues: array<string, string>, date_from?: string, date_to?: string, dates?: array<int, string>}
+     * @return array{days: float, credit: ?array{code: string, balance: float, pending: float, available: float}, pay: ?array{charges: array<string, float>, with_pay: float, without_pay: float, fallback: ?string}, needs: array{}|array{late_reason: bool, clearance: bool, attachment: bool, event_label: ?string}, issues: array<string, string>, notices: array<int, string>, date_from?: string, date_to?: string, dates?: array<int, string>}
      */
     public function preview(Employee $employee, array $input, ?LeaveApplication $ignore = null): array
     {

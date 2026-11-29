@@ -92,7 +92,7 @@ class PlantillaAppointment extends Model
     /** @return Attribute<string, never> */
     protected function label(): Attribute
     {
-        return Attribute::get(fn () => 'appointment of '.$this->loadMissing('employee.user')->employee?->user?->name
+        return Attribute::get(fn (): string => 'appointment of '.$this->loadMissing('employee.user')->employee?->user?->name
             .' to '.$this->loadMissing('item')->item?->reference);
     }
 }
