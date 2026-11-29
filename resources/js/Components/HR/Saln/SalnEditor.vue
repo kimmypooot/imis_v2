@@ -71,7 +71,7 @@ const onAmountInput = (event, row, key) => {
     const formatted = formatAmount(raw);
     row[key] = formatted;
     input.value = formatted;
-    if (/[a-z\/]/i.test(formatted)) return;
+    if (/[a-z/]/i.test(formatted)) return;
     let position = 0;
     for (let seen = 0; position < formatted.length && seen < digitsBefore; position++) {
         if (/[\d.]/.test(formatted[position])) seen++;

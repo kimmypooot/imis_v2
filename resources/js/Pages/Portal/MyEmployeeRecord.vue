@@ -60,7 +60,7 @@ const summary = computed(() => (props.employee ? [
         <EmptyState
             icon="clipboard"
             title="No employee record yet"
-            description="HR hasn't set up your employee record. Contact the HR office if you think this is a mistake."
+            description="HR hasn't set up your employee record. Contact the Human Resource Division if you think this is a mistake."
         />
     </Card>
 </template>

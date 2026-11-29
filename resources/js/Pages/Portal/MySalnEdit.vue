@@ -17,7 +17,7 @@ defineOptions({ layout: PortalLayout });
  * One of your SALNs: encode it, prepare the printout, and — once the SALN
  * Committee clears it and you've sworn to it — upload the signed copy.
  */
-const props = defineProps({
+defineProps({
     saln: { type: Object, required: true },
     options: { type: Object, required: true },
     canFile: { type: Boolean, required: true },

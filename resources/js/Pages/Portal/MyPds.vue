@@ -71,7 +71,7 @@ const openPart = (key) => editor.value?.openTab(key);
         v-else
         icon="clipboard"
         title="Your employee record isn't set up yet"
-        description="HR needs to set up your employee record before you can fill in your Personal Data Sheet. Contact the HR office."
+        description="HR needs to set up your employee record before you can fill in your Personal Data Sheet. Contact the Human Resource Division."
     />
 
     <PdsSignDialog :open="signing" @close="signing = false" />

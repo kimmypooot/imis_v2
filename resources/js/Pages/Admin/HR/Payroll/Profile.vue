@@ -17,7 +17,6 @@ import Icon from '@cscro8/ui/Components/UI/Icon.vue';
 import Modal from '@cscro8/ui/Components/Feedback/Modal.vue';
 import Alert from '@cscro8/ui/Components/Feedback/Alert.vue';
 import RecordModal from '../../../../Components/Admin/RecordModal.vue';
-import InputError from '@cscro8/ui/Components/Forms/InputError.vue';
 import { confirm } from '@cscro8/ui/Composables/useDialog.js';
 import { formatCalendarDate } from '../../../../Utils/datetime';
 import { formatPeso } from '../../../../Utils/money';

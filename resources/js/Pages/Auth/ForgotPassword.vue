@@ -3,7 +3,6 @@ import { Head, Link, useForm } from '@inertiajs/vue3';
 import AuthLayout from '../../Layouts/AuthLayout.vue';
 import AuthHeading from '../../Components/UI/AuthHeading.vue';
 import TextInput from '@cscro8/ui/Components/Forms/TextInput.vue';
-import InputError from '@cscro8/ui/Components/Forms/InputError.vue';
 import Button from '@cscro8/ui/Components/UI/Button.vue';
 import Alert from '@cscro8/ui/Components/Feedback/Alert.vue';
 

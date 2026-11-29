@@ -42,7 +42,7 @@ const shortcuts = [
 
     <PageHeader
         title="My Leave"
-        description="Your leave credits as HR keeps them. If something looks wrong, contact the HR office."
+        description="Your leave credits as HR keeps them. If something looks wrong, contact the Human Resource Division."
         :breadcrumbs="[{ label: 'Home', href: '/dashboard' }, { label: 'My Leave' }]"
     >
         <template v-if="hasRecord" #actions>
@@ -77,7 +77,7 @@ const shortcuts = [
         <EmptyState
             icon="clipboard"
             title="No employee record yet"
-            description="HR hasn't set up your employee record. Contact the HR office if you think this is a mistake."
+            description="HR hasn't set up your employee record. Contact the Human Resource Division if you think this is a mistake."
         />
     </Card>
 </template>

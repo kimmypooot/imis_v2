@@ -4,7 +4,6 @@ import { Head, Link } from '@inertiajs/vue3';
 import PortalLayout from '../../../Layouts/PortalLayout.vue';
 import PageHeader from '@cscro8/ui/Components/UI/PageHeader.vue';
 import Card from '@cscro8/ui/Components/UI/Card.vue';
-import Badge from '@cscro8/ui/Components/UI/Badge.vue';
 import Icon from '@cscro8/ui/Components/UI/Icon.vue';
 import Alert from '@cscro8/ui/Components/Feedback/Alert.vue';
 import OrbitCircles from '@cscro8/ui/Components/UI/OrbitCircles.vue';

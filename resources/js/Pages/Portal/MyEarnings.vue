@@ -12,7 +12,6 @@ import Alert from '@cscro8/ui/Components/Feedback/Alert.vue';
 import Icon from '@cscro8/ui/Components/UI/Icon.vue';
 import OrbitCircles from '@cscro8/ui/Components/UI/OrbitCircles.vue';
 import ProgressBar from '@cscro8/ui/Components/UI/ProgressBar.vue';
-import { formatCalendarDate } from '../../Utils/datetime';
 import { formatPeso } from '../../Utils/money';
 
 defineOptions({ layout: PortalLayout });

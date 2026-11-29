@@ -1,7 +1,6 @@
 <script setup>
 import FileInput from '@cscro8/ui/Components/Forms/FileInput.vue';
 import InputLabel from '@cscro8/ui/Components/Forms/InputLabel.vue';
-import { ref } from 'vue';
 import { useForm } from '@inertiajs/vue3';
 import Button from '@cscro8/ui/Components/UI/Button.vue';
 import Select from '@cscro8/ui/Components/Forms/Select.vue';

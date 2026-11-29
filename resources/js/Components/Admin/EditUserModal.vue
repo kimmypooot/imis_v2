@@ -332,7 +332,7 @@ const close = () => emit('close');
                                     :error="passwordForm.errors.admin_password"
                                 />
                             </div>
-                            <Button type="submit" variant="danger":loading="passwordForm.processing">Set password</Button>
+                            <Button type="submit" variant="danger" :loading="passwordForm.processing">Set password</Button>
                         </form>
                         <dl class="grid gap-3 rounded-md border border-border p-4 text-sm sm:grid-cols-2">
                             <div>

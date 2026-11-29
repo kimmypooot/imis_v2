@@ -13,7 +13,6 @@ import FormGroup from '@cscro8/ui/Components/Forms/FormGroup.vue';
 import Select from '@cscro8/ui/Components/Forms/Select.vue';
 import Alert from '@cscro8/ui/Components/Feedback/Alert.vue';
 import AccessPreview from '../../../Components/Admin/AccessPreview.vue';
-import { useAuthorization } from '../../../Composables/useAuthorization';
 
 defineOptions({ layout: AdminLayout });
 
@@ -28,7 +27,6 @@ const props = defineProps({
     holdsSuperAdmin: { type: Boolean, default: false },
 });
 
-const { can } = useAuthorization();
 
 const form = useForm({
     role_ids: [...props.assignedRoleIds],

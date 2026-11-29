@@ -229,7 +229,7 @@ return [
                     ],
                     'tips' => [
                         'Keep it current. Update it whenever your details change.',
-                        'If the page says your employee record is not set up, contact the HR office first.',
+                        'If the page says your employee record is not set up, contact the Human Resource Division first.',
                     ],
                     'link' => ['label' => 'Open my PDS', 'href' => '/my/pds'],
                 ],
@@ -251,7 +251,7 @@ return [
                     'steps' => [
                         'Open My Service Record to read your service history, or print it.',
                         'Open My 201 File to see the documents in your personnel file.',
-                        'To add or correct a document, send it to the HR office. For a certified copy of your Service Record, also ask the HR office.',
+                        'To add or correct a document, send it to the Human Resource Division. For a certified copy of your Service Record, also ask the Human Resource Division.',
                     ],
                     'link' => ['label' => 'My Service Record', 'href' => '/my/service-record'],
                 ],
@@ -352,7 +352,7 @@ return [
                     'steps' => [
                         'Open My Leave.',
                         'Read your credits per leave type and the card below them.',
-                        'If a balance looks wrong, contact the HR office.',
+                        'If a balance looks wrong, contact the Human Resource Division.',
                     ],
                     'link' => ['label' => 'My Leave', 'href' => '/my/leave'],
                 ],

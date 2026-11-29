@@ -11,7 +11,6 @@ import ActionButton from '@cscro8/ui/Components/UI/ActionButton.vue';
 import DataTable from '@cscro8/ui/Components/UI/DataTable.vue';
 import TextInput from '@cscro8/ui/Components/Forms/TextInput.vue';
 import Textarea from '@cscro8/ui/Components/Forms/Textarea.vue';
-import InputError from '@cscro8/ui/Components/Forms/InputError.vue';
 import FormGroup from '@cscro8/ui/Components/Forms/FormGroup.vue';
 import Select from '@cscro8/ui/Components/Forms/Select.vue';
 import Checkbox from '@cscro8/ui/Components/Forms/Checkbox.vue';

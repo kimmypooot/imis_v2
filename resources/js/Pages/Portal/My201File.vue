@@ -33,7 +33,7 @@ const groups = computed(() => new Set(props.documents.map((document) => document
 
     <PageHeader
         title="My 201 File"
-        description="The documents HR keeps in your personnel file. To add or correct one, send it to the HR office."
+        description="The documents HR keeps in your personnel file. To add or correct one, send it to the Human Resource Division."
         :breadcrumbs="[{ label: 'Home', href: '/dashboard' }, { label: 'My 201 File' }]"
     />
 
@@ -72,6 +72,6 @@ const groups = computed(() => new Set(props.documents.map((document) => document
         </Card>
     </div>
     <Card v-else>
-        <EmptyState icon="clipboard" title="Your employee record isn't set up yet" description="Contact the HR office." />
+        <EmptyState icon="clipboard" title="Your employee record isn't set up yet" description="Contact the Human Resource Division." />
     </Card>
 </template>

@@ -81,6 +81,12 @@ jobs:
             - name: Static analysis (Larastan)
               run: vendor/bin/phpstan analyse --memory-limit=2G --no-progress
 
+            - name: Lint the front end (ESLint)
+              run: npm run lint
+
+            - name: Front-end tests (Vitest)
+              run: npm test
+
             - name: Build the front end
               run: npm run build
 
