@@ -81,6 +81,7 @@ class AdminAttention
             [$href, $action] = match (true) {
                 $check['group'] === 'Backups' && $can(PermissionName::BackupsCreate) => ['/admin/backup', 'Open backups'],
                 $check['group'] === 'Scheduler' => ['/admin/scheduled-tasks', 'Open tasks'],
+                $check['group'] === 'Integrations' && $can(PermissionName::ApiTokensManage) => ['/admin/api-tokens', 'Open tokens'],
                 default => ['/admin/system-health', 'Check'],
             };
 

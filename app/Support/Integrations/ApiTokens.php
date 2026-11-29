@@ -6,16 +6,22 @@ use App\Enums\ApiIntegration;
 use App\Models\ApiToken;
 use App\Models\User;
 use DateTimeInterface;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
 
 /**
  * The one place a connected system's bearer token is checked, issued and
  * revoked. A token is accepted when it matches an unrevoked, unexpired
- * token issued on the Integration Tokens page, or the system's legacy
- * `.env` secret (so existing connections keep working until rotated).
+ * token issued on the Integration Tokens page, or — while
+ * `ACCEPT_ENV_API_TOKENS` is on — the system's legacy `.env` secret, which
+ * never expires. Each use of a `.env` secret is noted, so System Health can
+ * say which systems still rely on one before they are switched off.
  */
 class ApiTokens
 {
+    private const ENV_TOKEN_USED = 'api-env-token-used:';
+
     public function authorize(ApiIntegration $integration, ?string $bearer, ?string $ip = null): bool
     {
         $bearer = (string) $bearer;
@@ -24,9 +30,11 @@ class ApiTokens
             return false;
         }
 
-        $legacy = (string) config($integration->configKey());
+        $legacy = self::acceptsEnvTokens() ? (string) config($integration->configKey()) : '';
 
         if ($legacy !== '' && hash_equals($legacy, $bearer)) {
+            $this->noteEnvTokenUse($integration);
+
             return true;
         }
 
@@ -78,10 +86,56 @@ class ApiTokens
     }
 
     /**
-     * Whether the integration's `.env` secret is set (so it is still accepted).
+     * Whether `.env` secrets are accepted at all (ACCEPT_ENV_API_TOKENS).
+     * Switched off once every system uses an issued, expiring token.
+     */
+    public static function acceptsEnvTokens(): bool
+    {
+        return (bool) config('services.accept_env_api_tokens', true);
+    }
+
+    /**
+     * Whether the integration's `.env` secret is set and still accepted.
      */
     public function hasLegacySecret(ApiIntegration $integration): bool
     {
-        return (string) config($integration->configKey()) !== '';
+        return self::acceptsEnvTokens() && (string) config($integration->configKey()) !== '';
+    }
+
+    /**
+     * When the integration last signed in with its `.env` secret (null if
+     * not since the cache was last cleared).
+     */
+    public function envTokenLastUsed(ApiIntegration $integration): ?Carbon
+    {
+        $at = Cache::get(self::ENV_TOKEN_USED.$integration->value);
+
+        return $at ? Carbon::parse($at) : null;
+    }
+
+    /**
+     * The integrations that still accept a never-expiring `.env` secret,
+     * with when each was last used.
+     *
+     * @return list<array{integration: ApiIntegration, last_used: ?Carbon}>
+     */
+    public function envTokensStillAccepted(): array
+    {
+        return collect(ApiIntegration::cases())
+            ->filter(fn (ApiIntegration $integration) => $this->hasLegacySecret($integration))
+            ->map(fn (ApiIntegration $integration) => ['integration' => $integration, 'last_used' => $this->envTokenLastUsed($integration)])
+            ->values()
+            ->all();
+    }
+
+    /** Notes a `.env` secret's use, at most once a minute. */
+    private function noteEnvTokenUse(ApiIntegration $integration): void
+    {
+        $key = self::ENV_TOKEN_USED.$integration->value;
+        $last = Cache::get($key);
+
+        if ($last === null || Carbon::parse($last)->lt(now()->subMinute())) {
+            Cache::forever($key, now()->toIso8601String());
+        }
     }
 }

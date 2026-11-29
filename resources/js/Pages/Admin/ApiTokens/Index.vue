@@ -116,7 +116,12 @@ const copy = async () => {
             </template>
 
             <p v-if="integration.legacy_secret" class="mb-3 text-sm text-text-muted">
-                The shared secret in <code class="font-mono">.env</code> is still accepted. Once the system uses an issued token, remove it there.
+                The shared secret in <code class="font-mono">.env</code> is still accepted, and it never expires.
+                <template v-if="integration.legacy_last_used">
+                    Last used: <span :title="formatDateTime(integration.legacy_last_used)">{{ timeAgo(integration.legacy_last_used) }}</span>.
+                </template>
+                <template v-else>Not used lately.</template>
+                Once the system uses an issued token, remove it there.
             </p>
 
             <DataTable

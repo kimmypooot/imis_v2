@@ -109,7 +109,12 @@ legacy connection at all.
 
 ## 6. Connect the systems
 For each hub system, start with an **empty database**. Set `IMIS_SSO_URL`,
-`IMIS_SSO_AUDIENCE`, `IMIS_PORTAL_URL` and its token in its `.env`. Accounts
+`IMIS_SSO_AUDIENCE`, `IMIS_PORTAL_URL` and its token in its `.env`: a token
+issued on Admin → Integration Tokens (it expires, and can be revoked), not a
+shared secret like `TIMS_API_TOKEN` in IMIS's `.env`, which never expires.
+System Health → "Never-expiring .env tokens" lists the systems still using
+one and when each last did. Once that list is empty, set
+`ACCEPT_ENV_API_TOKENS=false` (and remove the `*_API_TOKEN` lines). Accounts
 are created there the first time each person opens the system from IMIS, so
 they link to the right production ids. If a system's local data must be
 kept, remap its `imis_user_id` by username before it goes live.

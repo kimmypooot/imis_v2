@@ -9,6 +9,7 @@ use App\Models\Permission;
 use App\Models\Role;
 use App\Models\User;
 use App\Support\Integrations\ApiTokens;
+use App\Support\System\HealthChecks;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -30,6 +31,35 @@ class ApiTokenTest extends TestCase
         config(['cares.api_token' => 'legacy-secret']);
 
         $this->withToken('legacy-secret')->getJson('/api/v1/cares/employees')->assertOk();
+    }
+
+    public function test_using_an_env_secret_is_noted_and_system_health_names_the_systems_still_on_one(): void
+    {
+        $this->clearEnvSecrets();
+        config(['cares.api_token' => 'legacy-secret', 'etts.api_token' => 'other-secret']);
+        $this->assertNull(app(ApiTokens::class)->envTokenLastUsed(ApiIntegration::Cares));
+
+        $this->withToken('legacy-secret')->getJson('/api/v1/cares/employees')->assertOk();
+        $this->assertNotNull(app(ApiTokens::class)->envTokenLastUsed(ApiIntegration::Cares));
+
+        $check = collect(app(HealthChecks::class)->run())->firstWhere('label', 'Never-expiring .env tokens');
+        $this->assertSame('warn', $check['status']);
+        $this->assertStringContainsString(ApiIntegration::Cares->label().' (used', $check['detail']);
+        $this->assertStringContainsString(ApiIntegration::Etts->label().' (not used lately)', $check['detail']);
+    }
+
+    public function test_env_secrets_can_be_switched_off_once_every_system_has_an_issued_token(): void
+    {
+        $this->clearEnvSecrets();
+        config(['cares.api_token' => 'legacy-secret', 'services.accept_env_api_tokens' => false]);
+        [, $plain] = app(ApiTokens::class)->issue(ApiIntegration::Cares, 'Production', null, null);
+
+        $this->withToken('legacy-secret')->getJson('/api/v1/cares/employees')->assertUnauthorized();
+        $this->withToken($plain)->getJson('/api/v1/cares/employees')->assertOk();
+
+        $check = collect(app(HealthChecks::class)->run())->firstWhere('label', 'Never-expiring .env tokens');
+        $this->assertSame('ok', $check['status']);
+        $this->assertStringContainsString('Not accepted', $check['detail']);
     }
 
     public function test_revoked_and_expired_tokens_are_refused(): void
@@ -119,5 +149,13 @@ class ApiTokenTest extends TestCase
         $user->roles()->attach($role);
 
         return $user;
+    }
+
+    /** No `.env` secret from the machine running the tests counts: each test sets its own. */
+    private function clearEnvSecrets(): void
+    {
+        foreach (ApiIntegration::cases() as $integration) {
+            config([$integration->configKey() => null]);
+        }
     }
 }

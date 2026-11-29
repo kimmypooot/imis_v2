@@ -5,6 +5,7 @@ namespace App\Support\System;
 use App\Models\ScheduledTaskPause;
 use App\Models\SlowRequest;
 use App\Support\Backup\BackupStore;
+use App\Support\Integrations\ApiTokens;
 use App\Support\Settings\Settings;
 use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Support\Carbon;
@@ -153,6 +154,20 @@ class HealthChecks
 
         // Backups kept on the server (imis:backup).
         $attempt('Backups', 'Automatic backups', fn () => $this->backupStatus($production));
+
+        // Connected systems still signing in with a never-expiring `.env` secret.
+        $attempt('Integrations', 'Never-expiring .env tokens', function () {
+            $still = app(ApiTokens::class)->envTokensStillAccepted();
+
+            if ($still === []) {
+                return ['ok', ApiTokens::acceptsEnvTokens() ? 'None set' : 'Not accepted (ACCEPT_ENV_API_TOKENS=false)'];
+            }
+
+            $names = collect($still)->map(fn (array $row) => $row['integration']->label()
+                .($row['last_used'] ? ' (used '.$row['last_used']->diffForHumans().')' : ' (not used lately)'));
+
+            return ['warn', $names->implode(', ').' — issue each an expiring token on Integration Tokens, then remove its .env secret'];
+        });
 
         // Pages that were very slow lately (RecordSlowRequests).
         $attempt('Performance', 'Slow pages', function () {
