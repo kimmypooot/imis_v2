@@ -1,0 +1,37 @@
+includes:
+    - vendor/larastan/larastan/extension.neon
+
+parameters:
+    paths:
+        - app
+        - routes
+        - config
+        - database
+
+    # Level 1 catches missing classes, methods, properties and variables (the
+    # kind of bug that hid the HR cutover readiness banner). Level 2 and up
+    # mostly need generic types on Eloquent relations first; raise the level
+    # once those are in.
+    level: 1
+
+    tmpDir: storage/framework/cache/phpstan
+
+    # A worker can take longer than the default ten minutes on Windows.
+    parallel:
+        processTimeout: 1800.0
+
+    ignoreErrors:
+        # UserImport reuses the user form requests' rule traits but only calls
+        # profileRules() and usernameRules(); the request-only methods in those
+        # traits (input(), user(), merge()) never run there.
+        -
+            identifier: method.notFound
+            paths:
+                - app/Http/Requests/User/Concerns/ProfileRules.php
+                - app/Http/Requests/User/Concerns/UsernameRules.php
+
+        # The preview's tally closure writes every by-reference variable it
+        # captures; PHPStan doesn't see writes through `$person = &$people[...]`.
+        -
+            identifier: closure.unusedUse
+            path: app/Support/HR/Dtr/BiometricImporter.php

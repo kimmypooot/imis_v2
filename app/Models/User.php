@@ -25,6 +25,9 @@ use Laravel\Passkeys\Contracts\PasskeyUser;
 use Laravel\Passkeys\PasskeyAuthenticatable;
 use NotificationChannels\WebPush\HasPushSubscriptions;
 
+/**
+ * @property array<string, array<string, bool>>|null $notification_preferences
+ */
 #[Fillable([
     'name', 'honorific', 'first_name', 'middle_name', 'last_name', 'name_extension', 'sex', 'birthday', 'position', 'organizational_unit_id',
     'office_designation', 'username', 'email', 'password', 'status',

@@ -15,6 +15,8 @@ use LogicException;
  * request payload can ever be mass-assigned into a log row, including
  * `actor_id`). Once saved, an entry can be neither updated nor deleted
  * through Eloquent; there are also no routes that try to.
+ *
+ * @property array<string, mixed>|null $metadata
  */
 class AuditLog extends Model
 {

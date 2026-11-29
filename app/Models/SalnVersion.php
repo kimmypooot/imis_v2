@@ -12,6 +12,8 @@ use LogicException;
 /**
  * One printout of a SALN, frozen when generated: the statement with its
  * totals and the administering officer as they were. Never changes.
+ *
+ * @property array<string, mixed>|null $statement
  */
 class SalnVersion extends Model
 {

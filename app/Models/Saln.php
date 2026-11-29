@@ -15,6 +15,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 /**
  * A SALN filing (entry, annual or exit) and the statement being encoded.
  * Written only by App\Support\HR\Saln\SalnFilings.
+ *
+ * @property array<string, mixed>|null $statement
  */
 class Saln extends Model
 {

@@ -67,7 +67,11 @@ class PayrollRun extends Model
         return Carbon::create($this->year, $this->month, 1)->startOfDay();
     }
 
-    /** "October 2026". */
+    /**
+     * "October 2026".
+     *
+     * @return Attribute<string, never>
+     */
     protected function period(): Attribute
     {
         return Attribute::get(fn () => $this->month()->format('F Y'));

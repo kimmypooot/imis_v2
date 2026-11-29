@@ -289,7 +289,7 @@ class LdRecords
      * it: the year's records (newest first), the years to pick from, and
      * the summary cards — which, like ldms, don't count rejected entries.
      *
-     * @return array{year: int, years: \Illuminate\Support\Collection<int, int>, rows: Collection<int, PdsLearningDevelopment>, stats: array<string, mixed>}
+     * @return array{year: int, years: \Illuminate\Support\Collection<int, int>, rows: Collection<int, PdsLearningDevelopment>, duplicates: array<int, array{id: int, title: string}>, stats: array<string, mixed>}
      */
     public function yearLog(Employee $employee, int $year): array
     {
