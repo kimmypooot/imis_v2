@@ -64,8 +64,11 @@ jobs:
             - name: Install PHP dependencies
               run: composer install --no-interaction --no-progress --prefer-dist
 
+            # Not `npm ci`: the lock file is written on Windows, which skips the
+            # Linux-only optional packages (@laravel/multiplex and its React), so
+            # npm ci on Linux finds it out of sync. npm install fills those in.
             - name: Install JS dependencies
-              run: npm ci
+              run: npm install --no-audit --no-fund
 
             - name: Prepare the environment
               run: |
