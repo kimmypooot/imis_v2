@@ -37,7 +37,7 @@ const remaining = computed(() => props.checks.filter((check) => check.status ===
 
     <p class="mb-4 text-sm text-text-muted">
         <template v-if="remaining">{{ remaining }} item(s) to do before the legacy LMS and ldms can be retired.</template>
-        <template v-else>Nothing blocking. Import from the legacy LMS, compare a few leave cards, then run <code>imis:retire-legacy-hr --apply</code>.</template>
+        <template v-else>Nothing blocking. Run <code>imis:retire-legacy-hr --apply</code> to retire the legacy launchers.</template>
     </p>
 
     <div class="space-y-6">

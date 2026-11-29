@@ -56,8 +56,8 @@ output looks right.
 4. As HR, run **Employees → Set up records for staff** once.
 5. Pay profiles: `imis:import-payroll-workbook <workbook.xlsx> --month=YYYY-MM`.
 6. Leave: `imis:import-leave-cards <workbook.xlsx> --as-of=YYYY-MM` and
-   `imis:import-leave-card-history`; on the server that still has the
-   `lms_*` tables, `imis:import-legacy-leave` (see `docs/hr-checkpoint.md`).
+   `imis:import-leave-card-history`. (The legacy LMS import,
+   `imis:import-legacy-leave`, was dropped from the plan, user 2026-11-29.)
 7. Training records: `imis:import-legacy-ld`.
 8. Re-enter what was only typed in locally: committees and members,
    reassignments and supervisor handovers, System Settings, and anything

@@ -4616,13 +4616,14 @@ application is. Tests: `tests/Feature/HR/LeaveCalendarTest.php`.
 ### Tests
 `tests/Feature/HR/LeaveExtrasTest.php`.
 
-## Phase HR-7 — Migration and cutover — IMPLEMENTED (import not yet run)
+## Phase HR-7 — Migration and cutover — IMPLEMENTED (leave import dropped)
 
 The tools for switching off the legacy LMS and ldms. (PRISM held no data
-and its launcher is already deleted; see below.) The legacy
-`lms_*` tables exist only on the live server, so **the leave import has
-not been run against real data yet**. Its column names come from the
-legacy LMS code's own queries.
+and its launcher is already deleted; see below.) **Running the legacy
+leave import was dropped from the plan (user, 2026-11-29).** The command
+described below still exists, but it isn't a to-do, and Cutover Readiness
+no longer checks for it or for the legacy database connection. Its column
+names come from the legacy LMS code's own queries.
 
 ### Leave import (`imis:import-legacy-leave`, `Support/Legacy/LegacyLeaveImporter`)
 - **Options:** `--connection=` (default: the legacy connection) and
@@ -4687,12 +4688,11 @@ back. The bridge leaves legacy-side PRISM grants alone, since it only
 syncs systems that exist here. Test: `tests/Feature/RemovePrismLauncherTest.php`.
 
 ### Cutover order
-1. Get the live `lms_*` tables reachable through the legacy connection.
-2. Run `imis:import-legacy-leave --dry-run` and read the report.
-3. Run the import, then compare a few leave cards with the legacy LMS.
-4. Clear the "To do" items on Cutover Readiness.
-5. Run both systems in parallel for a period.
-6. Run `imis:retire-legacy-hr --apply`.
+1. Clear the "To do" items on Cutover Readiness.
+2. Run both systems in parallel for a period.
+3. Run `imis:retire-legacy-hr --apply`.
+
+(The leave import steps were dropped, user 2026-11-29.)
 
 ### Tests
 `tests/Feature/HR/LegacyLeaveImportTest.php`, against fictional `lms_*`
@@ -4866,7 +4866,7 @@ Authentication (IMPLEMENTED — Phase 1)
     -> Dashboard systems directory, division drill-down (IMPLEMENTED — Phase 18)
     -> Legacy admin panel adaptation (IMPLEMENTED — Phase 19)
     -> Legacy data import, legacy bridge & SSO (IMPLEMENTED)
-    -> Human Resources HR-1 to HR-7 (IMPLEMENTED; the leave import awaits live data)
+    -> Human Resources HR-1 to HR-7 (IMPLEMENTED; the legacy leave import was dropped)
     -> Hardening: system health, scheduler monitoring, starter HR roles (IMPLEMENTED)
     -> Executive Dashboard: snapshots, system feeds, targets, alerts (IMPLEMENTED — Exec-1 to Exec-3)
 ```
@@ -5093,7 +5093,7 @@ everywhere and is the way to set it up.
   browser supports passkeys. "Keep me signed in" applies to it too.
 - **Not done.** No requirement to use a passkey for privileged roles, and
   no System Settings switch to turn passkeys off; both are easy additions.
-## Executive Dashboard — IMPLEMENTED (Exec-1 to Exec-3; Exec-4 pending)
+## Executive Dashboard — IMPLEMENTED (Exec-1 to Exec-3; Exec-4 dropped)
 
 Top management's (Director IV and III) view of every IMIS module and
 connected system in one place, at `/executive` (Portal sidebar →
@@ -5203,11 +5203,10 @@ The page reads the same `ExecutiveDashboard` data; only the layout changed.
   the key itself), `executive.target_saved`, `executive.target_removed`,
   `executive.collected`.
 
-### Exec-4 — PLANNED
-The remaining legacy PHP systems (a small PHP file serving the same
-feed, see `executive-feed.md`) and CTS once it is rebuilt. The legacy
-code at `../old-imis` is reference only, so those endpoints are written
-in the systems themselves.
+### Exec-4 — DROPPED
+Feeds from the remaining legacy PHP systems and from CTS were dropped
+from the plan (user, 2026-11-29). The dashboard shows the systems that
+serve the feed contract (`executive-feed.md`); nothing more is planned.
 
 ### Deploying
 `php artisan migrate`, then `php artisan db:seed --class=RolePermissionSeeder`
