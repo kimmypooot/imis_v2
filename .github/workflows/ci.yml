@@ -70,6 +70,14 @@ jobs:
             - name: Install JS dependencies
               run: npm install --no-audit --no-fund
 
+            # Known vulnerabilities in the packages IMIS ships (npm: high or critical only,
+            # so a minor advisory in a build tool doesn't stop every push).
+            - name: Audit PHP packages
+              run: composer audit --no-interaction
+
+            - name: Audit JS packages
+              run: npm audit --omit=dev --audit-level=high
+
             - name: Prepare the environment
               run: |
                   cp .env.example .env

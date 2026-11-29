@@ -5,7 +5,7 @@
         <meta name="viewport" content="width=device-width, initial-scale=1">
 
         {{-- Apply the remembered appearance before first paint (see useTheme.js). --}}
-        <script>
+        <script nonce="{{ Vite::cspNonce() }}">
             (function () {
                 try {
                     var t = localStorage.getItem('imis-theme');
@@ -98,7 +98,7 @@
         </div>
         {{-- When the screen started, for app.js to hold it long enough to read
              as deliberate (and to skip it if the page was ready first). --}}
-        <script>window.__bootAt = performance.now();</script>
+        <script nonce="{{ Vite::cspNonce() }}">window.__bootAt = performance.now();</script>
         @endif
         @inertia
     </body>

@@ -112,3 +112,39 @@ For each hub system, start with an **empty database**. Set `IMIS_SSO_URL`,
 are created there the first time each person opens the system from IMIS, so
 they link to the right production ids. If a system's local data must be
 kept, remap its `imis_user_id` by username before it goes live.
+
+## 7. Keep APP_KEY safe
+`APP_KEY` encrypts PDS identity numbers, items 34–40, signed PDS submissions,
+SALNs, Solo Parent ID numbers and the connected systems' feed keys. Without
+the key they cannot be read again, by anyone.
+
+1. Keep two copies off the server, in different places: for example the
+   office password manager and a sealed copy with the ICT head. Never in the
+   repository, a chat or an email.
+2. Never run `php artisan key:generate` on a server that has data. Restoring
+   a backup? Restore the `.env` (or at least `APP_KEY`) from the same time.
+3. System Health → "Encrypted records can be read" opens a stored record of
+   each encrypted kind with the current key. It fails at once if the key was
+   changed or lost (also on the admin dashboard's "Needs attention"): put the
+   old key back before anyone saves new data.
+4. To rotate the key (e.g. it may have leaked): move the current key to
+   `APP_PREVIOUS_KEYS` (comma-separated, newest first), generate a new
+   `APP_KEY`, then `php artisan config:cache`. Laravel encrypts with the new
+   key and still decrypts with the old ones; records move to the new key as
+   they are saved again. Keep the old key in `APP_PREVIOUS_KEYS` (and in the
+   two safe copies) until every record has been re-saved.
+
+## 8. Content-Security-Policy
+IMIS sends a Content-Security-Policy (`App\Support\Security\ContentSecurityPolicy`):
+scripts only from IMIS itself (inline ones need the page's nonce) and Cloudflare
+Turnstile. `CSP_MODE` sets how:
+
+1. Go live with `CSP_MODE=report-only`. Nothing is blocked; browsers post what
+   *would* be blocked to `/csp-report`, which writes "Content-Security-Policy
+   violation" warnings to the log (the page, the directive, what was blocked).
+2. After a week or two of normal use, check the log. If there are no reports,
+   or only from browser extensions (`chrome-extension://…`), set
+   `CSP_MODE=enforce` and `php artisan config:cache`.
+3. If something legitimate shows up (a new outside script or font), add it to
+   the policy in code first. `CSP_MODE=off` keeps only the framing rule, as a
+   way back while that is fixed.

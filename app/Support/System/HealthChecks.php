@@ -6,8 +6,10 @@ use App\Models\ScheduledTaskPause;
 use App\Models\SlowRequest;
 use App\Support\Backup\BackupStore;
 use App\Support\Settings\Settings;
+use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
@@ -24,6 +26,19 @@ class HealthChecks
 {
     /** The scheduler counts as stopped when its most frequent job is this late. */
     private const SCHEDULER_GRACE_MINUTES = 15;
+
+    /**
+     * One column per kind of encrypted record (table, column, what it is),
+     * for the APP_KEY check.
+     *
+     * @var array<int, array{0: string, 1: string, 2: string}>
+     */
+    private const ENCRYPTED_COLUMNS = [
+        ['salns', 'statement', 'SALNs'],
+        ['pds_submissions', 'snapshot', 'signed PDS submissions'],
+        ['pds_profiles', 'tin_no', 'PDS identity numbers'],
+        ['employees', 'solo_parent_id_number', 'Solo Parent ID numbers'],
+    ];
 
     /** Queued jobs waiting longer than this mean the worker is not keeping up (or not running). */
     private const QUEUE_GRACE_MINUTES = 15;
@@ -61,6 +76,7 @@ class HealthChecks
         // Application.
         $add('Application', 'Encryption key (APP_KEY)', filled(config('app.key')) ? 'ok' : 'fail',
             filled(config('app.key')) ? 'Set. Keep a backup: it decrypts PDS identity numbers and signed submissions.' : 'Not set');
+        $attempt('Application', 'Encrypted records can be read', fn () => $this->encryptionStatus());
         $add('Application', 'Debug mode', config('app.debug') ? ($production ? 'fail' : 'warn') : 'ok',
             config('app.debug') ? ($production ? 'On in production: errors would show internals' : 'On (fine for development only)') : 'Off');
         $https = str_starts_with((string) config('app.url'), 'https://');
@@ -193,6 +209,42 @@ class HealthChecks
         }
 
         return $checks;
+    }
+
+    /**
+     * Whether APP_KEY still opens what was encrypted with it: one stored
+     * value from each encrypted column is decrypted. A lost or changed key
+     * shows nothing wrong until someone opens a PDS or SALN; this says so
+     * at once, while the old key can still be put back.
+     *
+     * @return array{0: string, 1: string}
+     */
+    private function encryptionStatus(): array
+    {
+        $tried = 0;
+
+        foreach (self::ENCRYPTED_COLUMNS as [$table, $column, $what]) {
+            if (! Schema::hasTable($table)) {
+                continue;
+            }
+            $value = DB::table($table)->whereNotNull($column)->where($column, '!=', '')->orderByDesc('id')->value($column);
+            if ($value === null) {
+                continue;
+            }
+            $tried++;
+
+            try {
+                Crypt::decryptString($value);
+            } catch (DecryptException) {
+                return ['fail', "APP_KEY cannot open the stored {$what}: the key was changed or lost. Put back the key they were saved with (see docs/production-deployment.md)."];
+            }
+        }
+
+        return ['ok', match ($tried) {
+            0 => 'Nothing encrypted yet',
+            1 => 'A stored encrypted record opens with the current key',
+            default => "Stored records of all {$tried} encrypted kinds open with the current key",
+        }];
     }
 
     /**
