@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Enums\RoleName;
+use App\Http\Middleware\RecordSlowRequests;
 use App\Models\Activity;
 use App\Models\Announcement;
 use App\Models\Application;
@@ -107,7 +108,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        // One instance, so its query listener is added once rather than per request.
+        $this->app->singleton(RecordSlowRequests::class);
     }
 
     /**

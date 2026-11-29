@@ -3,8 +3,10 @@
 namespace App\Support\System;
 
 use App\Models\ScheduledTaskPause;
+use App\Models\SlowRequest;
 use App\Support\Backup\BackupStore;
 use App\Support\Settings\Settings;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -22,6 +24,9 @@ class HealthChecks
 {
     /** The scheduler counts as stopped when its most frequent job is this late. */
     private const SCHEDULER_GRACE_MINUTES = 15;
+
+    /** Queued jobs waiting longer than this mean the worker is not keeping up (or not running). */
+    private const QUEUE_GRACE_MINUTES = 15;
 
     /** A nightly backup older than this is late; older than FAIL, missed for days. */
     private const BACKUP_WARN_HOURS = 26;
@@ -107,12 +112,42 @@ class HealthChecks
 
             return [$failed ? 'warn' : 'ok', $failed ? "{$failed} failed — php artisan queue:failed" : 'None'];
         });
+        // Jobs pile up unsent when the queue worker stops, even while cron runs.
+        $attempt('Services', 'Waiting background jobs', function () {
+            if (config('queue.default') !== 'database' || ! Schema::hasTable('jobs')) {
+                return ['ok', 'Not using the database queue'];
+            }
+            $waiting = DB::table('jobs')->whereNull('reserved_at')->where('available_at', '<=', now()->getTimestamp());
+            $count = (clone $waiting)->count();
+            $oldest = $count ? (int) (clone $waiting)->min('available_at') : null;
+            $stuck = $oldest !== null && $oldest < now()->subMinutes(self::QUEUE_GRACE_MINUTES)->getTimestamp();
+
+            return $count === 0
+                ? ['ok', 'None']
+                : [$stuck ? 'warn' : 'ok', "{$count} waiting, oldest since ".Carbon::createFromTimestamp($oldest)->diffForHumans()
+                    .($stuck ? ' — is the queue worker running? (Admin → Scheduled Tasks)' : '')];
+        });
         $mailer = (string) config('mail.default');
         $add('Services', 'Outgoing mail', in_array($mailer, ['log', 'array'], true) ? ($production ? 'fail' : 'warn') : 'ok',
             in_array($mailer, ['log', 'array'], true) ? "Mailer is \"{$mailer}\": password-reset emails are not sent" : "Mailer: {$mailer}");
 
         // Backups kept on the server (imis:backup).
         $attempt('Backups', 'Automatic backups', fn () => $this->backupStatus($production));
+
+        // Pages that were very slow lately (RecordSlowRequests).
+        $attempt('Performance', 'Slow pages', function () {
+            if (! Schema::hasTable('slow_requests')) {
+                return ['ok', 'Not recorded yet'];
+            }
+            $threshold = (int) config('performance.very_slow_request_ms');
+            $recent = SlowRequest::query()->where('created_at', '>=', now()->subDay());
+            $verySlow = (clone $recent)->where('duration_ms', '>=', $threshold)->count();
+            $slow = (clone $recent)->count();
+
+            return $verySlow
+                ? ['warn', "{$verySlow} request(s) took ".($threshold / 1000).' s or more in the last day — see Slow pages below']
+                : ['ok', $slow ? "{$slow} slow request(s) in the last day, none over ".($threshold / 1000).' s' : 'None in the last day'];
+        });
 
         // Scheduler.
         $attempt('Scheduler', 'Scheduler (cron)', function () {
