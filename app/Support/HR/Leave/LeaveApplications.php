@@ -338,7 +338,7 @@ class LeaveApplications
     /**
      * Pending steps this person can act on now.
      *
-     * @return Collection<int, LeaveApplicationStep>
+     * @return \Illuminate\Database\Eloquent\Collection<int, LeaveApplicationStep>
      */
     public function queueFor(User $user): Collection
     {

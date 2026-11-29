@@ -31,6 +31,8 @@ class Role extends Model
 
     /**
      * The users assigned this role.
+     *
+     * @return BelongsToMany<User, $this>
      */
     public function users(): BelongsToMany
     {
@@ -39,6 +41,8 @@ class Role extends Model
 
     /**
      * The permissions granted to this role.
+     *
+     * @return BelongsToMany<Permission, $this>
      */
     public function permissions(): BelongsToMany
     {

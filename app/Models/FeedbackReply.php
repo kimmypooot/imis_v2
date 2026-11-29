@@ -21,11 +21,13 @@ class FeedbackReply extends Model
         return ['is_internal' => 'boolean'];
     }
 
+    /** @return BelongsTo<Feedback, $this> */
     public function feedback(): BelongsTo
     {
         return $this->belongsTo(Feedback::class);
     }
 
+    /** @return BelongsTo<User, $this> */
     public function author(): BelongsTo
     {
         return $this->belongsTo(User::class, 'user_id');

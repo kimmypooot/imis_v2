@@ -23,6 +23,7 @@ class ScheduledTaskPause extends Model
         return ['created_at' => 'datetime'];
     }
 
+    /** @return BelongsTo<User, $this> */
     public function pauser(): BelongsTo
     {
         return $this->belongsTo(User::class, 'paused_by');

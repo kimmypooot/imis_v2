@@ -39,13 +39,13 @@ class PasskeySignIn
         });
 
         Event::listen(PasskeyVerified::class, function (PasskeyVerified $event) {
-            self::audit($event->user, AuditEvent::AuthPasskeyLogin, "{$event->user->name} signed in with a passkey ({$event->passkey->name})", $event->passkey);
+            self::audit($event->user, AuditEvent::AuthPasskeyLogin, self::nameOf($event->user)." signed in with a passkey ({$event->passkey->name})", $event->passkey);
         });
         Event::listen(PasskeyRegistered::class, function (PasskeyRegistered $event) {
-            self::audit($event->user, AuditEvent::AuthPasskeyRegistered, "{$event->user->name} added a passkey ({$event->passkey->name})", $event->passkey);
+            self::audit($event->user, AuditEvent::AuthPasskeyRegistered, self::nameOf($event->user)." added a passkey ({$event->passkey->name})", $event->passkey);
         });
         Event::listen(PasskeyDeleted::class, function (PasskeyDeleted $event) {
-            self::audit($event->user, AuditEvent::AuthPasskeyRemoved, "{$event->user->name} removed a passkey ({$event->passkey->name})", $event->passkey);
+            self::audit($event->user, AuditEvent::AuthPasskeyRemoved, self::nameOf($event->user)." removed a passkey ({$event->passkey->name})", $event->passkey);
         });
     }
 
@@ -91,6 +91,12 @@ class PasskeySignIn
         $target = redirect()->intended(route('dashboard', absolute: false))->getTargetUrl();
 
         return $request->wantsJson() ? response()->json(['redirect' => $target]) : redirect($target);
+    }
+
+    /** The account's name for the audit trail (passkey events carry the package's generic user). */
+    private static function nameOf(mixed $user): string
+    {
+        return $user instanceof User ? $user->name : 'An account';
     }
 
     private static function audit(mixed $user, AuditEvent $event, string $description, Passkey $passkey): void

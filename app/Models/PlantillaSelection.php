@@ -23,6 +23,7 @@ class PlantillaSelection extends Model
         return ['selected_on' => 'date:Y-m-d'];
     }
 
+    /** @return BelongsTo<PlantillaItem, $this> */
     public function item(): BelongsTo
     {
         return $this->belongsTo(PlantillaItem::class, 'plantilla_item_id');

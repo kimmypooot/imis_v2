@@ -17,6 +17,8 @@ use LogicException;
  * through Eloquent; there are also no routes that try to.
  *
  * @property array<string, mixed>|null $metadata
+ * @property-read int $attempts on the failed sign-ins grouped by IP (ActivityLogController)
+ * @property-read string|null $last_seen on the same grouped query
  */
 class AuditLog extends Model
 {
@@ -45,6 +47,7 @@ class AuditLog extends Model
         ];
     }
 
+    /** @return BelongsTo<User, $this> */
     public function actor(): BelongsTo
     {
         return $this->belongsTo(User::class, 'actor_id');

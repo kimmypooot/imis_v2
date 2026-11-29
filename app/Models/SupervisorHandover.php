@@ -19,11 +19,13 @@ class SupervisorHandover extends Model
         return ['restored_at' => 'datetime'];
     }
 
+    /** @return BelongsTo<EmployeeAssignment, $this> */
     public function assignment(): BelongsTo
     {
         return $this->belongsTo(EmployeeAssignment::class, 'assignment_id');
     }
 
+    /** @return BelongsTo<Employee, $this> */
     public function employee(): BelongsTo
     {
         return $this->belongsTo(Employee::class);

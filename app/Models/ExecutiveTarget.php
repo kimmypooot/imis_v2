@@ -31,6 +31,7 @@ class ExecutiveTarget extends Model
         ];
     }
 
+    /** @return BelongsTo<User, $this> */
     public function updater(): BelongsTo
     {
         return $this->belongsTo(User::class, 'updated_by');

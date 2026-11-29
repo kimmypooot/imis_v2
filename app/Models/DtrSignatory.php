@@ -26,11 +26,13 @@ class DtrSignatory extends Model
         ];
     }
 
+    /** @return BelongsTo<Employee, $this> */
     public function employee(): BelongsTo
     {
         return $this->belongsTo(Employee::class);
     }
 
+    /** @return BelongsTo<User, $this> */
     public function signatory(): BelongsTo
     {
         return $this->belongsTo(User::class, 'signatory_user_id');

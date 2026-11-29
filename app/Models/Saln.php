@@ -36,21 +36,25 @@ class Saln extends Model
         ];
     }
 
+    /** @return BelongsTo<Employee, $this> */
     public function employee(): BelongsTo
     {
         return $this->belongsTo(Employee::class);
     }
 
+    /** @return HasMany<SalnVersion, $this> */
     public function versions(): HasMany
     {
         return $this->hasMany(SalnVersion::class);
     }
 
+    /** @return HasMany<SalnEvent, $this> */
     public function events(): HasMany
     {
         return $this->hasMany(SalnEvent::class);
     }
 
+    /** @return BelongsTo<EmployeeDocument, $this> */
     public function document(): BelongsTo
     {
         return $this->belongsTo(EmployeeDocument::class, 'employee_document_id');
@@ -71,6 +75,8 @@ class Saln extends Model
 
     /**
      * How audit entries name it.
+     *
+     * @return Attribute<string, never>
      */
     protected function label(): Attribute
     {

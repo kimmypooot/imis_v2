@@ -22,6 +22,7 @@ class SalarySchedule extends Model
         return ['effective_date' => 'date:Y-m-d', 'issuance_date' => 'date:Y-m-d'];
     }
 
+    /** @return HasMany<SalaryRate, $this> */
     public function rates(): HasMany
     {
         return $this->hasMany(SalaryRate::class);
@@ -37,6 +38,7 @@ class SalarySchedule extends Model
         $query->whereDate('effective_date', '<=', $date)->orderByDesc('effective_date');
     }
 
+    /** @return Attribute<string, never> */
     protected function label(): Attribute
     {
         return Attribute::get(fn () => 'Salary schedule '.$this->name);

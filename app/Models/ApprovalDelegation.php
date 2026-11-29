@@ -30,11 +30,13 @@ class ApprovalDelegation extends Model
         return ['date_from' => 'date:Y-m-d', 'date_to' => 'date:Y-m-d', 'ended_at' => 'datetime'];
     }
 
+    /** @return BelongsTo<User, $this> */
     public function delegator(): BelongsTo
     {
         return $this->belongsTo(User::class, 'delegator_id');
     }
 
+    /** @return BelongsTo<User, $this> */
     public function delegate(): BelongsTo
     {
         return $this->belongsTo(User::class, 'delegate_id');

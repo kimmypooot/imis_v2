@@ -13,7 +13,7 @@ use Illuminate\Support\Collection;
 final class Staff
 {
     /**
-     * @return Collection<int, Employee>
+     * @return \Illuminate\Database\Eloquent\Collection<int, Employee>
      */
     public static function inService(): Collection
     {

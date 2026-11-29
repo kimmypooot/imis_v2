@@ -37,16 +37,19 @@ class Feedback extends Model
         ];
     }
 
+    /** @return BelongsTo<User, $this> */
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
     }
 
+    /** @return BelongsTo<User, $this> */
     public function handler(): BelongsTo
     {
         return $this->belongsTo(User::class, 'handled_by');
     }
 
+    /** @return HasMany<FeedbackReply, $this> */
     public function replies(): HasMany
     {
         return $this->hasMany(FeedbackReply::class)->orderBy('created_at')->orderBy('id');

@@ -41,26 +41,31 @@ class EmploymentCertificate extends Model
         ];
     }
 
+    /** @return BelongsTo<Employee, $this> */
     public function employee(): BelongsTo
     {
         return $this->belongsTo(Employee::class);
     }
 
+    /** @return BelongsTo<PlantillaAppointment, $this> */
     public function appointment(): BelongsTo
     {
         return $this->belongsTo(PlantillaAppointment::class, 'plantilla_appointment_id')->withTrashed();
     }
 
+    /** @return BelongsTo<User, $this> */
     public function signatory(): BelongsTo
     {
         return $this->belongsTo(User::class, 'signatory_user_id');
     }
 
+    /** @return BelongsTo<EmployeeDocument, $this> */
     public function document(): BelongsTo
     {
         return $this->belongsTo(EmployeeDocument::class, 'employee_document_id');
     }
 
+    /** @return BelongsTo<User, $this> */
     public function preparer(): BelongsTo
     {
         return $this->belongsTo(User::class, 'prepared_by');
@@ -84,6 +89,7 @@ class EmploymentCertificate extends Model
         $query->whereNull('filed_at');
     }
 
+    /** @return Attribute<string, never> */
     protected function label(): Attribute
     {
         return Attribute::get(fn () => "Certificate of Employment {$this->control_number} of {$this->addressee}");

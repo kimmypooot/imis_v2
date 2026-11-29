@@ -27,21 +27,25 @@ class LeaveApplicationStep extends Model
         ];
     }
 
+    /** @return BelongsTo<LeaveApplication, $this> */
     public function application(): BelongsTo
     {
         return $this->belongsTo(LeaveApplication::class, 'leave_application_id');
     }
 
+    /** @return BelongsTo<User, $this> */
     public function assignee(): BelongsTo
     {
         return $this->belongsTo(User::class, 'assigned_to');
     }
 
+    /** @return BelongsTo<User, $this> */
     public function actor(): BelongsTo
     {
         return $this->belongsTo(User::class, 'acted_by');
     }
 
+    /** @return BelongsTo<User, $this> */
     public function actingFor(): BelongsTo
     {
         return $this->belongsTo(User::class, 'acted_for');

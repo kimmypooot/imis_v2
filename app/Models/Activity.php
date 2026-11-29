@@ -49,6 +49,7 @@ class Activity extends Model
         ];
     }
 
+    /** @return BelongsTo<OrganizationalUnit, $this> */
     public function office(): BelongsTo
     {
         return $this->belongsTo(OrganizationalUnit::class, 'organizational_unit_id');
@@ -56,17 +57,21 @@ class Activity extends Model
 
     /**
      * Date changes, latest first.
+     *
+     * @return HasMany<ActivityMove, $this>
      */
     public function moves(): HasMany
     {
         return $this->hasMany(ActivityMove::class)->latest('created_at')->latest('id');
     }
 
+    /** @return BelongsTo<ActivitySeries, $this> */
     public function series(): BelongsTo
     {
         return $this->belongsTo(ActivitySeries::class, 'series_id');
     }
 
+    /** @return BelongsTo<User, $this> */
     public function creator(): BelongsTo
     {
         return $this->belongsTo(User::class, 'created_by');
@@ -82,7 +87,7 @@ class Activity extends Model
         $last = $first->copy()->endOfMonth();
 
         return $query->where(fn (Builder $query) => $query
-            ->where(fn (Builder $query) => $query->between($first, $last))
+            ->where(fn (Builder $query) => $this->scopeBetween($query, $first, $last))
             ->orWhere(fn (Builder $query) => $query
                 ->whereNull('starts_on')
                 ->where('year', $year)
@@ -112,6 +117,8 @@ class Activity extends Model
 
     /**
      * Whether its date has ever been changed (it has move records).
+     *
+     * @return Attribute<bool, never>
      */
     protected function hasMoved(): Attribute
     {

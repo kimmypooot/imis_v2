@@ -31,26 +31,31 @@ class PayrollRun extends Model
         ];
     }
 
+    /** @return HasMany<PayrollEntry, $this> */
     public function entries(): HasMany
     {
         return $this->hasMany(PayrollEntry::class);
     }
 
+    /** @return BelongsTo<User, $this> */
     public function creator(): BelongsTo
     {
         return $this->belongsTo(User::class, 'created_by');
     }
 
+    /** @return BelongsTo<User, $this> */
     public function finalizer(): BelongsTo
     {
         return $this->belongsTo(User::class, 'finalized_by');
     }
 
+    /** @return BelongsTo<User, $this> */
     public function submitter(): BelongsTo
     {
         return $this->belongsTo(User::class, 'submitted_by');
     }
 
+    /** @return BelongsTo<User, $this> */
     public function returner(): BelongsTo
     {
         return $this->belongsTo(User::class, 'returned_by');
@@ -77,6 +82,7 @@ class PayrollRun extends Model
         return Attribute::get(fn () => $this->month()->format('F Y'));
     }
 
+    /** @return Attribute<string, never> */
     protected function label(): Attribute
     {
         return Attribute::get(fn () => "payroll for {$this->period}");

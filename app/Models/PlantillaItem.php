@@ -39,11 +39,13 @@ class PlantillaItem extends Model
         static::saving(fn (PlantillaItem $item) => app(Positions::class)->applyTo($item));
     }
 
+    /** @return BelongsTo<OrganizationalUnit, $this> */
     public function organizationalUnit(): BelongsTo
     {
         return $this->belongsTo(OrganizationalUnit::class);
     }
 
+    /** @return BelongsTo<Position, $this> */
     public function position(): BelongsTo
     {
         return $this->belongsTo(Position::class);
@@ -52,6 +54,8 @@ class PlantillaItem extends Model
     /**
      * Every period of service on this item, incl. past ones. Named for the
      * `{appointment}` route parameter, so admin routes can scope it.
+     *
+     * @return HasMany<PlantillaAppointment, $this>
      */
     public function appointments(): HasMany
     {
@@ -61,6 +65,8 @@ class PlantillaItem extends Model
     /**
      * Whoever holds the item now. An item has one open period at most;
      * picked by id, not start date, since an incomplete link has none yet.
+     *
+     * @return HasOne<PlantillaAppointment, $this>
      */
     public function incumbency(): HasOne
     {
@@ -68,7 +74,11 @@ class PlantillaItem extends Model
             ->ofMany(['id' => 'max'], fn ($query) => $query->whereNull('date_to'));
     }
 
-    /** Selections the Recruitment Portal has reported for this item. */
+    /**
+     * Selections the Recruitment Portal has reported for this item.
+     *
+     * @return HasMany<PlantillaSelection, $this>
+     */
     public function selections(): HasMany
     {
         return $this->hasMany(PlantillaSelection::class);
@@ -114,6 +124,7 @@ class PlantillaItem extends Model
             ?: strnatcasecmp((string) $a->item_number, (string) $b->item_number);
     }
 
+    /** @return Attribute<string, never> */
     protected function label(): Attribute
     {
         return Attribute::get(fn () => $this->item_number
@@ -121,7 +132,11 @@ class PlantillaItem extends Model
             : "plantilla item {$this->position_title} (no item number yet)");
     }
 
-    /** How the item is named in messages: its number, or its title until it has one. */
+    /**
+     * How the item is named in messages: its number, or its title until it has one.
+     *
+     * @return Attribute<string, never>
+     */
     protected function reference(): Attribute
     {
         return Attribute::get(fn () => $this->item_number ?: $this->position_title);

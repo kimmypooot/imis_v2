@@ -32,21 +32,25 @@ class EmployeeLoan extends Model
         ];
     }
 
+    /** @return BelongsTo<Employee, $this> */
     public function employee(): BelongsTo
     {
         return $this->belongsTo(Employee::class);
     }
 
+    /** @return BelongsTo<PayComponent, $this> */
     public function component(): BelongsTo
     {
         return $this->belongsTo(PayComponent::class, 'pay_component_id');
     }
 
+    /** @return HasMany<PayrollLine, $this> */
     public function payrollLines(): HasMany
     {
         return $this->hasMany(PayrollLine::class);
     }
 
+    /** @return Attribute<string, never> */
     protected function label(): Attribute
     {
         return Attribute::get(fn () => $this->loadMissing('component')->component?->name.($this->reference ? " {$this->reference}" : '')

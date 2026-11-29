@@ -51,22 +51,29 @@ class LeaveApplication extends Model
         ];
     }
 
+    /** @return BelongsTo<Employee, $this> */
     public function employee(): BelongsTo
     {
         return $this->belongsTo(Employee::class);
     }
 
+    /** @return BelongsTo<LeaveType, $this> */
     public function leaveType(): BelongsTo
     {
         return $this->belongsTo(LeaveType::class);
     }
 
+    /** @return HasMany<LeaveApplicationStep, $this> */
     public function steps(): HasMany
     {
         return $this->hasMany(LeaveApplicationStep::class)->orderBy('round')->orderBy('step');
     }
 
-    /** The current round's steps. */
+    /**
+     * The current round's steps.
+     *
+     * @return HasMany<LeaveApplicationStep, $this>
+     */
     public function currentSteps(): HasMany
     {
         return $this->hasMany(LeaveApplicationStep::class)->where('round', $this->currentRound())->orderBy('step');
@@ -128,6 +135,7 @@ class LeaveApplication extends Model
             : $date >= $this->date_from->toDateString() && $date <= $this->date_to->toDateString();
     }
 
+    /** @return Attribute<string, never> */
     protected function label(): Attribute
     {
         return Attribute::get(fn () => 'leave application '.($this->reference_number ?? "#{$this->id}").' of '.$this->loadMissing('employee.user')->employee?->user?->name);

@@ -30,11 +30,13 @@ class PayrollEntry extends Model
         ];
     }
 
+    /** @return BelongsTo<PayrollRun, $this> */
     public function run(): BelongsTo
     {
         return $this->belongsTo(PayrollRun::class, 'payroll_run_id');
     }
 
+    /** @return BelongsTo<Employee, $this> */
     public function employee(): BelongsTo
     {
         return $this->belongsTo(Employee::class);
@@ -45,16 +47,19 @@ class PayrollEntry extends Model
         return $this->cancelled_at !== null;
     }
 
+    /** @return BelongsTo<User, $this> */
     public function canceller(): BelongsTo
     {
         return $this->belongsTo(User::class, 'cancelled_by');
     }
 
+    /** @return HasMany<PayrollLine, $this> */
     public function lines(): HasMany
     {
         return $this->hasMany(PayrollLine::class)->orderBy('sort_order')->orderBy('id');
     }
 
+    /** @return Attribute<string, never> */
     protected function label(): Attribute
     {
         return Attribute::get(fn () => "pay of {$this->name} for ".$this->loadMissing('run')->run?->period);

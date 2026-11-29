@@ -46,11 +46,13 @@ class Committee extends Model
         return $this->morphToMany(Application::class, 'listable', 'application_listings')->withTimestamps();
     }
 
+    /** @return HasMany<CommitteeMember, $this> */
     public function members(): HasMany
     {
         return $this->hasMany(CommitteeMember::class);
     }
 
+    /** @return HasMany<CommitteeMember, $this> */
     public function activeMembers(): HasMany
     {
         return $this->members()->where('status', Status::Active);

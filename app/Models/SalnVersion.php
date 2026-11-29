@@ -37,11 +37,13 @@ class SalnVersion extends Model
         static::updating(fn () => throw new LogicException('A SALN version never changes once printed.'));
     }
 
+    /** @return BelongsTo<Saln, $this> */
     public function saln(): BelongsTo
     {
         return $this->belongsTo(Saln::class);
     }
 
+    /** @return BelongsTo<User, $this> */
     public function generator(): BelongsTo
     {
         return $this->belongsTo(User::class, 'generated_by');

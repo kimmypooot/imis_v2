@@ -163,7 +163,7 @@ class ExecutiveDashboard
 
     /**
      * @param  Collection<string, ExecutiveTarget>  $targets
-     * @return array<string, mixed>|null
+     * @return array<string, mixed>
      */
     private function section(MetricSource $source, Collection $targets): array
     {

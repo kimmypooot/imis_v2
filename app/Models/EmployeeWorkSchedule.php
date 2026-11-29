@@ -23,11 +23,13 @@ class EmployeeWorkSchedule extends Model
         return ['valid_from' => 'date:Y-m-d', 'valid_to' => 'date:Y-m-d'];
     }
 
+    /** @return BelongsTo<Employee, $this> */
     public function employee(): BelongsTo
     {
         return $this->belongsTo(Employee::class);
     }
 
+    /** @return BelongsTo<WorkSchedule, $this> */
     public function schedule(): BelongsTo
     {
         return $this->belongsTo(WorkSchedule::class, 'work_schedule_id');

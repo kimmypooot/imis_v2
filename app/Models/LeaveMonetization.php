@@ -30,16 +30,19 @@ class LeaveMonetization extends Model
         ];
     }
 
+    /** @return BelongsTo<Employee, $this> */
     public function employee(): BelongsTo
     {
         return $this->belongsTo(Employee::class);
     }
 
+    /** @return BelongsTo<User, $this> */
     public function decider(): BelongsTo
     {
         return $this->belongsTo(User::class, 'decided_by');
     }
 
+    /** @return Attribute<string, never> */
     protected function label(): Attribute
     {
         return Attribute::get(fn () => ($this->kind === 'terminal' ? 'terminal leave ' : 'leave monetization ').($this->reference_number ?? "#{$this->id}")

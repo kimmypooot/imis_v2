@@ -28,16 +28,19 @@ class DtrLeaveDeduction extends Model
         ];
     }
 
+    /** @return BelongsTo<Employee, $this> */
     public function employee(): BelongsTo
     {
         return $this->belongsTo(Employee::class);
     }
 
+    /** @return BelongsTo<LeaveType, $this> */
     public function leaveType(): BelongsTo
     {
         return $this->belongsTo(LeaveType::class);
     }
 
+    /** @return BelongsTo<LeaveLedgerEntry, $this> */
     public function entry(): BelongsTo
     {
         return $this->belongsTo(LeaveLedgerEntry::class, 'leave_ledger_entry_id');

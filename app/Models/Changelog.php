@@ -36,11 +36,13 @@ class Changelog extends Model
         ];
     }
 
+    /** @return HasMany<ChangelogItem, $this> */
     public function items(): HasMany
     {
         return $this->hasMany(ChangelogItem::class)->orderBy('sort_order');
     }
 
+    /** @return BelongsTo<User, $this> */
     public function creator(): BelongsTo
     {
         return $this->belongsTo(User::class, 'created_by');

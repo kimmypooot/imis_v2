@@ -22,6 +22,8 @@ use Illuminate\Support\Carbon;
  * birthday, position, office) is read from the user; this holds the
  * employment facts HR owns. Personal data under RA 10173: every read by
  * someone other than the employee is audited (see EmployeeController).
+ *
+ * @property-read int|null $items_count with withCount('payItems as items_count') (PayProfileController)
  */
 class Employee extends Model
 {
@@ -59,6 +61,8 @@ class Employee extends Model
 
     /**
      * HR-6: who recommends this person's leave (CS Form 6, Part B).
+     *
+     * @return BelongsTo<User, $this>
      */
     public function immediateSupervisor(): BelongsTo
     {
@@ -68,6 +72,8 @@ class Employee extends Model
     /**
      * The offices they head today by designation, in a concurrent capacity
      * (besides their own office).
+     *
+     * @return HasMany<EmployeeAssignment, $this>
      */
     public function headDesignations(): HasMany
     {
@@ -95,6 +101,8 @@ class Employee extends Model
 
     /**
      * HR-6: the leave-credit ledger (the leave card's lines).
+     *
+     * @return HasMany<LeaveLedgerEntry, $this>
      */
     public function leaveLedger(): HasMany
     {
@@ -103,6 +111,8 @@ class Employee extends Model
 
     /**
      * HR-6: imported months of the paper/Excel leave card (history only).
+     *
+     * @return HasMany<LeaveCardMonth, $this>
      */
     public function leaveCardMonths(): HasMany
     {
@@ -112,6 +122,8 @@ class Employee extends Model
     /**
      * The same ledger, named for the `{entry}` route parameter so admin
      * routes can scope an entry to its employee.
+     *
+     * @return HasMany<LeaveLedgerEntry, $this>
      */
     public function entries(): HasMany
     {
@@ -121,6 +133,8 @@ class Employee extends Model
     /**
      * The imported card months, named for the `{cardMonth}` route
      * parameter so admin routes can scope a month to its employee.
+     *
+     * @return HasMany<LeaveCardMonth, $this>
      */
     public function cardMonths(): HasMany
     {
@@ -135,6 +149,7 @@ class Employee extends Model
             && ($this->solo_parent_id_expiry === null || $this->solo_parent_id_expiry->gte(($on ?? today())->copy()->startOfDay()));
     }
 
+    /** @return BelongsTo<User, $this> */
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
@@ -143,6 +158,8 @@ class Employee extends Model
     /**
      * HR-2: the single-value items of this person's PDS. The repeating
      * sections are their own models (App\Models\Pds), defined by PdsSchema.
+     *
+     * @return HasOne<PdsProfile, $this>
      */
     public function pdsProfile(): HasOne
     {
@@ -152,6 +169,8 @@ class Employee extends Model
     /**
      * HR-2b: the signed PDS submissions (the verified ones are the PDS
      * history in the 201 file).
+     *
+     * @return HasMany<PdsSubmission, $this>
      */
     public function submissions(): HasMany
     {
@@ -163,17 +182,21 @@ class Employee extends Model
      */
     /**
      * SALN filings (entry, annual, exit).
+     *
+     * @return HasMany<Saln, $this>
      */
     public function salns(): HasMany
     {
         return $this->hasMany(Saln::class);
     }
 
+    /** @return HasMany<SalnExemption, $this> */
     public function salnExemptions(): HasMany
     {
         return $this->hasMany(SalnExemption::class);
     }
 
+    /** @return HasMany<EmployeeDocument, $this> */
     public function documents(): HasMany
     {
         return $this->hasMany(EmployeeDocument::class);
@@ -182,6 +205,8 @@ class Employee extends Model
     /**
      * HR-3: the Learning & Development log (PDS Section VI). Named for the
      * `{training}` route parameter, so admin routes can scope it.
+     *
+     * @return HasMany<PdsLearningDevelopment, $this>
      */
     public function trainings(): HasMany
     {
@@ -190,6 +215,8 @@ class Employee extends Model
 
     /**
      * HR-4: periods of service on plantilla items (incl. past ones).
+     *
+     * @return HasMany<PlantillaAppointment, $this>
      */
     public function plantillaAppointments(): HasMany
     {
@@ -198,13 +225,19 @@ class Employee extends Model
 
     /**
      * HR-5: Service Record lines entered by hand (other agencies).
+     *
+     * @return HasMany<ServiceRecordEntry, $this>
      */
     public function serviceRecordEntries(): HasMany
     {
         return $this->hasMany(ServiceRecordEntry::class);
     }
 
-    /** Casual / contractual / Job Order / Contract of Service periods (the Non-Plantilla page). */
+    /**
+     * Casual / contractual / Job Order / Contract of Service periods (the Non-Plantilla page).
+     *
+     * @return HasMany<NonPlantillaContract, $this>
+     */
     public function nonPlantillaContracts(): HasMany
     {
         return $this->hasMany(NonPlantillaContract::class);
@@ -212,6 +245,8 @@ class Employee extends Model
 
     /**
      * HR-1b: movements between offices (reassignments, details, …).
+     *
+     * @return HasMany<EmployeeAssignment, $this>
      */
     public function assignments(): HasMany
     {
@@ -220,6 +255,8 @@ class Employee extends Model
 
     /**
      * DTR: the work schedules assigned to them over time.
+     *
+     * @return HasMany<EmployeeWorkSchedule, $this>
      */
     public function workSchedules(): HasMany
     {
@@ -228,6 +265,8 @@ class Employee extends Model
 
     /**
      * HR-8: recurring allowances and deductions on their pay profile.
+     *
+     * @return HasMany<EmployeePayItem, $this>
      */
     public function payItems(): HasMany
     {
@@ -236,6 +275,8 @@ class Employee extends Model
 
     /**
      * HR-8: loans repaid through payroll.
+     *
+     * @return HasMany<EmployeeLoan, $this>
      */
     public function loans(): HasMany
     {
@@ -245,6 +286,8 @@ class Employee extends Model
     /**
      * How audit entries name this record ("Employee record of Juan D.
      * Cruz"), since it has no name of its own.
+     *
+     * @return Attribute<string, never>
      */
     protected function label(): Attribute
     {

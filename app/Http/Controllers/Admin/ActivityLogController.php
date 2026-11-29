@@ -11,7 +11,9 @@ use App\Models\User;
 use App\Support\Security\UserAgents;
 use App\Support\Tables\CsvExport;
 use App\Support\Tables\ServerTable;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -40,10 +42,10 @@ class ActivityLogController extends Controller
      * The accounts behind a page of log rows, so the table can show a name
      * and photo instead of a bare username.
      *
-     * @param  IlluminateSupportCollection<int, string|null>  $usernames
-     * @return IlluminateSupportCollection<string, User>
+     * @param  Collection<int, string|null>  $usernames
+     * @return EloquentCollection<string, User>
      */
-    private function peopleByUsername($usernames)
+    private function peopleByUsername(Collection $usernames): EloquentCollection
     {
         return User::query()->whereIn('username', $usernames->filter()->unique()->all())->get()->keyBy('username');
     }

@@ -35,11 +35,13 @@ class PayComponent extends Model
         ];
     }
 
+    /** @return HasMany<EmployeePayItem, $this> */
     public function payItems(): HasMany
     {
         return $this->hasMany(EmployeePayItem::class);
     }
 
+    /** @return HasMany<EmployeeLoan, $this> */
     public function loans(): HasMany
     {
         return $this->hasMany(EmployeeLoan::class);
@@ -55,6 +57,7 @@ class PayComponent extends Model
         $query->orderBy('sort_order')->orderBy('name');
     }
 
+    /** @return Attribute<string, never> */
     protected function label(): Attribute
     {
         return Attribute::get(fn () => "pay component {$this->code} ({$this->name})");

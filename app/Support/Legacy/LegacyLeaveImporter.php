@@ -17,7 +17,7 @@ use App\Models\LeaveLedgerEntry;
 use App\Models\LeaveMonetization;
 use App\Models\LeaveType;
 use App\Models\User;
-use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\Connection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -68,7 +68,7 @@ class LegacyLeaveImporter
     /** @var array<int, int> legacy arrangement id => arrangement id */
     private array $arrangements = [];
 
-    public function __construct(private readonly ConnectionInterface $legacy) {}
+    public function __construct(private readonly Connection $legacy) {}
 
     /**
      * @return array{counts: array<string, int>, notes: array<string, array<int, string>>}

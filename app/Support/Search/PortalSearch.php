@@ -10,6 +10,7 @@ use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Str;
+use InvalidArgumentException;
 
 /**
  * Portal-wide search over the three portal content types — plain SQL
@@ -114,35 +115,37 @@ class PortalSearch
      */
     public function present(SearchType $type, Model $model): array
     {
-        [$title, $subtitle, $excerpt, $href] = match ($type) {
-            SearchType::Applications => [
+        // By the model's own class, which query($type) returned.
+        [$title, $subtitle, $excerpt, $href] = match (true) {
+            $model instanceof Application => [
                 $model->name,
                 collect([$model->short_name, $model->category])->filter()->implode(' · ') ?: null,
                 $model->description,
                 "/applications/{$model->id}",
             ],
-            SearchType::OrganizationalUnits => [
+            $model instanceof OrganizationalUnit => [
                 $model->name,
                 collect([$model->unit_type?->label(), $model->code])->filter()->implode(' · ') ?: null,
                 $model->description,
                 "/organizational-units/{$model->id}",
             ],
-            SearchType::Announcements => [
+            $model instanceof Announcement => [
                 $model->title,
                 null,
                 $model->summary,
                 "/announcements/{$model->slug}",
             ],
+            default => throw new InvalidArgumentException('Not a searchable model: '.$model::class),
         };
 
         return [
             'type' => $type->value,
             'type_label' => $type->singularLabel(),
-            'id' => $model->id,
+            'id' => (int) $model->getKey(),
             'title' => $title,
             'subtitle' => $subtitle,
             'excerpt' => $excerpt === null ? null : Str::limit($excerpt, 180),
-            'date' => $type === SearchType::Announcements ? $model->publish_at?->toIso8601String() : null,
+            'date' => $model instanceof Announcement ? $model->publish_at?->toIso8601String() : null,
             'href' => $href,
         ];
     }

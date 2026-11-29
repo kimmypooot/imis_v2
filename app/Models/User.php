@@ -135,6 +135,7 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
         });
     }
 
+    /** @return HasMany<PasswordHistory, $this> */
     public function passwordHistories(): HasMany
     {
         return $this->hasMany(PasswordHistory::class);
@@ -193,6 +194,8 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
     /**
      * The office (Regional Support Unit / field office) the user belongs
      * to — the legacy `fo_rsu`.
+     *
+     * @return BelongsTo<OrganizationalUnit, $this>
      */
     public function organizationalUnit(): BelongsTo
     {
@@ -201,6 +204,8 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
 
     /**
      * HR-1: this person's employee record, if HR has set one up.
+     *
+     * @return HasOne<Employee, $this>
      */
     public function employee(): HasOne
     {
@@ -209,6 +214,8 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
 
     /**
      * Feedback, suggestions and recommendations this user sent.
+     *
+     * @return HasMany<Feedback, $this>
      */
     public function feedback(): HasMany
     {
@@ -218,6 +225,8 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
     /**
      * Surname first, for lists sorted by surname: "Dela Cruz, Juan T. Jr."
      * Falls back to the display name when the name parts aren't set.
+     *
+     * @return Attribute<string, never>
      */
     protected function listName(): Attribute
     {
@@ -234,6 +243,8 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
 
     /**
      * Public URL of the profile photo, or null for the default avatar.
+     *
+     * @return Attribute<string|null, never>
      */
     protected function profilePhotoUrl(): Attribute
     {
@@ -262,6 +273,8 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
     /**
      * The roles assigned to this user, active or not — what the assignment
      * screens show. Authorization reads activeRoles().
+     *
+     * @return BelongsToMany<Role, $this>
      */
     public function roles(): BelongsToMany
     {
@@ -273,6 +286,8 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
      * anything. Deactivating a role (Roles & Permissions) takes its
      * permissions away from everyone holding it, without unassigning it.
      * The Super Administrator role can't be deactivated (UpdateRoleRequest).
+     *
+     * @return BelongsToMany<Role, $this>
      */
     public function activeRoles(): BelongsToMany
     {
@@ -281,6 +296,8 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
 
     /**
      * This user's per-system access grants (one role per system).
+     *
+     * @return HasMany<ApplicationAccess, $this>
      */
     public function applicationAccess(): HasMany
     {

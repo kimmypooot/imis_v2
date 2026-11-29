@@ -43,6 +43,12 @@ class ServerTable
         return $query->orderBy($column, $sortKey === '' ? $defaultDirection : $direction);
     }
 
+    /**
+     * The page asked for, with the query string kept on its links. An
+     * Eloquent query's paginator is the concrete class (so `through()` works).
+     *
+     * @return \Illuminate\Pagination\LengthAwarePaginator<int, mixed>
+     */
     public static function paginate(EloquentBuilder $query, Request $request): LengthAwarePaginator
     {
         $perPage = (int) $request->query('per_page', 25);

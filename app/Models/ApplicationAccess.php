@@ -34,21 +34,25 @@ class ApplicationAccess extends Model
         return ['via_designation' => 'boolean'];
     }
 
+    /** @return BelongsTo<Application, $this> */
     public function application(): BelongsTo
     {
         return $this->belongsTo(Application::class);
     }
 
+    /** @return BelongsTo<User, $this> */
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
     }
 
+    /** @return BelongsTo<ApplicationRole, $this> */
     public function role(): BelongsTo
     {
         return $this->belongsTo(ApplicationRole::class, 'application_role_id');
     }
 
+    /** @return BelongsTo<User, $this> */
     public function grantedBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'granted_by');

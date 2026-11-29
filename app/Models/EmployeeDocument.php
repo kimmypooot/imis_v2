@@ -26,16 +26,19 @@ class EmployeeDocument extends Model
         ];
     }
 
+    /** @return BelongsTo<Employee, $this> */
     public function employee(): BelongsTo
     {
         return $this->belongsTo(Employee::class);
     }
 
+    /** @return BelongsTo<User, $this> */
     public function uploader(): BelongsTo
     {
         return $this->belongsTo(User::class, 'uploaded_by');
     }
 
+    /** @return BelongsTo<User, $this> */
     public function archiver(): BelongsTo
     {
         return $this->belongsTo(User::class, 'archived_by');
@@ -56,6 +59,8 @@ class EmployeeDocument extends Model
 
     /**
      * How audit entries name it ("Oath of Office in the 201 file of …").
+     *
+     * @return Attribute<string, never>
      */
     protected function label(): Attribute
     {

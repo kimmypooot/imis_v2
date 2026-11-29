@@ -43,6 +43,7 @@ class Holiday extends Model
         return self::REPEATING_YEAR.'-'.$monthDay;
     }
 
+    /** @return Attribute<string, never> */
     protected function label(): Attribute
     {
         return Attribute::get(fn () => $this->repeats_annually
