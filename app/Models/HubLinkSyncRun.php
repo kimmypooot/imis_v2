@@ -11,7 +11,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * One Hub Links Sync of a system: who ran it (none from the console), how
  * many links it changed or cleared, and how many columns it had to leave.
  */
-#[Fillable(['application_id', 'user_id', 'changed', 'cleared', 'blocked', 'outcome'])]
+#[Fillable(['application_id', 'user_id', 'changed', 'cleared', 'roles_changed', 'blocked', 'outcome'])]
 class HubLinkSyncRun extends Model
 {
     /** @return BelongsTo<Application, $this> */

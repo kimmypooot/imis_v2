@@ -30,6 +30,13 @@ use Throwable;
  * a value with no name is left as it is. A row nobody matches is cleared
  * when the column allows it (no link is safer than a link to someone else);
  * otherwise the column is left untouched and reported.
+ *
+ * Roles follow the links. A system copies each person's role from their IMIS
+ * System Access grant when they sign in, so a remapped row would keep the
+ * role of whoever it used to point at until then. The role of each linked
+ * `users` row is set to its person's IMIS grant, spelled as the system spells
+ * it (`field-office` for `field_office`). A person with no IMIS role is left
+ * as they are: some systems give a default role then, which IMIS can't know.
  */
 class HubLinkSync
 {
@@ -52,7 +59,7 @@ class HubLinkSync
     /**
      * What a sync would change, changing nothing.
      *
-     * @return array{columns: list<array{table: string, column: string, linked: int, changes: list<array{row_id: int, label: string, old: int, new: int, how: string}>, unmatched: list<array{row_id: int, label: string, old: int, why: string, action: string}>, unnamed: int, blocked: ?string}>, to_change: int}
+     * @return array{columns: list<array{table: string, column: string, linked: int, changes: list<array{row_id: int, label: string, old: int, new: int, how: string}>, unmatched: list<array{row_id: int, label: string, old: int, why: string, action: string}>, unnamed: int, blocked: ?string}>, roles: array{changes: list<array{row_id: int, label: string, user_id: int, old: string, new: string}>, ungranted: int}, to_change: int}
      *
      * @throws HubDatabaseUnavailable
      */
@@ -65,6 +72,7 @@ class HubLinkSync
             foreach ($this->linkColumns($connection) as [$table, $column, $nullable, $columnNames]) {
                 $columns[] = $this->checkColumn($connection, $table, $column, $nullable, $columnNames);
             }
+            $roles = $this->checkRoles($connection, $application, $columns);
         } finally {
             $this->databases->forget($application);
         }
@@ -76,7 +84,7 @@ class HubLinkSync
             }
         }
 
-        return ['columns' => $columns, 'to_change' => $toChange];
+        return ['columns' => $columns, 'roles' => $roles, 'to_change' => $toChange + count($roles['changes'])];
     }
 
     /**
@@ -138,6 +146,29 @@ class HubLinkSync
                 $changed += count($column['changes']);
                 $cleared += count($clears);
             }
+
+            $rolesChanged = 0;
+            if ($report['roles']['changes'] !== []) {
+                try {
+                    $connection->transaction(function () use ($connection, $report) {
+                        foreach ($report['roles']['changes'] as $change) {
+                            $connection->table('users')->where('id', $change['row_id'])->update(['role' => $change['new']]);
+                        }
+                    });
+
+                    // Roles are words, not ids: the old and new role are in the label.
+                    $run->changes()->createMany(array_map(fn ($change) => [
+                        'table_name' => 'users',
+                        'column_name' => 'role',
+                        'row_id' => $change['row_id'],
+                        'label' => mb_substr("{$change['label']}: {$change['old']} → {$change['new']}", 0, 255),
+                    ], $report['roles']['changes']));
+                    $rolesChanged = count($report['roles']['changes']);
+                } catch (Throwable $e) {
+                    report($e);
+                    $failed = true;
+                }
+            }
         } finally {
             $this->databases->forget($application);
         }
@@ -145,6 +176,7 @@ class HubLinkSync
         $run->update([
             'changed' => $changed,
             'cleared' => $cleared,
+            'roles_changed' => $rolesChanged,
             'blocked' => $blocked,
             'outcome' => $blocked || $failed ? 'problems' : 'done',
         ]);
@@ -152,11 +184,86 @@ class HubLinkSync
         $this->audit->recordFor($actor, AuditEvent::HubLinksSynced, "Synced {$application->name}'s links to IMIS", $application, [
             'changed' => $changed,
             'cleared' => $cleared,
+            'roles_changed' => $rolesChanged,
             'blocked' => $blocked,
             'failed' => $failed,
         ]);
 
         return $run;
+    }
+
+    /**
+     * Each linked person's role in the system against their IMIS grant. The
+     * person is the one the `users.imis_user_id` check found, so a row that
+     * is about to be remapped takes its new person's role.
+     *
+     * @param  list<array<string, mixed>>  $columns  the link columns' checks
+     * @return array{changes: list<array{row_id: int, label: string, user_id: int, old: string, new: string}>, ungranted: int}
+     */
+    private function checkRoles(Connection $connection, Application $application, array $columns): array
+    {
+        $result = ['changes' => [], 'ungranted' => 0];
+        $links = collect($columns)->first(fn ($column) => $column['table'] === 'users' && $column['column'] === 'imis_user_id');
+        $columnNames = $links ? $connection->getSchemaBuilder()->getColumnListing('users') : [];
+
+        if (! $links || $links['blocked'] !== null || ! in_array('role', $columnNames, true)) {
+            return $result;
+        }
+
+        $moved = array_column($links['changes'], 'new', 'row_id');
+        $unmatched = array_flip(array_column($links['unmatched'], 'row_id'));
+        $grants = $application->accessGrants()->with('role:id,code')->get()->mapWithKeys(fn ($access) => [$access->user_id => $access->role?->code]);
+        $select = array_values(array_intersect(['id', 'username', 'email', 'name', 'imis_user_id', 'role'], $columnNames));
+        $rows = $connection->table('users')->whereNotNull('imis_user_id')->orderBy('id')->get($select);
+        $spellings = $rows->pluck('role')->filter()->map(fn ($role) => (string) $role)->unique()->all();
+
+        foreach ($rows as $row) {
+            $row = (array) $row;
+            $rowId = (int) $row['id'];
+            if (isset($unmatched[$rowId])) {
+                continue;
+            }
+
+            $code = $grants->get($moved[$rowId] ?? (int) $row['imis_user_id']);
+            if ($code === null) {
+                $result['ungranted']++;
+
+                continue;
+            }
+
+            $current = (string) ($row['role'] ?? '');
+            $new = $this->spelledAsSystem($code, $spellings);
+            if ($current === $new) {
+                continue;
+            }
+
+            $result['changes'][] = [
+                'row_id' => $rowId,
+                'label' => (string) ($row['username'] ?? $row['email'] ?? $row['name'] ?? "#{$rowId}"),
+                'user_id' => $moved[$rowId] ?? (int) $row['imis_user_id'],
+                'old' => $current === '' ? 'no role' : $current,
+                'new' => $new,
+            ];
+        }
+
+        return $result;
+    }
+
+    /**
+     * An IMIS role code as the system writes it: some systems use a hyphen
+     * where IMIS has an underscore (or the other way round).
+     *
+     * @param  list<string>  $spellings  the roles the system's rows already hold
+     */
+    private function spelledAsSystem(string $code, array $spellings): string
+    {
+        foreach ([strtr($code, '_', '-'), strtr($code, '-', '_')] as $variant) {
+            if ($variant !== $code && in_array($variant, $spellings, true) && ! in_array($code, $spellings, true)) {
+                return $variant;
+            }
+        }
+
+        return $code;
     }
 
     /**
