@@ -1,4 +1,5 @@
 <script setup>
+import UploadProgress from '../../Components/Forms/UploadProgress.vue';
 import FileInput from '@cscro8/ui/Components/Forms/FileInput.vue';
 import InputLabel from '@cscro8/ui/Components/Forms/InputLabel.vue';
 import { computed, ref, watch } from 'vue';
@@ -356,7 +357,8 @@ const field = 'mt-1 block w-full';
                 </div>
             </form>
 
-            <div class="mt-6 flex justify-end gap-3">
+            <div class="mt-6 flex items-center justify-end gap-3">
+                <UploadProgress :form="form" :when="!!(form.attachment || form.clearance)" class="mr-auto" />
                 <Link href="/my/leave/applications" class="rounded-md border border-border bg-surface px-4 py-2 text-sm font-medium text-text hover:bg-surface-muted">Cancel</Link>
                 <Button type="submit" form="leave-apply-form" variant="success" :loading="form.processing">{{ resubmitting ? 'Resubmit' : 'Submit application' }}</Button>
             </div>

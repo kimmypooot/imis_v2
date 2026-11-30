@@ -1,4 +1,5 @@
 <script setup>
+import UploadProgress from '../../../Components/Forms/UploadProgress.vue';
 import { computed, ref } from 'vue';
 import { Head, router, useForm } from '@inertiajs/vue3';
 import AdminLayout from '../../../Layouts/AdminLayout.vue';
@@ -88,6 +89,7 @@ const rows = computed(() => (props.preview ? props.preview.rows.filter((row) => 
                     <FileInput id="import-file" v-model="upload.file" accept=".csv,text/csv" required :invalid="!!upload.errors.file" />
                 </FormGroup>
                 <Button type="submit" :loading="upload.processing" :disabled="!upload.file">Check the file</Button>
+                <UploadProgress :form="upload" processing-label="Checking the file…" class="self-center" />
             </form>
         </Card>
 

@@ -1,4 +1,5 @@
 <script setup>
+import UploadProgress from '../../../../Components/Forms/UploadProgress.vue';
 import { computed, ref } from 'vue';
 import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import AdminLayout from '../../../../Layouts/AdminLayout.vue';
@@ -348,6 +349,7 @@ const submitNosi = () => nosiForm.post('/admin/hr/salary-notices/nosi', { preser
             </div>
         </form>
         <template #footer>
+            <UploadProgress :form="fileForm" class="mr-auto" />
             <Button variant="ghost" @click="filing = null">Cancel</Button>
             <Button type="submit" form="file-form" icon="upload" :loading="fileForm.processing" :disabled="!fileForm.file">File in the 201 File</Button>
         </template>
@@ -380,6 +382,7 @@ const submitNosi = () => nosiForm.post('/admin/hr/salary-notices/nosi', { preser
             <p class="text-xs text-text-muted">Files that match no notice are listed afterwards, so you can file them one by one.</p>
         </form>
         <template #footer>
+            <UploadProgress :form="bulkForm" class="mr-auto" />
             <Button variant="ghost" @click="bulkOpen = false">Cancel</Button>
             <Button type="submit" form="bulk-form" icon="upload" :loading="bulkForm.processing" :disabled="!bulkForm.files.length">
                 {{ bulkForm.files.length ? `File ${bulkForm.files.length} ${bulkForm.files.length === 1 ? 'copy' : 'copies'}` : 'File copies' }}

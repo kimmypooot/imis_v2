@@ -1,4 +1,5 @@
 <script setup>
+import UploadProgress from '../Forms/UploadProgress.vue';
 import { computed, ref, useId, watch } from 'vue';
 import { router, useForm } from '@inertiajs/vue3';
 import Modal from '@cscro8/ui/Components/Feedback/Modal.vue';
@@ -64,12 +65,21 @@ const submit = () => {
 };
 
 const photoError = ref(null);
+const photoProgress = ref(null);
+const photoOutcome = ref(null);
 const uploadPhoto = (file) => {
     photoError.value = null;
     router.post(`${url.value}/photo`, { profile_photo: file }, {
         forceFormData: true,
         preserveScroll: true,
-        onError: (errors) => (photoError.value = errors.profile_photo),
+        onStart: () => (photoOutcome.value = null),
+        onProgress: (progress) => (photoProgress.value = progress),
+        onFinish: () => (photoProgress.value = null),
+        onSuccess: () => (photoOutcome.value = 'success'),
+        onError: (errors) => {
+            photoError.value = errors.profile_photo;
+            photoOutcome.value = 'error';
+        },
     });
 };
 
@@ -92,6 +102,7 @@ const removePhoto = async () => {
                 >
                     Remove photo
                 </button>
+                <UploadProgress :progress="photoProgress" :outcome="photoOutcome" />
             </PhotoPicker>
 
             <form :id="`${id}-form`" class="space-y-4" novalidate @submit.prevent="submit">

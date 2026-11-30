@@ -1,4 +1,5 @@
 <script setup>
+import UploadProgress from '../../Forms/UploadProgress.vue';
 import FileInput from '@cscro8/ui/Components/Forms/FileInput.vue';
 import { computed, ref, watch } from 'vue';
 import { router, useForm, usePage } from '@inertiajs/vue3';
@@ -136,6 +137,7 @@ const replaced = computed(() => (preview.value?.sections ?? []).filter((section)
         </div>
 
         <template #footer>
+            <UploadProgress :form="form" processing-label="Reading the file…" class="mr-auto" />
             <Button variant="secondary" @click="close" icon="close">Cancel</Button>
             <Button v-if="!preview" :disabled="!form.file || form.processing" @click="upload">
                 <Icon name="documentText" size="sm" />

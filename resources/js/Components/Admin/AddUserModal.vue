@@ -1,4 +1,5 @@
 <script setup>
+import UploadProgress from '../Forms/UploadProgress.vue';
 import { computed } from 'vue';
 import { useForm } from '@inertiajs/vue3';
 import Modal from '@cscro8/ui/Components/Feedback/Modal.vue';
@@ -132,6 +133,7 @@ const submit = () => {
         </form>
 
         <template #footer>
+            <UploadProgress :form="form" :when="!!form.profile_photo" class="mr-auto" />
             <Button variant="secondary" @click="close" icon="close">Cancel</Button>
             <Button type="submit" form="add-user-form" variant="success" :loading="form.processing" icon="plus">Add User</Button>
         </template>

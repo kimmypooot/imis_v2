@@ -1,4 +1,5 @@
 <script setup>
+import UploadProgress from '../../../../Components/Forms/UploadProgress.vue';
 import { computed, ref, watch } from 'vue';
 import { Head, Link, router, useForm, useHttp } from '@inertiajs/vue3';
 import AdminLayout from '../../../../Layouts/AdminLayout.vue';
@@ -516,6 +517,7 @@ const destroyItem = async (item) => {
             </div>
         </form>
         <template #footer>
+            <UploadProgress :form="fileForm" class="mr-auto" />
             <Button variant="ghost" @click="filing = null">Cancel</Button>
             <Button type="submit" form="file-form" icon="upload" :loading="fileForm.processing" :disabled="!fileForm.file">File in the 201 File</Button>
         </template>

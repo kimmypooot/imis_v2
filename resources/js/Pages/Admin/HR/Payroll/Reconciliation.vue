@@ -1,4 +1,5 @@
 <script setup>
+import UploadProgress from '../../../../Components/Forms/UploadProgress.vue';
 import { computed, ref } from 'vue';
 import { Head, router, useForm } from '@inertiajs/vue3';
 import AdminLayout from '../../../../Layouts/AdminLayout.vue';
@@ -68,6 +69,7 @@ const signed = (amount) => `${amount > 0 ? '+' : '−'}${formatPeso(Math.abs(amo
                 <InputError :message="form.errors.file" />
             </div>
             <Button type="submit" :loading="form.processing" :disabled="!form.file"><Icon name="checkCircle" size="sm" />Compare</Button>
+            <UploadProgress :form="form" processing-label="Comparing…" class="self-center" />
         </form>
     </Card>
 

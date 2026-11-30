@@ -1,4 +1,5 @@
 <script setup>
+import UploadProgress from '../../../../Components/Forms/UploadProgress.vue';
 import InputLabel from '@cscro8/ui/Components/Forms/InputLabel.vue';
 import { computed, ref } from 'vue';
 import { Head, Link, router, useForm } from '@inertiajs/vue3';
@@ -9,7 +10,6 @@ import Button from '@cscro8/ui/Components/UI/Button.vue';
 import Badge from '@cscro8/ui/Components/UI/Badge.vue';
 import Icon from '@cscro8/ui/Components/UI/Icon.vue';
 import ActionButton from '@cscro8/ui/Components/UI/ActionButton.vue';
-import ProgressBar from '@cscro8/ui/Components/UI/ProgressBar.vue';
 import DataTable from '@cscro8/ui/Components/UI/DataTable.vue';
 import CellFacts from '@cscro8/ui/Components/UI/CellFacts.vue';
 import FilterButtons from '@cscro8/ui/Components/UI/FilterButtons.vue';
@@ -207,12 +207,12 @@ const importColumns = [
 
                 <div class="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
                     <p class="text-sm text-text-muted">{{ number(punches) }} punches on file.</p>
-                    <Button type="submit" :loading="form.processing" :disabled="!form.file"><Icon name="download" size="sm" />Upload</Button>
+                    <div class="flex flex-wrap items-center gap-3">
+                        <UploadProgress :form="form" processing-label="Reading the file and notifying employees…" />
+                        <Button type="submit" :loading="form.processing" :disabled="!form.file"><Icon name="download" size="sm" />Upload</Button>
+                    </div>
                 </div>
             </form>
-            <div v-if="form.processing" class="mt-3" role="status">
-                <ProgressBar :value="form.progress?.percentage ?? null" :label="form.progress && form.progress.percentage < 100 ? 'Sending the file' : 'Reading the file and notifying employees'" show-label show-value />
-            </div>
 
             <div v-if="result" class="mt-4 rounded-md border border-border bg-surface-muted p-4 text-sm" role="status">
                 <p class="font-medium text-text">Uploaded {{ result.file_name }}<template v-if="result.first_punch_at">, covering {{ formatCalendarDate(result.first_punch_at) }} to {{ formatCalendarDate(result.last_punch_at) }}</template></p>

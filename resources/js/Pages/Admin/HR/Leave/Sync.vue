@@ -1,4 +1,5 @@
 <script setup>
+import UploadProgress from '../../../../Components/Forms/UploadProgress.vue';
 import InputLabel from '@cscro8/ui/Components/Forms/InputLabel.vue';
 import { computed, ref, watch } from 'vue';
 import { Head, router, useForm } from '@inertiajs/vue3';
@@ -115,6 +116,7 @@ const discard = () => router.delete('/admin/hr/leave/sync');
                     <InputError :message="form.errors.file" />
                 </div>
                 <Button type="submit" :loading="form.processing" :disabled="!form.file"><Icon name="checkCircle" size="sm" />Check the file</Button>
+                <UploadProgress :form="form" processing-label="Checking the file…" class="self-center" />
             </form>
         </Card>
 

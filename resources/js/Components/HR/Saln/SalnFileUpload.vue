@@ -1,4 +1,5 @@
 <script setup>
+import UploadProgress from '../../Forms/UploadProgress.vue';
 import { useForm } from '@inertiajs/vue3';
 import Card from '@cscro8/ui/Components/UI/Card.vue';
 import Button from '@cscro8/ui/Components/UI/Button.vue';
@@ -34,7 +35,10 @@ const submit = () => form.post(props.url, { preserveScroll: true, forceFormData:
                 :hint="`PDF, JPG or PNG, up to ${Math.round(maxKilobytes / 1024)} MB. Filed privately in the 201 File.`"
             />
             <InputError :message="form.errors.file" />
-            <Button type="submit" variant="success" icon="upload" :loading="form.processing" :disabled="!form.file">File in the 201 File</Button>
+            <div class="flex flex-wrap items-center gap-3">
+                <Button type="submit" variant="success" icon="upload" :loading="form.processing" :disabled="!form.file">File in the 201 File</Button>
+                <UploadProgress :form="form" />
+            </div>
         </form>
     </Card>
 </template>

@@ -1,4 +1,5 @@
 <script setup>
+import UploadProgress from '../Forms/UploadProgress.vue';
 import { computed, ref, watch } from 'vue';
 import { router, useForm } from '@inertiajs/vue3';
 import Modal from '@cscro8/ui/Components/Feedback/Modal.vue';
@@ -117,13 +118,24 @@ const grantingSuperAdmin = computed(
 );
 
 const photoError = ref(null);
+const photoProgress = ref(null);
+const photoOutcome = ref(null);
 const uploadPhoto = (file) => {
     photoError.value = null;
     router.post(`/users/${props.user.id}/photo`, { profile_photo: file }, {
         forceFormData: true,
         preserveScroll: true,
-        onSuccess: () => toast.success('Profile photo updated.'),
-        onError: (errors) => (photoError.value = errors.profile_photo),
+        onStart: () => (photoOutcome.value = null),
+        onProgress: (progress) => (photoProgress.value = progress),
+        onFinish: () => (photoProgress.value = null),
+        onSuccess: () => {
+            photoOutcome.value = 'success';
+            toast.success('Profile photo updated.');
+        },
+        onError: (errors) => {
+            photoError.value = errors.profile_photo;
+            photoOutcome.value = 'error';
+        },
     });
 };
 
@@ -216,6 +228,7 @@ const close = () => emit('close');
                                 >
                                     Remove photo
                                 </button>
+                                <UploadProgress :progress="photoProgress" :outcome="photoOutcome" />
                             </PhotoPicker>
 
                             <UserProfileFields

@@ -1,4 +1,5 @@
 <script setup>
+import UploadProgress from '../../../../Components/Forms/UploadProgress.vue';
 import EmptyState from '@cscro8/ui/Components/UI/EmptyState.vue';
 import InputLabel from '@cscro8/ui/Components/Forms/InputLabel.vue';
 import { computed, ref } from 'vue';
@@ -74,6 +75,7 @@ const discard = () => router.delete('/admin/hr/plantilla-sheet');
                     <InputError :message="form.errors.file" />
                 </div>
                 <Button type="submit" :loading="form.processing" :disabled="!form.file"><Icon name="checkCircle" size="sm" />Check the file</Button>
+                <UploadProgress :form="form" processing-label="Checking the file…" class="self-center" />
             </form>
         </Card>
 
