@@ -53,7 +53,7 @@ class HubLinkSyncController extends Controller
         return back()->with('status', match ($result['status']) {
             'unavailable' => "{$application->name}: {$result['error']}",
             'up_to_date' => "{$application->name} is up to date.",
-            default => "{$application->name}: {$result['to_change']} ".str('link')->plural($result['to_change']).' to fix.',
+            default => "{$application->name}: {$result['to_change']} to fix.",
         });
     }
 
@@ -89,7 +89,7 @@ class HubLinkSyncController extends Controller
         // Show the state after the sync rather than the stale preview.
         $this->runCheck($request, $application, $sync);
 
-        $message = "{$application->name}: {$run->changed} changed, {$run->cleared} cleared.";
+        $message = "{$application->name}: {$run->changed} changed, {$run->cleared} cleared, {$run->roles_changed} ".str('role')->plural($run->roles_changed).' changed.';
 
         return $run->outcome === 'done'
             ? back()->with('status', $message)
@@ -194,6 +194,7 @@ class HubLinkSyncController extends Controller
                 'by' => $last->user?->name ?? 'Console',
                 'changed' => $last->changed,
                 'cleared' => $last->cleared,
+                'roles_changed' => $last->roles_changed,
                 'outcome' => $last->outcome,
             ] : null,
         ];

@@ -2447,7 +2447,12 @@ dashboard described in earlier phases.
   Name overrides (`hub_link_name_overrides`) cover married names and other
   spellings. Unmatched rows are cleared when the column allows NULL;
   columns that would get two rows on one person, or unmatched rows in a
-  NOT NULL column, are left untouched. Check only reads; Sync re-checks,
+  NOT NULL column, are left untouched. Roles follow the links: each linked
+  `users.role` is set to the person's IMIS System Access role code (in the
+  system's own spelling, `field-office` for `field_office`), as their next
+  sign-in would; people with no IMIS role are left alone, since some
+  systems then give a default role. IMIS grants are never changed. Check
+  only reads; Sync re-checks,
   writes each column in a transaction and keeps every old value
   (`hub_link_sync_runs` / `hub_link_sync_changes`, CSV from "Last sync").
   `php artisan imis:sync-hub-links [system] [--apply]` does the same

@@ -70,9 +70,16 @@ class SyncHubLinks extends Command
                 }
             }
 
+            if ($report['roles']['changes'] !== []) {
+                $this->line('   '.str_pad('users.role (from IMIS)', 40).count($report['roles']['changes']).' to change');
+                foreach ($report['roles']['changes'] as $change) {
+                    $this->line("      #{$change['row_id']} {$change['label']}: {$change['old']} -> {$change['new']}");
+                }
+            }
+
             if ($this->option('apply') && $report['to_change'] > 0) {
                 $run = $sync->apply($system, null);
-                $this->info("   synced: {$run->changed} changed, {$run->cleared} cleared");
+                $this->info("   synced: {$run->changed} changed, {$run->cleared} cleared, {$run->roles_changed} roles changed");
                 $problems = $problems || $run->outcome !== 'done';
             }
         }

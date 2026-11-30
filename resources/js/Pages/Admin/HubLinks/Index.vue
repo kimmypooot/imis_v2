@@ -20,8 +20,9 @@ defineOptions({ layout: AdminLayout });
 /**
  * Hub Links Sync: each connected system keeps its own copy of a person,
  * linked to IMIS by id. This page checks those links against IMIS (by
- * username, email, then name) and fixes them. A check changes nothing; a sync
- * runs a fresh check, writes it, and keeps the old values for download.
+ * username, email, then name) and fixes them, and sets each person's role in
+ * the system to their IMIS System Access role. A check changes nothing; a
+ * sync runs a fresh check, writes it, and keeps the old values.
  */
 const props = defineProps({
     systems: { type: Array, required: true },
@@ -56,12 +57,16 @@ const sync = async (system) => {
     const cleared = system.report.columns
         .filter((column) => !column.blocked)
         .reduce((sum, column) => sum + column.unmatched.filter((row) => row.action === 'cleared').length, 0);
+    const roles = system.report.roles?.changes.length ?? 0;
+    const links = system.to_change - cleared - roles;
+    const parts = [
+        links && `${links} link(s) will point to the right IMIS account`,
+        cleared && `${cleared} that match nobody will be cleared`,
+        roles && `${roles} role(s) will be set to the person's role in IMIS`,
+    ].filter(Boolean);
     const confirmed = await confirm({
         title: `Fix ${system.name}'s links?`,
-        text:
-            `${system.to_change - cleared} link(s) will point to the right IMIS account` +
-            (cleared ? ` and ${cleared} that match nobody will be cleared` : '') +
-            '. IMIS checks again first and keeps the old values, which you can download afterwards.',
+        text: `${parts.join('; ')}. IMIS checks again first and keeps the old values, which you can download afterwards.`,
         confirmText: 'Sync',
     });
     if (confirmed) post(`/admin/hub-links/${system.id}/sync`, `sync-${system.id}`);
@@ -128,7 +133,7 @@ const removeOverride = async (override) => {
                         <a :href="`/admin/hub-links/runs/${row.last_run.id}`" class="text-sm text-link hover:underline" title="Download the old and new values">
                             {{ formatDateTime(row.last_run.at) }}
                         </a>
-                        <p class="text-xs text-text-muted">{{ row.last_run.by }} · {{ row.last_run.changed }} changed, {{ row.last_run.cleared }} cleared</p>
+                        <p class="text-xs text-text-muted">{{ row.last_run.by }} · {{ row.last_run.changed }} changed, {{ row.last_run.cleared }} cleared, {{ row.last_run.roles_changed }} roles</p>
                     </template>
                     <span v-else class="text-text-muted">—</span>
                 </template>
@@ -186,6 +191,18 @@ const removeOverride = async (override) => {
                     </li>
                     <li v-for="row in column.unmatched" :key="`u${row.row_id}`" class="border-b border-border px-3 py-1.5 text-warning-fg last:border-b-0">
                         #{{ row.row_id }} {{ row.label }}: {{ row.old }} → {{ row.action === 'cleared' ? 'cleared' : 'left as is' }} ({{ row.why }})
+                    </li>
+                </ul>
+            </section>
+            <section v-if="opened().report.roles?.changes.length" class="space-y-2">
+                <h3 class="font-mono text-sm font-semibold text-text">users.role</h3>
+                <p class="text-sm text-text-muted">
+                    Each person's role in the system is set to their role in IMIS System Access, as it would be at their next sign-in.
+                    {{ opened().report.roles.changes.length }} to change<template v-if="opened().report.roles.ungranted"> · {{ opened().report.roles.ungranted }} with no role in IMIS (left as is)</template>
+                </p>
+                <ul class="max-h-64 overflow-auto rounded-md border border-border font-mono text-xs">
+                    <li v-for="change in opened().report.roles.changes" :key="`r${change.row_id}`" class="border-b border-border px-3 py-1.5 last:border-b-0">
+                        #{{ change.row_id }} {{ change.label }}: {{ change.old }} → {{ change.new }}
                     </li>
                 </ul>
             </section>
