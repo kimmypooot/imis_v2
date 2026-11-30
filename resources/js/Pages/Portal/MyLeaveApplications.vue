@@ -11,6 +11,7 @@ import StatusBadge from '@cscro8/ui/Components/UI/StatusBadge.vue';
 import Icon from '@cscro8/ui/Components/UI/Icon.vue';
 import { formatCalendarDate, formatDate } from '../../Utils/datetime';
 import { leaveDates, leaveStatusTones } from '../../Components/HR/leaveStatus';
+import LeaveTracker from '../../Components/HR/LeaveTracker.vue';
 
 defineOptions({ layout: PortalLayout });
 
@@ -20,6 +21,8 @@ defineOptions({ layout: PortalLayout });
  */
 const props = defineProps({
     applications: { type: Array, required: true },
+    // Those under way, with their approval trail.
+    inProgress: { type: Array, default: () => [] },
 });
 
 const columns = [
@@ -69,6 +72,10 @@ const rows = computed(() => props.applications.filter(matches[filter.value]));
 
     <div class="space-y-3">
         <FilterTiles v-model="filter" label="Filter applications" :options="stats.map((stat) => ({ value: stat.key, label: stat.label, count: stat.value, icon: stat.icon, tone: stat.tone }))" />
+
+        <Card v-if="inProgress.length" title="In progress" icon="activity" description="Where each application under way stands, step by step.">
+            <LeaveTracker :applications="inProgress" />
+        </Card>
 
         <Card title="Applications" icon="clipboard">
             <DataTable :columns="columns" :rows="rows" caption="My leave applications" export-name="imis-my-leave-applications" :empty-text="applications.length ? 'None match this filter.' : 'You haven\'t filed any leave yet.'">

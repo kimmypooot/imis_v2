@@ -9,6 +9,7 @@ import Icon from '@cscro8/ui/Components/UI/Icon.vue';
 import Card from '@cscro8/ui/Components/UI/Card.vue';
 import EmptyState from '@cscro8/ui/Components/UI/EmptyState.vue';
 import LeaveCard from '../../Components/HR/LeaveCard.vue';
+import LeaveTracker from '../../Components/HR/LeaveTracker.vue';
 
 defineOptions({ layout: PortalLayout });
 
@@ -24,6 +25,8 @@ defineProps({
     balances: { type: Array, default: () => [] },
     card: { type: Object, default: null },
     monthly: { type: Object, default: null },
+    // Applications under way, newest first: the latest is tracked here.
+    inProgress: { type: Array, default: () => [] },
 });
 
 const { busy, handlers } = useBusy();
@@ -50,8 +53,8 @@ const shortcuts = [
         </template>
     </PageHeader>
 
-    <div v-if="hasRecord" class="space-y-6">
-        <nav aria-label="Leave shortcuts" class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+    <div v-if="hasRecord" class="space-y-3">
+        <nav aria-label="Leave shortcuts" class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
             <Link
                 v-for="shortcut in shortcuts"
                 :key="shortcut.href"
@@ -68,6 +71,15 @@ const shortcuts = [
                 <Icon name="arrowRight" size="sm" class="shrink-0 text-text-muted transition-transform group-hover:translate-x-0.5 group-hover:text-link" />
             </Link>
         </nav>
+
+        <Card v-if="inProgress.length" title="Your latest application" icon="activity">
+            <template #actions>
+                <Link href="/my/leave/applications" class="text-sm font-medium text-link hover:underline">
+                    {{ inProgress.length > 1 ? `${inProgress.length - 1} more in progress` : 'All applications' }}
+                </Link>
+            </template>
+            <LeaveTracker :applications="inProgress.slice(0, 1)" />
+        </Card>
 
         <BusyRegion :busy="busy">
         <LeaveCard :year="year" :years="years" :balances="balances" :card="card" :monthly="monthly" @year="changeYear" />

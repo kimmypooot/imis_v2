@@ -550,6 +550,22 @@ class LeaveApplications
         return ApprovalTrail::make($trail, $summary);
     }
 
+    /**
+     * An employee's applications still under way (for review, or returned to
+     * them to correct), newest first, each with its approval trail: the
+     * tracker on My Leave and My Leave Applications.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function inProgress(Employee $employee): array
+    {
+        return LeaveApplication::query()->where('employee_id', $employee->id)
+            ->whereIn('status', [LeaveApplicationStatus::ForReview, LeaveApplicationStatus::Returned])
+            ->with(['leaveType', 'employee.user'])->latest('submitted_at')->latest('id')->get()
+            ->map(fn (LeaveApplication $application) => [...$this->present($application), 'trail' => $this->trail($application)])
+            ->values()->all();
+    }
+
     // ── Internals ────────────────────────────────────────────────────
 
     /** Within the advance-filing period (or after the start): too late unless an emergency. */

@@ -391,6 +391,30 @@ class LeaveApplicationTest extends TestCase
         $list()->assertInertia(fn (Assert $page) => $page->where('applications.0.waiting_for', null));
     }
 
+    public function test_my_leave_pages_track_the_applications_still_under_way(): void
+    {
+        $returned = $this->file();
+        $this->act($this->supervisor, $returned, 'returned', 'Wrong dates');
+        $pending = $this->file(data: $this->vacation(['date_from' => '2026-06-22', 'date_to' => '2026-06-22']));
+        $this->act($this->supervisor, $pending, 'recommended');
+        $approved = $this->file(data: $this->vacation(['date_from' => '2026-06-23', 'date_to' => '2026-06-23']));
+        $this->act($this->supervisor, $approved, 'recommended');
+        $this->act($this->hr, $approved, 'certified');
+        $this->act($this->head, $approved, 'approved');
+
+        // Only those under review or returned, newest first, each with its trail: waiting on HR after the supervisor.
+        $tracked = fn (Assert $page) => $page
+            ->has('inProgress', 2)
+            ->where('inProgress.0.id', $pending->id)
+            ->where('inProgress.0.trail.steps.1.state', 'done')
+            ->where('inProgress.0.trail.steps.2.state', 'current')
+            ->where('inProgress.1.id', $returned->id)
+            ->where('inProgress.1.status', 'returned');
+
+        $this->actingAs($this->employee->user)->get('/my/leave/applications')->assertInertia($tracked);
+        $this->actingAs($this->employee->user)->get('/my/leave')->assertInertia($tracked);
+    }
+
     public function test_the_trail_marks_a_returned_step_and_the_final_decision(): void
     {
         $returned = $this->file();
