@@ -3,6 +3,7 @@
 namespace Tests\Feature\Admin;
 
 use App\Enums\RoleName;
+use App\Models\Activity;
 use App\Models\Employee;
 use App\Models\Feedback;
 use App\Models\PlantillaAppointment;
@@ -102,6 +103,27 @@ class TestDataResetTest extends TestCase
 
         $this->assertSame(0, DB::table('employee_documents')->count());
         Storage::disk('local')->assertExists($shared);
+    }
+
+    public function test_activities_and_system_health_records_are_deleted_and_the_plan_cut_off_stays(): void
+    {
+        $this->backupSucceeds();
+        $activity = Activity::factory()->create();
+        DB::table('activity_moves')->insert([
+            'activity_id' => $activity->id, 'from_starts_on' => '2027-03-10', 'from_ends_on' => '2027-03-10',
+            'to_starts_on' => '2027-03-17', 'to_ends_on' => '2027-03-17', 'reason' => 'Venue not available', 'created_at' => now(),
+        ]);
+        DB::table('activity_plan_cutoffs')->insert(['year' => 2027, 'cuts_off_on' => '2027-01-31', 'created_at' => now(), 'updated_at' => now()]);
+        DB::table('slow_requests')->insert(['method' => 'GET', 'route' => 'admin/hr/leave', 'duration_ms' => 2500, 'queries' => 40, 'created_at' => now()]);
+        DB::table('slow_queries')->insert(['sql_hash' => sha1('select ?'), 'sql' => 'select ?', 'source' => 'GET admin/hr/leave', 'duration_ms' => 1200, 'created_at' => now()]);
+
+        $this->actingAs($this->superAdmin())->delete('/admin/settings/test-data', ['categories' => ['activities', 'logs'], 'password' => 'password', 'confirmation' => self::PHRASE])
+            ->assertSessionHasNoErrors();
+
+        foreach (['activities', 'activity_moves', 'slow_requests', 'slow_queries'] as $table) {
+            $this->assertSame(0, DB::table($table)->count(), $table);
+        }
+        $this->assertSame(1, DB::table('activity_plan_cutoffs')->count());
     }
 
     public function test_step_increments_are_never_deleted_even_when_everything_is_ticked(): void

@@ -142,15 +142,16 @@ const id = (name) => `${props.idPrefix}-${name}`;
                 type="submit"
                 :class="{ 'w-full justify-center': stacked }"
                 :loading="form.processing"
-                :disabled="!form.current_password || !form.password || confirmState === 'mismatch'"
+                loading-text="Updating…"
+                :success="form.recentlySuccessful"
+                success-text="Password updated"
+                :disabled="(!form.current_password || !form.password || confirmState === 'mismatch') && !form.recentlySuccessful"
                 icon="check"
             >
                 {{ submitLabel }}
             </Button>
-            <p v-if="form.recentlySuccessful" class="flex items-center gap-1.5 text-xs text-success-fg" role="status">
-                <Icon name="check" size="xs" />
-                Password updated
-            </p>
+            <!-- The button shows it; this tells screen readers. -->
+            <p v-if="form.recentlySuccessful" class="sr-only" role="status">Password updated</p>
             <slot name="actions" />
         </div>
     </form>

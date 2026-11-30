@@ -129,7 +129,7 @@ const runYearStart = async () => {
                         Set supervisor: {{ employee.name }}
                     </Link>
                 </template>
-                <Button v-if="noSupervisor > NAMED || !canManage" variant="secondary" size="sm" icon="funnel" @click="onlyNoSupervisor = !onlyNoSupervisor">
+                <Button v-if="noSupervisor > NAMED || !canManage" variant="secondary" size="sm" :icon="onlyNoSupervisor ? 'close' : 'funnel'" @click="onlyNoSupervisor = !onlyNoSupervisor">
                     {{ onlyNoSupervisor ? 'Show everyone' : `Show only these ${noSupervisor}` }}
                 </Button>
             </div>
@@ -138,7 +138,7 @@ const runYearStart = async () => {
             <p>
                 {{ toRenew }} solo {{ toRenew === 1 ? "parent's ID has" : "parents' IDs have" }} expired, {{ toRenew === 1 ? 'expires' : 'expire' }} within 30 days or {{ toRenew === 1 ? 'is' : 'are' }} not on file. Solo Parent Leave can't be filed without a valid ID.
             </p>
-            <Button variant="secondary" size="sm" icon="funnel" @click="showSolo(solo === 'renew' ? '' : 'renew')">{{ solo === 'renew' ? 'Show everyone' : 'Show them' }}</Button>
+            <Button variant="secondary" size="sm" :icon="solo === 'renew' ? 'close' : 'funnel'" @click="showSolo(solo === 'renew' ? '' : 'renew')">{{ solo === 'renew' ? 'Show everyone' : 'Show them' }}</Button>
         </div>
         <p v-if="pdsSoloParents" class="rounded-md border border-warning-border bg-warning-bg px-4 py-3 text-sm text-text">
             {{ pdsSoloParents }} {{ pdsSoloParents === 1 ? 'person says' : 'people say' }} on the PDS that they are a solo parent but {{ pdsSoloParents === 1 ? 'is' : 'are' }} not marked one in leave settings, so Solo Parent Leave is hidden from them.
@@ -194,7 +194,7 @@ const runYearStart = async () => {
 
         <Card v-if="canManage" title="Accrual and year-start runs" icon="calendar" description="Both run automatically; use these only to post a month or start a year by hand. Re-running never posts twice.">
             <template #actions>
-                <Button variant="secondary" :aria-expanded="showRuns" aria-controls="leave-runs" @click="showRuns = !showRuns">{{ showRuns ? 'Hide' : 'Show' }} runs</Button>
+                <Button variant="secondary" icon-right="chevronDown" :expanded="showRuns" aria-controls="leave-runs" @click="showRuns = !showRuns">{{ showRuns ? 'Hide' : 'Show' }} runs</Button>
             </template>
             <div v-show="showRuns" id="leave-runs" class="grid gap-4 lg:grid-cols-2">
             <section class="rounded-md border border-border p-4">

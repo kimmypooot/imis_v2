@@ -149,7 +149,7 @@ const columns = computed(() => [
 
         <Card title="CSC Table IV (reference)" icon="documentText">
             <template #actions>
-                <Button variant="secondary" :icon="showTable ? 'eyeSlash' : 'eye'" :aria-expanded="showTable" aria-controls="table-iv" @click="showTable = !showTable">
+                <Button variant="secondary" :icon="showTable ? 'eyeSlash' : 'eye'" :expanded="showTable" aria-controls="table-iv" @click="showTable = !showTable">
                     {{ showTable ? 'Hide the table' : 'Show the table' }}
                 </Button>
             </template>
