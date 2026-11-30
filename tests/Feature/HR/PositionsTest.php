@@ -35,32 +35,32 @@ class PositionsTest extends TestCase
     public function test_titles_on_staff_accounts_become_positions_with_the_grade_blank(): void
     {
         $hr = $this->hr();
-        $hr->forceFill(['position' => 'Senior Human Resource Specialist'])->save();
-        User::factory()->create(['position' => ' senior human resource specialist ']);
+        $hr->forceFill(['position' => 'Senior Personnel Specialist (Senior Human Resource Specialist)'])->save();
+        User::factory()->create(['position' => ' senior personnel specialist (senior human resource specialist) ']);
         User::factory()->create(['position' => 'Attorney V']);
         Position::query()->create(['title' => 'Attorney V', 'salary_grade' => 22]);
 
         $this->actingAs($hr)->post('/admin/hr/positions/from-staff')->assertSessionHas('status', 'Added 1 position. Enter their salary grades.');
 
-        $this->assertSame(['Attorney V', 'Senior Human Resource Specialist'], Position::query()->orderBy('title')->pluck('title')->all());
-        $this->assertNull(Position::query()->where('title', 'Senior Human Resource Specialist')->value('salary_grade'));
+        $this->assertSame(['Attorney V', 'Senior Personnel Specialist (Senior Human Resource Specialist)'], Position::query()->orderBy('title')->pluck('title')->all());
+        $this->assertNull(Position::query()->where('title', 'Senior Personnel Specialist (Senior Human Resource Specialist)')->value('salary_grade'));
         $this->assertDatabaseHas('audit_logs', ['event' => 'position.added_from_staff']);
 
         $this->actingAs($hr)->get('/admin/hr/positions')->assertInertia(fn (Assert $page) => $page
-            ->where('positions.1.title', 'Senior Human Resource Specialist')
+            ->where('positions.1.title', 'Senior Personnel Specialist (Senior Human Resource Specialist)')
             ->where('positions.1.staff_count', 2));
     }
 
     public function test_setting_a_grade_adjusts_every_item_of_that_title(): void
     {
         $hr = $this->hr();
-        $first = $this->item('CSCB-SHRS-1', 'Senior Human Resource Specialist', 15);
-        $second = $this->item('CSCB-SHRS-2', 'senior human resource specialist', 15);
+        $first = $this->item('CSCB-SHRS-1', 'Senior Personnel Specialist (Senior Human Resource Specialist)', 15);
+        $second = $this->item('CSCB-SHRS-2', 'senior personnel specialist (senior human resource specialist)', 15);
         $other = $this->item('CSCB-ATY-1', 'Attorney V', 22);
 
-        $this->actingAs($hr)->post('/admin/hr/positions', ['title' => 'Senior Human Resource Specialist', 'salary_grade' => 18, 'level' => 'second'])
+        $this->actingAs($hr)->post('/admin/hr/positions', ['title' => 'Senior Personnel Specialist (Senior Human Resource Specialist)', 'salary_grade' => 18, 'level' => 'second'])
             ->assertSessionHasNoErrors()
-            ->assertSessionHas('status', 'Senior Human Resource Specialist was added; 2 plantilla items adjusted.');
+            ->assertSessionHas('status', 'Senior Personnel Specialist (Senior Human Resource Specialist) was added; 2 plantilla items adjusted.');
 
         $position = Position::query()->sole();
         foreach ([$first, $second] as $item) {
@@ -68,7 +68,7 @@ class PositionsTest extends TestCase
             $this->assertSame($position->id, $item->position_id);
             $this->assertSame(18, $item->salary_grade);
             $this->assertSame('second', $item->level->value);
-            $this->assertSame('Senior Human Resource Specialist', $item->position_title);
+            $this->assertSame('Senior Personnel Specialist (Senior Human Resource Specialist)', $item->position_title);
         }
         $this->assertNull($other->refresh()->position_id);
         $this->assertSame(22, $other->salary_grade);

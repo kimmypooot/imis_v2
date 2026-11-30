@@ -161,7 +161,7 @@ class SalnStatementTest extends TestCase
         return array_replace(SalnStatement::blank(), [
             'declarant' => [
                 'family_name' => 'DELA CRUZ', 'first_name' => 'JUAN', 'middle_initial' => 'P',
-                'position' => 'Human Resource Specialist II', 'agency' => 'Civil Service Commission Regional Office VIII',
+                'position' => 'Personnel Specialist II (Human Resource Specialist II)', 'agency' => 'Civil Service Commission Regional Office VIII',
                 'office_address' => 'Palo, Leyte',
             ],
             'real_properties' => $real,

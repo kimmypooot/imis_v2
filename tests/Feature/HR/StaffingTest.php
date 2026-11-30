@@ -156,8 +156,8 @@ class StaffingTest extends TestCase
         $ana = $this->staff('Ana', 'Director II', $leyteOne);
         $anaItem = $this->held('DIR2-1', 'Director II', $leyte, $ana);
         // Ben holds a Leyte item but was reassigned to HRD by an order.
-        $ben = $this->staff('Ben', 'Human Resource Specialist I', $this->hrd);
-        $this->held('HRS1-1', 'Human Resource Specialist I', $leyte, $ben);
+        $ben = $this->staff('Ben', 'Personnel Specialist I (Human Resource Specialist I)', $this->hrd);
+        $this->held('HRS1-1', 'Personnel Specialist I (Human Resource Specialist I)', $leyte, $ben);
         $this->reassign($ben, $leyteOne, $this->hrd, '2026-03-01', 'RO No. 5');
 
         $this->actingAs($hr)->get('/admin/hr/staffing')->assertOk()->assertInertia(fn (Assert $page) => $page

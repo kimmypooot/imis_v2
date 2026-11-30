@@ -57,7 +57,7 @@ class EmploymentCertificatesTest extends TestCase
 
         // The head of HRD signs.
         $this->hrd = OrganizationalUnit::factory()->create(['name' => 'Human Resource Division', 'code' => 'HRD']);
-        $this->chief = $this->holder('Chief Human Resource Specialist', 24, 'Juana', 'Reyes', 'female', '2015-01-01', $this->hrd->id);
+        $this->chief = $this->holder('Chief Personnel Specialist (Chief Human Resource Specialist)', 24, 'Juana', 'Reyes', 'female', '2015-01-01', $this->hrd->id);
     }
 
     public function test_only_hrd_with_the_permission_opens_the_page(): void
@@ -88,7 +88,7 @@ class EmploymentCertificatesTest extends TestCase
                     ['label' => 'Clothing Allowance', 'monthly' => null, 'annual' => 7000],
                 ])
                 ->where('signatories.0.value', $this->chief->user_id)
-                ->where('signatories.0.position', 'Chief Human Resource Specialist'));
+                ->where('signatories.0.position', 'Chief Personnel Specialist (Chief Human Resource Specialist)'));
     }
 
     public function test_someone_without_a_plantilla_item_gets_a_reason_instead_of_a_draft(): void
@@ -303,7 +303,7 @@ class EmploymentCertificatesTest extends TestCase
             'sex' => 'male',
             'purpose' => 'for whatever legal purpose this may serve him.',
             'signatory_user_id' => $this->chief->user_id,
-            'signatory_position' => 'Chief Human Resource Specialist',
+            'signatory_position' => 'Chief Personnel Specialist (Chief Human Resource Specialist)',
             'rows' => [['label' => 'Basic Salary', 'monthly' => 20000, 'annual' => null]],
             ...$overrides,
         ];

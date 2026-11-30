@@ -246,7 +246,6 @@ silently dropped by Eloquent rather than mass-assigned.
 
 | Method | URI                        | Name                     | Permission required |
 |--------|-----------------------------|---------------------------|----------------------|
-| GET    | `/authorization-demo`       | `authorization.demo`      | any authenticated user; registered only under `APP_ENV=local` |
 | GET    | `/roles`                    | `roles.index`              | `roles.view` |
 | GET    | `/roles/create`             | `roles.create`             | `roles.create` |
 | POST   | `/roles`                    | `roles.store`              | `roles.create` |
@@ -282,11 +281,9 @@ a nav link). This is explicitly **not** a security boundary — every route
 it could be used to hide is independently authorized server-side, so
 manually visiting a hidden URL without permission still returns 403.
 
-**Demonstration page**: `/authorization-demo`
-(`AuthorizationDemoController` → `resources/js/Pages/Authorization/Demo.vue`)
-shows the authenticated user's roles, permissions, and the result of
-example server-computed `hasRole()`/`can()` checks. It is not the future
-admin dashboard.
+The Phase 2 demonstration page (`/authorization-demo`) was removed in
+December 2026; the permission preview (Admin-3) shows what a role or user
+can do.
 
 ## UI/UX Design System & Application Shell — IMPLEMENTED (Phase 3)
 
@@ -432,7 +429,7 @@ Key components:
   wrappers around `AppShell` that just supply their own nav config
   (`Utils/navigation.js` → `portalNavItems` / `adminNavItems`). `Dashboard`
   (Phase 1) uses `PortalLayout`; `/roles`, `/permissions`,
-  `/authorization-demo`, `/design-system` (Phase 2 + this phase) use
+  `/design-system` (Phase 2 + this phase) use
   `AdminLayout` — both are live demonstrations of the shell, not separate
   one-off page layouts.
 
@@ -917,7 +914,7 @@ the admin sidebar and the admin dashboard — neither hardcodes its own
 module list. `adminModuleGroups` groups each module under a label
 (`Portal Management`, `Access Management`, …), and `adminNavItems` spreads
 those groups alongside a few ungrouped utility links (Administration,
-Authorization demo, Design system). A module belongs in a group once it
+Design system). A module belongs in a group once it
 has a real admin index route — `Users` is deliberately absent from both,
 since only a per-user show/assign-roles route exists today, not a listing
 page; adding a `users.index` admin screen is what would earn it a slot.
@@ -2313,7 +2310,7 @@ dashboard described in earlier phases.
     Changelog, Active Sessions, Login History, System Access Logs,
     Security Logs, Admin Audit Log. Then the new-only modules: System
     Settings, Backup Database, IMIS Roles, Permissions.
-  - **Developer** (Authorization demo, Design system): `localOnly`. It is
+  - **Developer** (Design system): `localOnly`. It is
     shown only when the shared `app.local` prop is true, and its routes
     are registered only under `APP_ENV=local`, so they 404 everywhere
     else.
@@ -4162,10 +4159,10 @@ history (HR-1b) each time.
   - "Certified correct" over the certifying officer's name and position
     (System Settings → Human Resources: `hr_certifying_officer_name`,
     `hr_certifying_officer_position`). The position is a dropdown: Chief
-    Human Resource Specialist, Human Resource Division; Director IV; or
+    Personnel Specialist (Chief Human Resource Specialist), Human Resource Division; Director IV; or
     Director III (`App\Support\HR\CertifyingOfficer::POSITIONS`). The name
     defaults to whoever holds that position's plantilla item now (the Chief
-    HRS item in the office coded HRD); a typed name overrides it, and a
+    Personnel Specialist item in the office coded HRD); a typed name overrides it, and a
     vacant or ambiguous position prints a blank line
 - **Employees:** Portal → **My Service Record** (`/my/service-record`) is
   read-only. Its print is marked "Copy for reference, not certified",
@@ -4785,7 +4782,7 @@ approved by the head of HRD or whoever is designated head of HRD.
 ### Payslips (`PayslipRequests`, `PayslipApprovers`)
 - The employee asks for a month whose payroll is final (one open request
   per month); the approvers are told under the bell.
-- **Approvers:** the holder of the Chief Human Resource Specialist item at
+- **Approvers:** the holder of the Chief Personnel Specialist item at
   the office coded `HRD`, plus anyone designated head of HRD (HR-1b
   designation as head of office) while it runs. A designated head is
   recorded as acting for the Chief. Nobody decides their own; with no

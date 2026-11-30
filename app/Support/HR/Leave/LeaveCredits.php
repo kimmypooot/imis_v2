@@ -113,6 +113,35 @@ class LeaveCredits
         return ! $employee->is_solo_parent && ($employee->pdsProfile?->questions['q40c'] ?? null) === true;
     }
 
+    /** A Solo Parent ID expiring within this many days is flagged for renewal. */
+    public const SOLO_PARENT_ID_NOTICE_DAYS = 30;
+
+    /**
+     * Where someone marked a solo parent stands with their ID, for HR's
+     * list of solo parents: `valid` (no expiry, or more than 30 days left),
+     * `expiring` (30 days or fewer), `expired`, or `no_id` (none on file).
+     * Null for anyone not marked one. The ID number itself is never included.
+     *
+     * @return ?array{status: string, valid_until: ?string}
+     */
+    public function soloParentStatus(Employee $employee): ?array
+    {
+        if (! $employee->is_solo_parent) {
+            return null;
+        }
+
+        $expiry = $employee->solo_parent_id_expiry;
+        $status = match (true) {
+            blank($employee->solo_parent_id_number) => 'no_id',
+            $expiry === null => 'valid',
+            $expiry->lt(today()) => 'expired',
+            $expiry->lte(today()->addDays(self::SOLO_PARENT_ID_NOTICE_DAYS)) => 'expiring',
+            default => 'valid',
+        };
+
+        return ['status' => $status, 'valid_until' => $expiry?->toDateString()];
+    }
+
     /**
      * @return Collection<int, LeaveType>
      */

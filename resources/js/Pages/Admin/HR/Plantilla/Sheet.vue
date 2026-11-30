@@ -11,6 +11,7 @@ import Button from '@cscro8/ui/Components/UI/Button.vue';
 import Icon from '@cscro8/ui/Components/UI/Icon.vue';
 import FileInput from '@cscro8/ui/Components/Forms/FileInput.vue';
 import InputError from '@cscro8/ui/Components/Forms/InputError.vue';
+import PositionTitle from '../../../../Components/HR/PositionTitle.vue';
 
 defineOptions({ layout: AdminLayout });
 
@@ -103,7 +104,7 @@ const discard = () => router.delete('/admin/hr/plantilla-sheet');
                             <td class="align-top">
                                 <a v-if="row.item_id" :href="`/admin/hr/plantilla/${row.item_id}`" class="font-medium text-link hover:underline">{{ row.item }}</a>
                                 <span v-else>{{ row.item }}</span>
-                                <div v-if="row.position_title" class="text-xs text-text-muted">{{ row.position_title }}</div>
+                                <PositionTitle v-if="row.position_title" :title="row.position_title" class="block text-xs text-text-muted" />
                             </td>
                             <td class="align-top">{{ row.holder || 'Vacant' }}</td>
                             <td class="align-top">

@@ -76,7 +76,6 @@ use App\Http\Controllers\Admin\TestDataResetController;
 use App\Http\Controllers\Admin\UserAccessController;
 use App\Http\Controllers\Admin\WorkScheduleController;
 use App\Http\Controllers\AdminController;
-use App\Http\Controllers\AuthorizationDemoController;
 use App\Http\Controllers\PdsPhotoController;
 use App\Http\Controllers\PermissionController;
 use App\Http\Controllers\RoleController;
@@ -110,9 +109,6 @@ Route::middleware('auth')->group(function () {
     // Developer tools, registered only when running locally (APP_ENV=local),
     // so they don't exist (404) on staging or the live server.
     if (app()->environment('local')) {
-        Route::get('authorization-demo', [AuthorizationDemoController::class, 'show'])
-            ->name('authorization.demo');
-
         // Component library reference — not a business page.
         Route::get('design-system', fn () => Inertia::render('Dev/DesignSystem'))
             ->name('design-system');

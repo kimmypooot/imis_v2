@@ -49,15 +49,15 @@ class OrganizationalUnitsTest extends TestCase
         $field = OrganizationalUnit::factory()->create(['name' => 'B Field Office', 'sort_order' => 2, 'unit_type' => UnitType::FieldOffice]);
         $vacant = OrganizationalUnit::factory()->create(['name' => 'C Field Office', 'sort_order' => 3, 'unit_type' => UnitType::FieldOffice]);
 
-        User::factory()->create(['name' => 'Chief Cruz', 'position' => 'Chief Human Resource Specialist', 'organizational_unit_id' => $division->id]);
-        User::factory()->create(['name' => 'Staff Santos', 'position' => 'Senior Human Resource Specialist', 'organizational_unit_id' => $division->id]);
+        User::factory()->create(['name' => 'Chief Cruz', 'position' => 'Chief Personnel Specialist (Chief Human Resource Specialist)', 'organizational_unit_id' => $division->id]);
+        User::factory()->create(['name' => 'Staff Santos', 'position' => 'Senior Personnel Specialist (Senior Human Resource Specialist)', 'organizational_unit_id' => $division->id]);
         User::factory()->create(['name' => 'Dir. Reyes', 'position' => 'Director II', 'organizational_unit_id' => $field->id]);
         // An inactive Director II heads nothing; an OIC designation does.
         User::factory()->inactive()->create(['position' => 'Director II', 'organizational_unit_id' => $vacant->id]);
         $oic = Employee::factory()->for(User::factory()->state(['name' => 'Dir. Reyes OIC', 'position' => 'Director II', 'organizational_unit_id' => $field->id]))->create();
 
         $this->actingAs($user)->get('/admin/organizational-units')->assertInertia(fn ($page) => $page
-            ->where('organizationalUnits.0.head', ['name' => 'Chief Cruz', 'position' => 'Chief Human Resource Specialist', 'capacity' => null])
+            ->where('organizationalUnits.0.head', ['name' => 'Chief Cruz', 'position' => 'Chief Personnel Specialist (Chief Human Resource Specialist)', 'capacity' => null])
             ->where('organizationalUnits.1.head', null) // two Director IIs: HR has to sort out who
             ->where('organizationalUnits.2.head', null));
 

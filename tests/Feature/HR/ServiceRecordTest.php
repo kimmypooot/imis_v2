@@ -171,15 +171,15 @@ class ServiceRecordTest extends TestCase
         // A Chief HRS in HRD and one in Samar: only HRD's certifies.
         $chief = Employee::factory()->for(User::factory()->create(['first_name' => 'Ana', 'last_name' => 'Reyes']))->create();
         $other = Employee::factory()->for(User::factory()->create(['first_name' => 'Ben', 'last_name' => 'Lim']))->create();
-        $this->holder(PlantillaItem::query()->create(['position_title' => 'Chief Human Resource Specialist', 'organizational_unit_id' => $this->hrd->id]), $chief);
-        $this->holder(PlantillaItem::query()->create(['position_title' => 'Chief Human Resource Specialist', 'organizational_unit_id' => $this->samar->id]), $other);
+        $this->holder(PlantillaItem::query()->create(['position_title' => 'Chief Personnel Specialist (Chief Human Resource Specialist)', 'organizational_unit_id' => $this->hrd->id]), $chief);
+        $this->holder(PlantillaItem::query()->create(['position_title' => 'Chief Personnel Specialist (Chief Human Resource Specialist)', 'organizational_unit_id' => $this->samar->id]), $other);
 
         $hr = $this->userWith(['service_records.view']);
         $certifier = fn () => $this->actingAs($hr)->get("/admin/hr/employees/{$this->employee->id}/service-record/print")->viewData('page')['props']['certification'];
 
-        $this->setting('hr_certifying_officer_position', 'Chief Human Resource Specialist, Human Resource Division');
+        $this->setting('hr_certifying_officer_position', 'Chief Personnel Specialist (Chief Human Resource Specialist), Human Resource Division');
         $this->assertSame($chief->user->name, $certifier()['name']);
-        $this->assertSame('Chief Human Resource Specialist, Human Resource Division', $certifier()['position']);
+        $this->assertSame('Chief Personnel Specialist (Chief Human Resource Specialist), Human Resource Division', $certifier()['position']);
 
         // Nobody holds a Director IV item: a blank line.
         $this->setting('hr_certifying_officer_position', 'Director IV');

@@ -284,7 +284,7 @@ const field = 'mt-1 block w-full';
                 <InputLabel for="settings-supervisor">Immediate supervisor</InputLabel>
                 <Select id="settings-supervisor" v-model="settingsForm.immediate_supervisor_id" :class="field" :options="manageOptions?.supervisorOptions ?? []" :placeholder="settings.supervisor_by_rule ? `— By position: ${settings.supervisor_by_rule} —` : '— Not set —'" :invalid="!!settingsForm.errors.immediate_supervisor_id" />
                 <p class="mt-1 text-xs text-text-muted">
-                    Recommends their leave applications (CS Form No. 6, Part B). Leave it empty to follow position and office: the Chief Human Resource Specialist for Regional Support Unit staff, the Director II for Field Office staff, the Director IV for ORD staff, the Director III, the Chief Human Resource Specialists and the Attorney VI, and the CSC Chairperson for the Director IV.
+                    Recommends their leave applications (CS Form No. 6, Part B). Leave it empty to follow position and office: the Chief Personnel Specialist for Regional Support Unit staff, the Director II for Field Office staff, the Director IV for ORD staff, the Director III, the Chief Personnel Specialists and the Attorney VI, and the CSC Chairperson for the Director IV.
                 </p>
                 <InputError :message="settingsForm.errors.immediate_supervisor_id" />
             </div>

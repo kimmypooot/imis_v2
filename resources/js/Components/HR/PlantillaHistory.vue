@@ -4,6 +4,7 @@ import Card from '@cscro8/ui/Components/UI/Card.vue';
 import StatusBadge from '@cscro8/ui/Components/UI/StatusBadge.vue';
 import { formatCalendarDate } from '../../Utils/datetime';
 import { formatPeso } from '../../Utils/money';
+import PositionTitle from './PositionTitle.vue';
 
 /**
  * HR-4: the plantilla items someone has held, newest first — item,
@@ -41,7 +42,7 @@ const period = (row) => `${row.date_from ? formatCalendarDate(row.date_from) : '
                             <span v-else class="font-medium text-text">{{ row.item_number || 'No item no.' }}</span>
                         </td>
                         <td class="align-top text-text">
-                            {{ row.position_title }}
+                            <PositionTitle :title="row.position_title" />
                             <div class="text-xs text-text-muted">{{ row.nature_label }}</div>
                         </td>
                         <td class="align-top tabular-nums text-text">{{ row.salary_grade ?? '—' }} / {{ row.step ?? '—' }}</td>

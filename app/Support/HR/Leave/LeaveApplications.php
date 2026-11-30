@@ -15,6 +15,7 @@ use App\Models\LeaveType;
 use App\Models\User;
 use App\Notifications\LeaveApplicationUpdate;
 use App\Support\ApprovalTrail;
+use App\Support\HR\PositionTitles;
 use App\Support\HR\Signatures;
 use Carbon\CarbonPeriod;
 use Illuminate\Http\UploadedFile;
@@ -437,7 +438,7 @@ class LeaveApplications
                 'action_label' => $step->action->label(),
                 'remarks' => $step->remarks,
                 'acted_by' => $step->actor?->name,
-                'acted_by_position' => $step->actor?->position,
+                'acted_by_position' => PositionTitles::withoutFormer($step->actor?->position),
                 'acted_for' => $step->actingFor?->name,
                 'acted_at' => $step->acted_at?->toIso8601String(),
                 'signed_at' => $step->signed_at?->toIso8601String(),

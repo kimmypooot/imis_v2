@@ -30,7 +30,7 @@ class SalnPrefillTest extends TestCase
 
         $this->assertSame([
             'family_name' => 'DELA CRUZ', 'first_name' => 'JUAN', 'middle_initial' => 'P.',
-            'position' => 'Human Resource Specialist II',
+            'position' => 'Personnel Specialist II (Human Resource Specialist II)',
             'agency' => 'Civil Service Commission RO VIII — HRD',
             'office_address' => 'Government Center, Palo, Leyte',
         ], $statement['declarant']);
@@ -77,7 +77,7 @@ class SalnPrefillTest extends TestCase
         $office = OrganizationalUnit::factory()->create(['name' => 'Human Resource Division', 'short_name' => 'HRD', 'address' => 'Government Center, Palo, Leyte']);
         $user = User::factory()->create([
             'first_name' => 'JUAN', 'middle_name' => 'PEREZ', 'last_name' => 'DELA CRUZ',
-            'position' => 'Human Resource Specialist II', 'organizational_unit_id' => $office->id,
+            'position' => 'Personnel Specialist II (Human Resource Specialist II)', 'organizational_unit_id' => $office->id,
         ]);
         $employee = Employee::factory()->for($user)->create();
         $employee->pdsProfile()->create(['spouse_surname' => 'SANTOS', 'spouse_first_name' => 'MARIA', 'spouse_middle_name' => 'LOPEZ']);

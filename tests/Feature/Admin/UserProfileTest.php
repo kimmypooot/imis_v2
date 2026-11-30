@@ -29,7 +29,7 @@ class UserProfileTest extends TestCase
         Notification::fake();
         $office = OrganizationalUnit::factory()->create(['name' => 'Examination Services Division']);
 
-        $item = PlantillaItem::query()->create(['item_number' => 'T-1', 'position_title' => 'Human Resource Specialist II', 'salary_grade' => 16]);
+        $item = PlantillaItem::query()->create(['item_number' => 'T-1', 'position_title' => 'Personnel Specialist II (Human Resource Specialist II)', 'salary_grade' => 16]);
 
         $this->actingAs($this->userWith('users.create', 'plantilla.manage'))->post('/users', [
             'first_name' => 'Juan',
@@ -46,7 +46,7 @@ class UserProfileTest extends TestCase
             'email' => 'juan@example.test',
             'name' => 'Juan S. Dela Cruz',
             'username' => 'jsdelacruz',
-            'position' => 'Human Resource Specialist II',
+            'position' => 'Personnel Specialist II (Human Resource Specialist II)',
             'organizational_unit_id' => $office->id,
         ]);
     }

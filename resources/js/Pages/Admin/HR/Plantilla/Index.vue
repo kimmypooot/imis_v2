@@ -15,6 +15,7 @@ import RecordModal from '../../../../Components/Admin/RecordModal.vue';
 import { plantillaItemDefaults, plantillaItemFields, plantillaItemNullable } from '../../../../Components/HR/plantillaFields';
 import { formatCalendarDate } from '../../../../Utils/datetime';
 import { formatPeso } from '../../../../Utils/money';
+import PositionTitle from '../../../../Components/HR/PositionTitle.vue';
 
 defineOptions({ layout: AdminLayout });
 
@@ -120,7 +121,7 @@ const columns = [
                     <div class="mt-1"><StatusBadge :status="tones[row.status]" :label="row.status" /></div>
                 </template>
                 <template #cell-position_title="{ row }">
-                    {{ row.position_title }}
+                    <PositionTitle :title="row.position_title" />
                     <div class="text-xs text-text-muted">{{ [`SG ${row.salary_grade}`, row.level_label].filter(Boolean).join(' · ') }}</div>
                 </template>
                 <template #cell-office="{ row }">{{ row.office || '—' }}</template>

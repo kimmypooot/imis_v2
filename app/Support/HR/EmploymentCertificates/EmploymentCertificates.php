@@ -228,7 +228,7 @@ class EmploymentCertificates
     {
         return $this->hrdHeads->approvers()->contains('id', $employee->user_id)
             ? 'This is the head of HRD\'s own certificate, so the Director IV signs it, but nobody holds the Director IV item on the Plantilla now.'
-            : 'Nobody holds the Chief Human Resource Specialist item at HRD on the Plantilla, and nobody is designated head of HRD.';
+            : 'Nobody holds the Chief Personnel Specialist item at HRD on the Plantilla, and nobody is designated head of HRD.';
     }
 
     // ── Signing, deleting, filing ────────────────────────────────────

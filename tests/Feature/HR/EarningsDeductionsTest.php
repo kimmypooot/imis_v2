@@ -244,13 +244,13 @@ class EarningsDeductionsTest extends TestCase
         $old = $employee->plantillaAppointments()->sole();
         $old->forceFill(['date_to' => '2026-10-15', 'end_reason' => 'Promotion'])->save();
 
-        $item = PlantillaItem::query()->create(['position_title' => 'Chief Human Resource Specialist', 'salary_grade' => 24, 'organizational_unit_id' => $this->hrd->id]);
+        $item = PlantillaItem::query()->create(['position_title' => 'Chief Personnel Specialist (Chief Human Resource Specialist)', 'salary_grade' => 24, 'organizational_unit_id' => $this->hrd->id]);
         (new PlantillaAppointment(['step' => 1, 'status' => 'permanent', 'nature' => 'promotion', 'date_from' => '2026-10-16']))
             ->forceFill(['plantilla_item_id' => $item->id, 'employee_id' => $employee->id])->save();
 
         $hr = $this->hr();
         $october = $this->payroll('2026-10', $hr)->entries()->sole();
-        $this->assertSame('Chief Human Resource Specialist', $october->position);
+        $this->assertSame('Chief Personnel Specialist (Chief Human Resource Specialist)', $october->position);
         $this->assertSame(24, $october->salary_grade);
         $this->assertSame(71290.32, (float) $october->basic_salary); // 15 days of 30,000 + 16 of 110,000, over 31
 

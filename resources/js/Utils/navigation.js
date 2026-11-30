@@ -212,7 +212,6 @@ export const adminModuleGroups = [
         localOnly: true,
         icon: 'palette',
         items: [
-            { label: 'Authorization demo', href: '/authorization-demo', icon: 'shield' },
             { label: 'Design system', href: '/design-system', icon: 'palette' },
         ],
     },

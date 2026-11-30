@@ -219,7 +219,7 @@ class LeaveCalendarTest extends TestCase
         $this->assertTrue($audience->seesEveryone(User::factory()->create(['position' => ' director iv '])));
         $this->assertTrue($audience->seesEveryone(User::factory()->create(['position' => 'Director III'])));
         $this->assertFalse($audience->seesEveryone(User::factory()->create(['position' => 'Director II'])));
-        $this->assertFalse($audience->seesEveryone(User::factory()->create(['position' => 'Chief Human Resource Specialist'])));
+        $this->assertFalse($audience->seesEveryone(User::factory()->create(['position' => 'Chief Personnel Specialist (Chief Human Resource Specialist)'])));
 
         $admin = User::factory()->create();
         $admin->roles()->attach(Role::factory()->create(['name' => 'super-admin']));
@@ -227,7 +227,7 @@ class LeaveCalendarTest extends TestCase
 
         // The head of the Human Resource Division (or whoever is designated head).
         $this->mock(PayslipApprovers::class, fn ($mock) => $mock->shouldReceive('isApprover')->andReturn(true));
-        $this->assertTrue(app(CalendarAudience::class)->seesEveryone(User::factory()->create(['position' => 'Chief Human Resource Specialist'])));
+        $this->assertTrue(app(CalendarAudience::class)->seesEveryone(User::factory()->create(['position' => 'Chief Personnel Specialist (Chief Human Resource Specialist)'])));
     }
 
     public function test_it_needs_a_leave_permission_and_valid_filters(): void

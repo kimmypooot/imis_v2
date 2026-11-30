@@ -25,7 +25,7 @@ answer is `401 {"message": "Unauthorized."}`.
       "name": "Juan M. Dela Cruz",
       "username": "jmdelacruz",
       "email": "juan@example.test",
-      "position": "Human Resource Specialist II",
+      "position": "Personnel Specialist II (Human Resource Specialist II)",
       "unit_name": "Human Resource Division",
       "office_name": "CSC Regional Office VIII",
       "office_code": "RO8",

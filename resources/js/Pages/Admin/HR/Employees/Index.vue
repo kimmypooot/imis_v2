@@ -16,6 +16,7 @@ import RecordModal from '../../../../Components/Admin/RecordModal.vue';
 import BulkSetupModal from '../../../../Components/HR/BulkSetupModal.vue';
 import { employeeDefaults, employeeFields, employeeNullable } from '../../../../Components/HR/employeeFields';
 import { useAuthorization } from '../../../../Composables/useAuthorization';
+import { splitPositionTitle } from '../../../../Utils/positionTitle';
 
 defineOptions({ layout: AdminLayout });
 
@@ -174,7 +175,9 @@ const visible = computed(() =>
             :empty-text="`No employee records under “${activeLabel}”.`"
         >
             <template #cell-name="{ row }">
-                <PersonCell :name="row.user.list_name" :photo-url="row.user.profile_photo_url" :subtitle="row.user.position" />
+                <PersonCell :name="row.user.list_name" :photo-url="row.user.profile_photo_url" :subtitle="splitPositionTitle(row.user.position).main || null">
+                    <div v-if="splitPositionTitle(row.user.position).aside" class="text-xs text-text-muted">{{ splitPositionTitle(row.user.position).aside }}</div>
+                </PersonCell>
             </template>
             <template #cell-employee_number="{ row }">
                 <CellFacts :facts="[{ label: 'Employee no.', value: row.employee_number || '—' }, { label: 'Biometric ID', value: row.biometric_id || 'Not set' }]" />

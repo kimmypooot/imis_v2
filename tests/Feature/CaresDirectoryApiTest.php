@@ -54,7 +54,7 @@ class CaresDirectoryApiTest extends TestCase
 
         User::factory()->create([
             'first_name' => 'Ryan Jose', 'middle_name' => 'Mendoza', 'last_name' => 'Estoque', 'name_extension' => null,
-            'position' => 'Senior Human Resource Specialist', 'organizational_unit_id' => $section->id,
+            'position' => 'Senior Personnel Specialist (Senior Human Resource Specialist)', 'organizational_unit_id' => $section->id,
         ]);
         User::factory()->create(['name' => 'Gone Person', 'status' => UserStatus::Inactive]);
 
@@ -62,7 +62,7 @@ class CaresDirectoryApiTest extends TestCase
 
         $this->assertSame(['Ryan Jose M. Estoque'], array_column($data, 'name'), 'active accounts only, named with the middle initial as IMIS writes it');
         $this->assertSame('Mendoza', $data[0]['middle_name']);
-        $this->assertSame('Senior Human Resource Specialist', $data[0]['position']);
+        $this->assertSame('Senior Personnel Specialist (Senior Human Resource Specialist)', $data[0]['position']);
         $this->assertSame('ESFO', $data[0]['office_code'], 'the office is the unit, or its nearest ancestor that is one');
         $this->assertSame('field_office', $data[0]['office_type']);
         $this->assertSame(
@@ -76,7 +76,7 @@ class CaresDirectoryApiTest extends TestCase
     {
         $office = $this->fieldOffice('BFO');
         $director = User::factory()->create(['position' => 'Director II', 'organizational_unit_id' => $office->id]);
-        User::factory()->create(['position' => 'Senior Human Resource Specialist', 'organizational_unit_id' => $office->id]);
+        User::factory()->create(['position' => 'Senior Personnel Specialist (Senior Human Resource Specialist)', 'organizational_unit_id' => $office->id]);
 
         $heads = $this->directory()['heads'];
 
@@ -91,7 +91,7 @@ class CaresDirectoryApiTest extends TestCase
     public function test_an_officer_in_charge_takes_the_place_of_the_director_while_designated(): void
     {
         $office = $this->fieldOffice('ESFO');
-        $oic = User::factory()->create(['position' => 'Supervising Human Resource Specialist', 'organizational_unit_id' => $office->id]);
+        $oic = User::factory()->create(['position' => 'Supervising Personnel Specialist (Supervising Human Resource Specialist)', 'organizational_unit_id' => $office->id]);
         $employee = Employee::factory()->create(['user_id' => $oic->id]);
 
         EmployeeAssignment::make([
@@ -126,10 +126,10 @@ class CaresDirectoryApiTest extends TestCase
     {
         $office = $this->fieldOffice('ESFO');
         Position::create(['title' => 'Director IV', 'salary_grade' => 28, 'level' => 'second']);
-        Position::create(['title' => 'Senior Human Resource Specialist', 'salary_grade' => 19, 'level' => 'second']);
+        Position::create(['title' => 'Senior Personnel Specialist (Senior Human Resource Specialist)', 'salary_grade' => 19, 'level' => 'second']);
 
         User::factory()->create(['name' => 'Dir Four', 'last_name' => 'Aaa', 'position' => ' director iv ', 'organizational_unit_id' => $office->id]);   // case and spacing do not matter
-        User::factory()->create(['name' => 'Senior', 'last_name' => 'Bbb', 'position' => 'Senior Human Resource Specialist', 'organizational_unit_id' => $office->id]);
+        User::factory()->create(['name' => 'Senior', 'last_name' => 'Bbb', 'position' => 'Senior Personnel Specialist (Senior Human Resource Specialist)', 'organizational_unit_id' => $office->id]);
         User::factory()->create(['name' => 'Unlisted', 'last_name' => 'Ccc', 'position' => 'Some Title Nobody Catalogued', 'organizational_unit_id' => $office->id]);
 
         $grades = collect($this->directory()['data'])->pluck('salary_grade', 'name');

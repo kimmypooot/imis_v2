@@ -51,13 +51,13 @@ class PlantillaTest extends TestCase
     public function test_the_item_form_suggests_position_titles_already_on_accounts_and_items(): void
     {
         $hr = $this->hr();
-        $hr->forceFill(['position' => 'Senior Human Resource Specialist'])->save();
-        User::factory()->create(['position' => ' senior human resource specialist ']);
+        $hr->forceFill(['position' => 'Senior Personnel Specialist (Senior Human Resource Specialist)'])->save();
+        User::factory()->create(['position' => ' senior personnel specialist (senior human resource specialist) ']);
         User::factory()->create(['position' => 'Attorney V']);
         $this->item(['position_title' => 'Director II']);
 
         $this->actingAs($hr)->get('/admin/hr/plantilla')->assertInertia(fn (Assert $page) => $page
-            ->where('itemForm.positionTitles', ['Attorney V', 'Director II', 'Senior Human Resource Specialist']));
+            ->where('itemForm.positionTitles', ['Attorney V', 'Director II', 'Senior Personnel Specialist (Senior Human Resource Specialist)']));
     }
 
     public function test_appointing_lists_staff_whose_position_matches_the_item_first(): void

@@ -37,7 +37,7 @@ class EmploymentCertificateFactory extends Factory
             'annual_total' => 226060,
             'purpose' => 'for whatever legal purpose this may serve him',
             'signatory_name' => 'JUAN DELA CRUZ',
-            'signatory_position' => 'Chief Human Resource Specialist',
+            'signatory_position' => 'Chief Personnel Specialist (Chief Human Resource Specialist)',
             'signatory_office' => 'Human Resource Division',
         ];
     }

@@ -1,5 +1,5 @@
 <script setup>
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import { Link, router } from '@inertiajs/vue3';
 import Dropdown from '@cscro8/ui/Components/UI/Dropdown.vue';
 import Icon from '@cscro8/ui/Components/UI/Icon.vue';
@@ -10,6 +10,8 @@ import { useTheme } from '../../Composables/useTheme';
 import { useInstallApp } from '../../Composables/useInstallApp';
 import { greetingName, useSplash } from '../../Composables/useSplash';
 import { formatDateTime } from '../../Utils/datetime';
+import { splitPositionTitle } from '../../Utils/positionTitle';
+import PositionTitle from '../HR/PositionTitle.vue';
 
 /**
  * The account menu: who you are and when you last signed in, your account
@@ -33,6 +35,9 @@ const props = defineProps({
 });
 
 const emit = defineEmits(['feedback']);
+
+/** The top bar shows the title without its parenthetical (the former title); the menu shows that under it. */
+const position = computed(() => splitPositionTitle(props.user.position));
 
 const { show: showSplash, hide: hideSplash } = useSplash();
 
@@ -96,10 +101,10 @@ const groupClass = 'border-b border-border py-1';
                     @click="toggle"
                 >
                     <UserAvatar :name="user.name" :photo-url="user.profile_photo_url" highlight />
-                    <!-- Name over position, shown in full. -->
+                    <!-- Name over position; a parenthetical former title waits for the menu. -->
                     <span class="hidden flex-col whitespace-nowrap text-left leading-tight sm:flex">
                         <span class="font-semibold text-text">{{ user.name }}</span>
-                        <span v-if="user.position" class="text-xs text-text-muted">{{ user.position }}</span>
+                        <span v-if="position.main" class="text-xs text-text-muted">{{ position.main }}</span>
                     </span>
                     <Icon name="chevronDown" size="sm" class="shrink-0 text-text-muted" />
                 </button>
@@ -107,11 +112,12 @@ const groupClass = 'border-b border-border py-1';
 
             <template #default="{ close }">
             <div class="border-b border-border px-3 py-2">
-                <!-- The trigger already shows name and position from sm up. -->
+                <!-- The trigger already shows name and position from sm up, all but the parenthetical. -->
                 <div class="sm:hidden">
                     <p class="text-sm font-semibold break-words text-text">{{ user.name }}</p>
-                    <p v-if="user.position" class="text-xs break-words text-text-muted">{{ user.position }}</p>
+                    <p v-if="user.position" class="text-xs break-words text-text-muted"><PositionTitle :title="user.position" /></p>
                 </div>
+                <p v-if="position.aside" class="hidden text-xs break-words text-text-muted sm:block">{{ position.aside }}</p>
                 <p class="text-xs break-all text-text-muted">@{{ user.username }} · {{ user.email }}</p>
                 <p v-if="user.previous_login_at" class="text-xs text-text-muted">
                     Last login: <time :datetime="user.previous_login_at">{{ formatDateTime(user.previous_login_at) }}</time>
@@ -189,7 +195,7 @@ const groupClass = 'border-b border-border py-1';
                     </span>
                 </div>
                 <p class="mt-4 text-base font-semibold break-words text-text">{{ user.name }}</p>
-                <p v-if="user.position" class="text-xs break-words text-text-muted">{{ user.position }}</p>
+                <p v-if="user.position" class="text-xs break-words text-text-muted"><PositionTitle :title="user.position" /></p>
                 <p class="mt-4 text-sm text-text-muted">
                     Leaving already, {{ greetingName(user) }}? Your work is saved and your session will end on this device.
                 </p>

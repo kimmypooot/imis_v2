@@ -9,7 +9,7 @@ use Illuminate\Support\Collection;
 
 /**
  * HR-8: who decides payslip requests — the head of the Human Resource
- * Division. That is whoever holds the Chief Human Resource Specialist
+ * Division. That is whoever holds the Chief Personnel Specialist
  * item at HRD, and anyone designated head of HRD while the designation
  * runs (an officer-in-charge, HR-1b "designation as head of office"). A
  * designated head decides "for" the Chief, which the request records.
@@ -20,7 +20,7 @@ class PayslipApprovers
 {
     public const OFFICE_CODE = 'HRD';
 
-    public const HEAD_TITLE = 'Chief Human Resource Specialist';
+    public const HEAD_TITLE = 'Chief Personnel Specialist (Chief Human Resource Specialist)';
 
     /** The holder of the Chief HRS item at HRD, if exactly one. */
     public function chief(): ?User

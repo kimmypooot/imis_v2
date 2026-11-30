@@ -261,6 +261,27 @@ class LeaveFoundationTest extends TestCase
             ->assertInertia(fn (Assert $page) => $page->where('settings.pds_solo_parent', false));
     }
 
+    public function test_leave_cards_show_where_each_solo_parents_id_stands_without_the_number(): void
+    {
+        $soloParent = function (string $name, array $settings) {
+            $employee = $this->employee();
+            $employee->user->forceFill(['name' => $name])->save();
+            $employee->forceFill(['is_solo_parent' => true, 'solo_parent_id_number' => 'SP-1', ...$settings])->save();
+        };
+        $soloParent('A Valid', ['solo_parent_id_expiry' => '2026-12-31']);
+        $soloParent('B Expiring', ['solo_parent_id_expiry' => '2026-07-10']);
+        $soloParent('C Expired', ['solo_parent_id_expiry' => '2026-06-14']);
+        $soloParent('D No Id', ['solo_parent_id_number' => null]);
+        $this->employee()->user->forceFill(['name' => 'E Not Solo'])->save();
+
+        $this->actingAs($this->userWith(['leave.view']))->get('/admin/hr/leave')->assertInertia(fn (Assert $page) => $page
+            ->where('employees.0.solo_parent', ['status' => 'valid', 'valid_until' => '2026-12-31'])
+            ->where('employees.1.solo_parent', ['status' => 'expiring', 'valid_until' => '2026-07-10'])
+            ->where('employees.2.solo_parent', ['status' => 'expired', 'valid_until' => '2026-06-14'])
+            ->where('employees.3.solo_parent', ['status' => 'no_id', 'valid_until' => null])
+            ->where('employees.4.solo_parent', null));
+    }
+
     public function test_leave_settings_keep_the_solo_parent_id_encrypted(): void
     {
         $employee = $this->employee();

@@ -269,7 +269,7 @@ const imageStyle = (key) => ({ '--dx': `${adjust.value[key].dx}in`, '--dy': `${a
                 </div>
                 <div class="row grow-7cd decision">
                     <div class="split">
-                        <div class="cell">
+                        <div class="cell approved-for">
                             <p class="head">7.C&nbsp; APPROVED FOR:</p>
                             <p class="check"><u class="w-days">{{ form.approved_for.with_pay }}</u> days with pay</p>
                             <p class="check"><u class="w-days">{{ form.approved_for.without_pay }}</u> days without pay</p>
@@ -435,6 +435,9 @@ u.grow { flex: 1; min-width: 0; }
 .decision .split > .cell + .cell { border-left: 0; }
 .decision .cell { gap: 0; }
 .decision .cell .check { padding-left: var(--indent); }
+/* 7.C: its three lines close together (not at the box pitch); 7.D keeps the pitch for writing the reason. */
+.decision .cell.approved-for .check { min-height: 0; padding-top: 1px; }
+.decision .cell.approved-for .check u { min-height: 1.1em; }
 .official-row { flex: none; position: relative; padding-bottom: var(--pad-y); }
 .signature.official { --room: 0.28in; width: 3.2in; margin: 0 auto; }
 /* The Head's note: lower right, under 7.D, above the time of decision (at most four lines). */

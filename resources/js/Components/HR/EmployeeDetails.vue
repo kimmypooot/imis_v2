@@ -3,6 +3,7 @@ import Card from '@cscro8/ui/Components/UI/Card.vue';
 import StatusBadge from '@cscro8/ui/Components/UI/StatusBadge.vue';
 import UserAvatar from '@cscro8/ui/Components/UI/UserAvatar.vue';
 import { formatCalendarDate } from '../../Utils/datetime';
+import PositionTitle from './PositionTitle.vue';
 
 /**
  * An employee record (EmployeeResource), read-only: identity from the
@@ -24,7 +25,7 @@ const date = (value) => (value ? formatCalendarDate(value) : '—');
                 <UserAvatar :name="employee.user.name" :photo-url="employee.user.profile_photo_url" size="lg" />
                 <div class="min-w-0">
                     <p class="truncate text-base font-semibold text-text">{{ employee.user.name }}</p>
-                    <p class="truncate text-sm text-text-muted">{{ show(employee.user.position) }}</p>
+                    <p class="text-sm text-text-muted"><PositionTitle v-if="employee.user.position" :title="employee.user.position" /><template v-else>—</template></p>
                     <p v-if="employee.user.unit" class="truncate text-sm text-text-muted">{{ employee.user.unit }}</p>
                     <p v-if="employee.user.concurrent_units?.length" class="text-sm text-text-muted">
                         <template v-for="(unit, index) in employee.user.concurrent_units" :key="unit.office">
