@@ -94,6 +94,21 @@ class SystemSetupTest extends TestCase
         $this->assertSame([['username' => 'alice', 'role' => 'admin', 'granted_by' => null]], $system['access']);
     }
 
+    public function test_export_omits_database_password(): void
+    {
+        $tims = Application::factory()->create(['short_name' => 'TIMS', 'database_name' => 'csc_tims', 'database_username' => 'tims']);
+        $tims->setDatabasePassword('s3cret');
+        $tims->save();
+
+        $this->artisan('imis:export-systems', ['path' => $this->path])->assertSuccessful();
+
+        $system = collect(json_decode(File::get($this->path), true)['systems'])->firstWhere('short_name', 'TIMS');
+        $this->assertSame('csc_tims', $system['database_name']);
+        $this->assertSame('tims', $system['database_username']);
+        $this->assertArrayNotHasKey('database_password', $system);
+        $this->assertStringNotContainsString('s3cret', File::get($this->path));
+    }
+
     public function test_apply_makes_systems_roles_and_access_match_the_file_with_its_ids(): void
     {
         $alice = User::factory()->create(['username' => 'alice']);

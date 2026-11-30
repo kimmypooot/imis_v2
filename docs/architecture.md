@@ -2435,6 +2435,23 @@ dashboard described in earlier phases.
 - **Manage Dashboard**: places systems under each office or committee
   card (`application_listings` from the division side). Managed systems
   are shown locked.
+- **Hub Links Sync** (`/admin/hub-links`, `hub_links.sync`, no role by
+  default, so Super Administrators only): each system can name its
+  database on IMIS's MySQL server (Manage Systems → Database; an optional
+  username/password, encrypted, when it has its own login).
+  `Support/Hub/HubLinkSync` finds every `imis_user_id`,
+  `imis_plantilla_item_id` and `*_imis_id` column there and re-matches each
+  row to IMIS by username, email (if unique), merged per-office account,
+  then full name (if unique); `*_imis_id` columns go by the name beside
+  them (`<stem>` / `<stem>_name`), and a value with no name is left alone.
+  Name overrides (`hub_link_name_overrides`) cover married names and other
+  spellings. Unmatched rows are cleared when the column allows NULL;
+  columns that would get two rows on one person, or unmatched rows in a
+  NOT NULL column, are left untouched. Check only reads; Sync re-checks,
+  writes each column in a transaction and keeps every old value
+  (`hub_link_sync_runs` / `hub_link_sync_changes`, CSV from "Last sync").
+  `php artisan imis:sync-hub-links [system] [--apply]` does the same
+  (replaces `deploy/relink-hub-users.php`).
 
 ### Logs and sessions
 - `login_histories`: written after the session id regenerates, closed on

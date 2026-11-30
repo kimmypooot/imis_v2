@@ -37,7 +37,7 @@ class AuditLogger
     /**
      * Attributes never worth recording as a "change".
      */
-    private const IGNORED_ATTRIBUTES = ['created_at', 'updated_at', 'password', 'remember_token', 'email_verified_at'];
+    private const IGNORED_ATTRIBUTES = ['created_at', 'updated_at', 'password', 'remember_token', 'email_verified_at', 'database_password'];
 
     private const MAX_VALUE_LENGTH = 255;
 

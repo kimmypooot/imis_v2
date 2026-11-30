@@ -34,6 +34,7 @@ const quickActions = computed(() =>
         { label: 'Manage Users', href: '/users', icon: 'users', permission: 'users.view' },
         { label: 'System Access', href: '/admin/system-access', icon: 'key', permission: 'applications.manage_access' },
         { label: 'Systems', href: '/admin/applications', icon: 'grid', permission: 'applications.view' },
+        { label: 'Hub Links Sync', href: '/admin/hub-links', icon: 'refresh', permission: 'hub_links.sync' },
     ].filter((action) => can(action.permission)),
 );
 </script>

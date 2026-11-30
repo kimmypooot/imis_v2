@@ -248,6 +248,92 @@ class ApplicationsTest extends TestCase
         $this->actingAs($user)->put('/admin/applications/999999', [])->assertNotFound();
     }
 
+    public function test_super_admin_saves_database_settings(): void
+    {
+        $user = $this->userWithPermissions(['applications.update', 'hub_links.sync']);
+        $application = Application::factory()->create();
+
+        $this->actingAs($user)->put("/admin/applications/{$application->id}", [
+            ...$this->updatePayload(),
+            'database_name' => 'etts',
+            'database_username' => 'etts_user',
+            'database_password' => 's3cret',
+        ])->assertSessionHasNoErrors();
+
+        $application->refresh();
+        $this->assertSame('etts', $application->database_name);
+        $this->assertSame('etts_user', $application->database_username);
+        $this->assertSame('s3cret', $application->database_password);
+
+        // A blank password field keeps it; the clear switch removes it.
+        $this->actingAs($user)->put("/admin/applications/{$application->id}", [...$this->updatePayload(), 'database_name' => 'etts', 'database_password' => '']);
+        $this->assertSame('s3cret', $application->fresh()->database_password);
+        $this->actingAs($user)->put("/admin/applications/{$application->id}", [...$this->updatePayload(), 'database_name' => 'etts', 'database_password_clear' => true]);
+        $this->assertNull($application->fresh()->database_password);
+    }
+
+    public function test_database_name_cannot_be_imis_own_database(): void
+    {
+        $user = $this->userWithPermissions(['applications.update', 'hub_links.sync']);
+        $application = Application::factory()->create();
+        config(['database.connections.'.config('database.default').'.database' => 'csc_ro8_imis']);
+
+        $this->actingAs($user)->put("/admin/applications/{$application->id}", [...$this->updatePayload(), 'database_name' => 'csc_ro8_imis'])
+            ->assertSessionHasErrors('database_name');
+        $this->actingAs($user)->put("/admin/applications/{$application->id}", [...$this->updatePayload(), 'database_name' => 'etts; drop'])
+            ->assertSessionHasErrors('database_name');
+    }
+
+    public function test_database_password_is_never_sent_to_the_page(): void
+    {
+        $user = $this->userWithPermissions(['applications.view', 'hub_links.sync']);
+        $application = Application::factory()->create(['database_name' => 'etts']);
+        $application->setDatabasePassword('s3cret');
+        $application->save();
+
+        $response = $this->actingAs($user)->get('/admin/applications');
+
+        $response->assertInertia(fn ($page) => $page
+            ->where('applications.0.has_database_password', true)
+            ->where('applications.0.database_name', 'etts'));
+        $this->assertStringNotContainsString('s3cret', $response->getContent());
+        $this->assertStringNotContainsString('database_password&quot;', $response->getContent());
+    }
+
+    public function test_database_fields_need_hub_links_sync(): void
+    {
+        $user = $this->userWithPermissions(['applications.view', 'applications.update']);
+        $application = Application::factory()->create(['database_name' => 'etts']);
+
+        $this->actingAs($user)->put("/admin/applications/{$application->id}", [...$this->updatePayload(), 'database_name' => 'other'])
+            ->assertSessionHasErrors('database_name');
+        // The form sends empty database fields for people without the permission; they change nothing.
+        $this->actingAs($user)->put("/admin/applications/{$application->id}", [...$this->updatePayload(), 'database_name' => null])
+            ->assertSessionHasNoErrors();
+        $this->assertSame('etts', $application->fresh()->database_name);
+        $this->actingAs($user)->get('/admin/applications')
+            ->assertInertia(fn ($page) => $page->missing('applications.0.database_name'));
+    }
+
+    /** @return array<string, mixed> */
+    private function updatePayload(): array
+    {
+        return ['name' => 'Updated Name', 'status' => 'active', 'visibility' => 'authenticated', 'sort_order' => 0];
+    }
+
+    /** @param  list<string>  $permissions */
+    private function userWithPermissions(array $permissions): User
+    {
+        $user = User::factory()->create();
+        $role = Role::factory()->create();
+        foreach ($permissions as $permission) {
+            $role->permissions()->attach(Permission::query()->firstOrCreate(['name' => $permission], ['display_name' => $permission]));
+        }
+        $user->roles()->attach($role);
+
+        return $user;
+    }
+
     private function userWithPermission(string $permission): User
     {
         $user = User::factory()->create();

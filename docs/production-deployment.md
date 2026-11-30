@@ -117,7 +117,13 @@ one and when each last did. Once that list is empty, set
 `ACCEPT_ENV_API_TOKENS=false` (and remove the `*_API_TOKEN` lines). Accounts
 are created there the first time each person opens the system from IMIS, so
 they link to the right production ids. If a system's local data must be
-kept, remap its `imis_user_id` by username before it goes live.
+kept, import its database (`deploy/dump-hub-databases.sh` exports them), then
+link it to the production ids: in Admin → Systems set its **Database** name
+(and a username and password only if it has its own database login), then
+open Admin → Hub Links Sync, **Check all**, and **Sync** each system that
+has links to fix (or run `php artisan imis:sync-hub-links`, then again with
+`--apply`). People are matched by username, then email, then name; old values
+are kept and downloadable from "Last sync".
 
 ## 7. Keep APP_KEY safe
 `APP_KEY` encrypts PDS identity numbers, items 34–40, signed PDS submissions,

@@ -20,6 +20,8 @@
 # Each file is one database; on the server, create the database
 # (utf8mb4_unicode_ci) and import the file into it, then run
 # `php artisan migrate --force` and `php artisan optimize:clear` in that app.
+# Then link each system to the production IMIS ids: Admin → Hub Links Sync
+# (or `php artisan imis:sync-hub-links --apply` in IMIS).
 
 set -euo pipefail
 
@@ -47,6 +49,13 @@ SYSTEMS=(
   "ipcrs_v2|||"
   "psed_humans|||"
   "eris|||"
+  "intern_v2|||"
+  "rooms|||"
+  "new_msdeserve|||"
+  "psed|||"
+  "etts||kiosk_pairing_codes|"
+  "psed_app|||"
+  "bmis|||"
 )
 
 auth=(-u "$DB_USER")

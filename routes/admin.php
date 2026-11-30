@@ -37,6 +37,7 @@ use App\Http\Controllers\Admin\HolidayController;
 use App\Http\Controllers\Admin\HrDashboardController;
 use App\Http\Controllers\Admin\HrReadinessController;
 use App\Http\Controllers\Admin\HrSettingController;
+use App\Http\Controllers\Admin\HubLinkSyncController;
 use App\Http\Controllers\Admin\LdReportController;
 use App\Http\Controllers\Admin\LdReviewController;
 use App\Http\Controllers\Admin\LearningDevelopmentController;
@@ -246,6 +247,18 @@ Route::middleware('auth')->group(function () {
     Route::middleware('permission:applications.manage_access,applications.manage_office_access')->group(function () {
         Route::get('admin/system-access', [SystemAccessController::class, 'index'])->name('admin.system-access.index');
         Route::put('admin/system-access/{application}', [SystemAccessController::class, 'update'])->name('admin.system-access.update');
+    });
+
+    // Hub Links Sync: checks and fixes connected systems' links to IMIS people in their databases.
+    Route::middleware('permission:hub_links.sync')->group(function () {
+        Route::get('admin/hub-links', [HubLinkSyncController::class, 'index'])->name('admin.hub-links.index');
+        Route::post('admin/hub-links/check', [HubLinkSyncController::class, 'checkAll'])->middleware('throttle:10,1')->name('admin.hub-links.check-all');
+        Route::post('admin/hub-links/{application}/check', [HubLinkSyncController::class, 'check'])->middleware('throttle:30,1')->name('admin.hub-links.check');
+        Route::post('admin/hub-links/{application}/sync', [HubLinkSyncController::class, 'sync'])->middleware('throttle:30,1')->name('admin.hub-links.sync');
+        Route::put('admin/hub-links/{application}/database', [HubLinkSyncController::class, 'updateDatabase'])->name('admin.hub-links.database');
+        Route::get('admin/hub-links/runs/{run}', [HubLinkSyncController::class, 'run'])->name('admin.hub-links.run');
+        Route::post('admin/hub-links/overrides', [HubLinkSyncController::class, 'storeOverride'])->name('admin.hub-links.overrides.store');
+        Route::delete('admin/hub-links/overrides/{override}', [HubLinkSyncController::class, 'destroyOverride'])->name('admin.hub-links.overrides.destroy');
     });
 
     Route::middleware('permission:applications.manage_access')->group(function () {

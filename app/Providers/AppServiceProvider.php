@@ -23,6 +23,7 @@ use App\Models\Feedback;
 use App\Models\FwaArrangement;
 use App\Models\FwaReport;
 use App\Models\Holiday;
+use App\Models\HubLinkSyncRun;
 use App\Models\LeaveApplication;
 use App\Models\LeaveDesignation;
 use App\Models\LeaveLedgerEntry;
@@ -45,6 +46,7 @@ use App\Models\SalarySchedule;
 use App\Models\Saln;
 use App\Models\Setting;
 use App\Models\User;
+use App\Policies\HubLinkSyncPolicy;
 use App\Policies\PdsLearningDevelopmentPolicy;
 use App\Policies\PdsSubmissionPolicy;
 use App\Support\Audit\AuthenticationAuditSubscriber;
@@ -237,6 +239,8 @@ class AppServiceProvider extends ServiceProvider
         // Models under App\Models\Pds sit outside policy auto-discovery.
         Gate::policy(PdsSubmission::class, PdsSubmissionPolicy::class);
         Gate::policy(PdsLearningDevelopment::class, PdsLearningDevelopmentPolicy::class);
+        // Hub Links Sync as a whole, not just its run records.
+        Gate::policy(HubLinkSyncRun::class, HubLinkSyncPolicy::class);
 
         Gate::define(
             'access-admin',

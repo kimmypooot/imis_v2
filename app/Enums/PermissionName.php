@@ -46,6 +46,9 @@ enum PermissionName: string
     // in maintenance, so whoever does the work can verify it.
     case ApplicationsMaintenance = 'applications.maintenance';
 
+    // Hub Links Sync: reads and fixes connected systems' databases. No role has it by default.
+    case HubLinksSync = 'hub_links.sync';
+
     case CommitteesView = 'committees.view';
     case CommitteesCreate = 'committees.create';
     case CommitteesUpdate = 'committees.update';
