@@ -164,6 +164,17 @@ class HubLinkSyncPageTest extends TestCase
             ->assertSessionHasErrors('database_name');
     }
 
+    public function test_database_password_is_saved_exactly_as_typed(): void
+    {
+        $this->actingAs($this->admin)->put("/admin/hub-links/{$this->system->id}/database", [
+            'database_name' => 'psed_app',
+            'database_username' => 'cares',
+            'database_password' => ' p@ss word ',
+        ])->assertSessionHasNoErrors();
+
+        $this->assertSame(' p@ss word ', $this->system->fresh()->database_password);
+    }
+
     public function test_setting_a_database_needs_hub_links_sync(): void
     {
         $this->actingAs(User::factory()->create())->put("/admin/hub-links/{$this->system->id}/database", ['database_name' => 'other'])

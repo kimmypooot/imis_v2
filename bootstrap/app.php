@@ -27,6 +27,9 @@ return Application::configure(basePath: dirname(__DIR__))
         // First, so its timing covers the whole request (System Health → Slow pages).
         $middleware->web(prepend: [RecordSlowRequests::class]);
 
+        // A connected system's database password (Hub Links Sync) is kept exactly as typed.
+        $middleware->trimStrings(except: ['database_password']);
+
         $middleware->web(append: [
             SecurityHeaders::class,
             EnforceSessionLimits::class,
