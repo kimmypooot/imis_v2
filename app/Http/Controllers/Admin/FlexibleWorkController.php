@@ -9,6 +9,7 @@ use App\Models\FwaReport;
 use App\Models\LeaveType;
 use App\Notifications\HrUpdate;
 use App\Support\HR\Leave\FlexibleWork;
+use App\Support\Notifications\NotificationTemplates;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -50,11 +51,10 @@ class FlexibleWorkController extends Controller
             : $work->reject($arrangement, $request->user(), $data['remarks']);
 
         $this->audit()->record(AuditEvent::FwaDecided, ucfirst($data['decision'])." the {$arrangement->label}", $arrangement, ['decision' => $data['decision']]);
-        $arrangement->employee->user->notify(new HrUpdate(
-            "Flexible work arrangement {$data['decision']}",
-            "Your {$arrangement->typeLabel()} request was {$data['decision']}.".(! empty($data['remarks']) ? " Remarks: {$data['remarks']}" : ''),
-            '/my/flexible-work',
-        ));
+        $arrangement->employee->user->notify(new HrUpdate(...NotificationTemplates::render("flexible_work_{$data['decision']}", [
+            'arrangement' => $arrangement->typeLabel(),
+            'remarks_note' => ! empty($data['remarks']) ? "Remarks: {$data['remarks']}" : '',
+        ]), url: '/my/flexible-work'));
 
         return back()->with('status', "Arrangement {$data['decision']}.");
     }
@@ -68,7 +68,10 @@ class FlexibleWorkController extends Controller
         $work->terminate($arrangement, Carbon::parse($data['effective_to']), $data['remarks'] ?? null);
 
         $this->audit()->record(AuditEvent::FwaTerminated, "Ended the {$arrangement->label}", $arrangement, ['last_day' => $data['effective_to']]);
-        $arrangement->employee->user->notify(new HrUpdate('Flexible work arrangement ended', "Your {$arrangement->typeLabel()} ends on {$data['effective_to']}.", '/my/flexible-work'));
+        $arrangement->employee->user->notify(new HrUpdate(...NotificationTemplates::render('flexible_work_ended', [
+            'arrangement' => $arrangement->typeLabel(),
+            'last_day' => $data['effective_to'],
+        ]), url: '/my/flexible-work'));
 
         return back()->with('status', 'Arrangement ended.');
     }

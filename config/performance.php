@@ -14,4 +14,14 @@ return [
 
     // System Health flags a page that took at least this long in the last day.
     'very_slow_request_ms' => (int) env('VERY_SLOW_REQUEST_MS', 5000),
+
+    // Slow queries (System Health → Slow queries): a database query that
+    // takes at least this long is recorded, without its values, from pages,
+    // queued jobs and scheduled commands alike.
+    'record_slow_queries' => (bool) env('RECORD_SLOW_QUERIES', true),
+
+    'slow_query_ms' => (int) env('SLOW_QUERY_MS', 500),
+
+    // System Health flags a query that took at least this long in the last day.
+    'very_slow_query_ms' => (int) env('VERY_SLOW_QUERY_MS', 2000),
 ];

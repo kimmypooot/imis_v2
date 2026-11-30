@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onBeforeUnmount, ref, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { Head, router, useForm } from '@inertiajs/vue3';
 import { useUnsavedChanges } from '@cscro8/ui/Composables/useUnsavedChanges.js';
 import AdminLayout from '../../Layouts/AdminLayout.vue';
@@ -15,16 +15,21 @@ import FormGroup from '@cscro8/ui/Components/Forms/FormGroup.vue';
 import InputError from '@cscro8/ui/Components/Forms/InputError.vue';
 import { confirm } from '@cscro8/ui/Composables/useDialog.js';
 import { formatDateTime } from '../../Utils/datetime';
+import { useLivePreview } from '../../Composables/useLivePreview';
+import NotificationTemplateEditor from '../../Components/Admin/NotificationTemplateEditor.vue';
 
 defineOptions({ layout: AdminLayout });
 
 /**
  * Admin-3: the wording of every email IMIS sends. Pick one, edit it, and
  * see it filled with sample values as you type. Placeholders go in braces;
- * a blank line starts a new paragraph.
+ * a blank line starts a new paragraph. Under Notifications: the title and
+ * message of each bell notification, which its email repeats.
  */
 const props = defineProps({
     templates: { type: Array, required: true },
+    notifications: { type: Array, default: () => [] },
+    notificationGroups: { type: Array, default: () => [] },
     sample: { type: Object, required: true },
     canUpdate: { type: Boolean, default: false },
 });
@@ -52,47 +57,18 @@ const sendTest = () => router.post(`/admin/email-templates/${selectedKey.value}/
 
 // The preview is the real email, rendered by the server in IMIS's mail
 // layout with sample values; it follows the draft as it is typed.
-const preview = ref(null);
-const previewLoading = ref(false);
-const previewFailed = ref(false);
+const { preview, loading: previewLoading, failed: previewFailed } = useLivePreview(
+    () => `/admin/email-templates/${selectedKey.value}/preview`,
+    () => ({ subject: form.subject, intro: form.intro, button: form.button, outro: form.outro }),
+);
 const device = ref('desktop');
-let previewTimer = null;
-let previewRequest = 0;
 
-const xsrfToken = () => decodeURIComponent(document.cookie.split('; ').find((part) => part.startsWith('XSRF-TOKEN='))?.split('=')[1] ?? '');
-
-const loadPreview = async () => {
-    const request = ++previewRequest;
-    previewLoading.value = true;
-    try {
-        const response = await fetch(`/admin/email-templates/${selectedKey.value}/preview`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-XSRF-TOKEN': xsrfToken(), 'X-Requested-With': 'XMLHttpRequest' },
-            credentials: 'same-origin',
-            body: JSON.stringify({ subject: form.subject, intro: form.intro, button: form.button, outro: form.outro }),
-        });
-        if (request !== previewRequest) {
-            return;
-        }
-        previewFailed.value = !response.ok;
-        if (response.ok) {
-            preview.value = await response.json();
-        }
-    } catch {
-        if (request === previewRequest) {
-            previewFailed.value = true;
-        }
-    } finally {
-        if (request === previewRequest) {
-            previewLoading.value = false;
-        }
-    }
-};
-watch(() => [selectedKey.value, form.subject, form.intro, form.button, form.outro], () => {
-    clearTimeout(previewTimer);
-    previewTimer = setTimeout(loadPreview, 350);
-}, { immediate: true });
-onBeforeUnmount(() => clearTimeout(previewTimer));
+// Emails (the four above) or the notifications they carry.
+const section = ref('emails');
+const sectionOptions = computed(() => [
+    { value: 'emails', label: 'Emails', count: props.templates.length },
+    { value: 'notifications', label: 'Notifications', count: props.notifications.length },
+]);
 
 // Written in braces; built here because "}}" inside a template expression ends it.
 const braced = (placeholder) => `{${placeholder}}`;
@@ -127,6 +103,13 @@ const insert = (placeholder) => {
         :breadcrumbs="[{ label: 'Home', href: '/admin' }, { label: 'System' }, { label: 'Email Templates' }]"
     />
 
+    <div class="mb-4">
+        <FilterButtons v-model="section" variant="segmented" label="Show" :options="sectionOptions" />
+    </div>
+
+    <NotificationTemplateEditor v-if="section === 'notifications'" :notifications="notifications" :groups="notificationGroups" :can-update="canUpdate" />
+
+    <template v-else>
     <nav aria-label="Emails" class="mb-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <button
             v-for="template in templates"
@@ -270,4 +253,5 @@ const insert = (placeholder) => {
             <div v-else-if="!previewFailed" class="h-96 animate-pulse rounded-lg bg-surface-muted" role="status" aria-label="Loading preview" />
         </Card>
     </div>
+    </template>
 </template>

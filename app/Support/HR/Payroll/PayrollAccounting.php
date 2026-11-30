@@ -10,6 +10,7 @@ use App\Models\PlantillaItem;
 use App\Models\User;
 use App\Notifications\HrUpdate;
 use App\Support\HR\HrQueues;
+use App\Support\Notifications\NotificationTemplates;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Notification;
 
@@ -76,11 +77,7 @@ class PayrollAccounting
         $reviewers = $this->reviewers()->reject(fn (User $user) => $user->id === $by->id);
         HrQueues::forget($reviewers);
 
-        Notification::send($reviewers, new HrUpdate(
-            'Payroll for withholding tax',
-            "HRD submitted the payroll for {$run->period}: review it and enter the withholding tax, then return it to HRD.",
-            "/admin/hr/payroll/runs/{$run->id}",
-        ));
+        Notification::send($reviewers, new HrUpdate(...NotificationTemplates::render('payroll_for_tax', ['period' => $run->period]), url: "/admin/hr/payroll/runs/{$run->id}"));
 
         return $reviewers->count();
     }
@@ -89,13 +86,11 @@ class PayrollAccounting
     {
         $hrd = $this->withPermission(PermissionName::PayrollManage)->reject(fn (User $user) => $user->id === $by->id);
         HrQueues::forget([...$hrd, $by]);
-        $note = $run->accounting_note ? " Note: {$run->accounting_note}" : '';
 
-        Notification::send($hrd, new HrUpdate(
-            'Payroll returned by Accounting',
-            "Accounting returned the payroll for {$run->period} with the withholding tax entered; it is ready to finalize.{$note}",
-            "/admin/hr/payroll/runs/{$run->id}",
-        ));
+        Notification::send($hrd, new HrUpdate(...NotificationTemplates::render('payroll_returned', [
+            'period' => $run->period,
+            'note' => $run->accounting_note ? "Note: {$run->accounting_note}" : '',
+        ]), url: "/admin/hr/payroll/runs/{$run->id}"));
     }
 
     /**

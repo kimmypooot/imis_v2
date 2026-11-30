@@ -6,6 +6,7 @@ use App\Enums\PermissionName;
 use App\Models\PlantillaAppointment;
 use App\Models\User;
 use App\Notifications\PlantillaAlert;
+use App\Support\Notifications\NotificationTemplates;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Notification;
 
@@ -58,12 +59,10 @@ class PlantillaTitleChecks
                 continue;
             }
 
-            Notification::send($recipient, new PlantillaAlert(
-                $new->count() === 1 ? 'A position title differs from the plantilla' : "{$new->count()} position titles differ from the plantilla",
-                $this->message($new),
-                self::URL,
-                $new->keys()->all(),
-            ));
+            Notification::send($recipient, new PlantillaAlert(...NotificationTemplates::render('plantilla_title_differs', [
+                'count' => $new->count(),
+                'details' => $this->details($new),
+            ]), url: self::URL, keys: $new->keys()->all()));
             $told++;
         }
 
@@ -73,13 +72,14 @@ class PlantillaTitleChecks
     /**
      * @param  Collection<string, PlantillaAppointment>  $new
      */
-    private function message(Collection $new): string
+    /** Up to three holders, for the notification's `{details}`. */
+    private function details(Collection $new): string
     {
         $lines = $new->take(3)->map(fn (PlantillaAppointment $holder) => "{$holder->employee->user->name}'s account says {$holder->employee->user->position}, "
             ."but they hold {$holder->item->position_title}".($holder->item->item_number ? " ({$holder->item->item_number})" : ''));
         $more = $new->count() > 3 ? ' and '.($new->count() - 3).' more' : '';
 
-        return $lines->implode('; ').$more.'. Record the appointment on the right item, or correct the account if the plantilla is right.';
+        return $lines->implode('; ').$more;
     }
 
     /**

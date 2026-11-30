@@ -6,6 +6,7 @@ use App\Enums\PermissionName;
 use App\Models\Feedback;
 use App\Models\User;
 use App\Notifications\FeedbackUpdate;
+use App\Support\Notifications\NotificationTemplates;
 use Illuminate\Support\Facades\Notification;
 
 /**
@@ -23,29 +24,26 @@ class FeedbackNotifier
             ->when($sender, fn ($query) => $query->whereKeyNot($sender->id))
             ->get();
 
-        Notification::send($recipients, new FeedbackUpdate(
-            'New '.$feedback->type->value,
-            ($sender?->name ?? 'Someone').": {$feedback->subject}",
-            "/admin/feedback/{$feedback->id}",
-            'feedback_received',
-        ));
+        Notification::send($recipients, new FeedbackUpdate(...NotificationTemplates::render('feedback_received', [
+            'type' => $feedback->type->value,
+            'sender' => $sender?->name ?? 'Someone',
+            'subject' => $feedback->subject,
+        ]), url: "/admin/feedback/{$feedback->id}", kind: 'feedback_received'));
     }
 
     public function applied(Feedback $feedback): void
     {
-        $feedback->user?->notify(new FeedbackUpdate(
-            'Your '.$feedback->type->value.' was applied',
-            "\"{$feedback->subject}\" has been applied in IMIS. Thank you!",
-            "/my/feedback#feedback-{$feedback->id}",
-        ));
+        $feedback->user?->notify(new FeedbackUpdate(...NotificationTemplates::render('feedback_applied', [
+            'type' => $feedback->type->value,
+            'subject' => $feedback->subject,
+        ]), url: "/my/feedback#feedback-{$feedback->id}"));
     }
 
     public function replied(Feedback $feedback): void
     {
-        $feedback->user?->notify(new FeedbackUpdate(
-            'Reply to your '.$feedback->type->value,
-            "\"{$feedback->subject}\" has a reply.",
-            "/my/feedback#feedback-{$feedback->id}",
-        ));
+        $feedback->user?->notify(new FeedbackUpdate(...NotificationTemplates::render('feedback_replied', [
+            'type' => $feedback->type->value,
+            'subject' => $feedback->subject,
+        ]), url: "/my/feedback#feedback-{$feedback->id}"));
     }
 }

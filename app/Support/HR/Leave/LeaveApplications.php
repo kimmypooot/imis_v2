@@ -17,6 +17,7 @@ use App\Notifications\LeaveApplicationUpdate;
 use App\Support\ApprovalTrail;
 use App\Support\HR\PositionTitles;
 use App\Support\HR\Signatures;
+use App\Support\Notifications\NotificationTemplates;
 use Carbon\CarbonPeriod;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
@@ -708,11 +709,12 @@ class LeaveApplications
                 }
 
                 $application->forceFill(['deadline_notices' => $level])->save();
-                $name = $application->employee->user->name;
-                $message = $level === 2
-                    ? "{$name}'s {$application->leaveType->name} ({$application->reference_number}) has waited ".self::DEEMED_APPROVED_WORKING_DAYS.' working days without action and is deemed approved under Sec. 49, Rule XVI of the Omnibus Rules on Leave. Act on it now.'
-                    : "{$name}'s {$application->leaveType->name} ({$application->reference_number}) must be acted on today: after ".self::DEEMED_APPROVED_WORKING_DAYS.' working days it is deemed approved (Sec. 49, Rule XVI, Omnibus Rules on Leave).';
-                $this->notifyStep($application, $level === 2 ? 'Leave application deemed approved: act now' : 'Leave application due today', $message, alsoHr: true);
+                $this->notifyStep($application, $level === 2 ? 'leave_deemed_approved' : 'leave_due_today', [
+                    'employee_name' => $application->employee->user->name,
+                    'leave_type' => $application->leaveType->name,
+                    'reference_number' => $application->reference_number,
+                    'working_days' => self::DEEMED_APPROVED_WORKING_DAYS,
+                ], alsoHr: true);
                 $sent++;
             });
 
@@ -976,8 +978,7 @@ class LeaveApplications
         $application->forceFill(['current_step' => $application->current_step + 1])->save();
 
         if ($action === LeaveStepAction::NotRecommended) {
-            $this->notifyEmployee($application, 'Leave not recommended by your supervisor',
-                "Your application {$application->reference_number} was not recommended by your supervisor and has gone on to HR. Remarks: {$remarks}");
+            $this->notifyEmployee($application, 'leave_not_recommended', ['remarks' => $remarks]);
         }
 
         $this->notifyStep($application->fresh());
@@ -988,7 +989,7 @@ class LeaveApplications
         $application->forceFill(['status' => LeaveApplicationStatus::Returned, 'current_step' => null])->save();
         $application->currentSteps()->where('action', LeaveStepAction::Pending)->delete();
 
-        $this->notifyEmployee($application, 'Leave application returned', "Your application {$application->reference_number} was returned for correction: {$remarks}");
+        $this->notifyEmployee($application, 'leave_returned', ['remarks' => $remarks]);
     }
 
     private function decide(LeaveApplication $application, LeaveApplicationStatus $status, User $by, string $remarks): void
@@ -996,7 +997,7 @@ class LeaveApplications
         $application->forceFill(['status' => $status, 'current_step' => null, 'decided_at' => now()])->save();
         $application->currentSteps()->where('action', LeaveStepAction::Pending)->delete();
 
-        $this->notifyEmployee($application, 'Leave application disapproved', "Your application {$application->reference_number} was disapproved: {$remarks}");
+        $this->notifyEmployee($application, 'leave_disapproved', ['remarks' => $remarks]);
     }
 
     /**
@@ -1056,12 +1057,22 @@ class LeaveApplications
 
         // The Head's own note (the same one printed on the form, under 7.D).
         $note = trim((string) $application->steps()->where('role', 'head')->latest('id')->value('remarks'));
-        $this->notifyEmployee($application, 'Leave application approved',
-            "Your application {$application->reference_number} was approved: {$withPay} day(s) with pay".($days > $withPay ? ', '.round($days - $withPay, 3).' without pay' : '').'.'.($note !== '' ? " Note from the Head: {$note}" : ''));
+        $withoutPay = round($days - $withPay, 3);
+        $this->notifyEmployee($application, 'leave_approved', [
+            'days_with_pay' => $withPay,
+            'with_pay' => self::days($withPay).' with pay',
+            'without_pay' => $withoutPay > 0 ? ', '.self::days($withoutPay).' without pay' : '',
+            'head_note' => $note !== '' ? "Note from the Head: {$note}" : '',
+        ]);
     }
 
-    /** Tells whoever acts next (and, for deadline reminders, HR too). */
-    private function notifyStep(LeaveApplication $application, ?string $title = null, ?string $message = null, bool $alsoHr = false): void
+    /**
+     * Tells whoever acts next (and, for deadline reminders, HR too), in the
+     * wording of a notification template (Admin → Email Templates).
+     *
+     * @param  array<string, string|int|float|null>  $values
+     */
+    private function notifyStep(LeaveApplication $application, string $template = 'leave_for_action', array $values = [], bool $alsoHr = false): void
     {
         $step = $application->pendingStep();
         if (! $step) {
@@ -1081,15 +1092,33 @@ class LeaveApplications
             $recipients = $recipients->merge($this->withPermission(PermissionName::LeaveCertify));
         }
         $recipients = $recipients->unique('id')->reject(fn (User $user) => $user->id === $application->employee->user_id);
-        $name = $application->employee->user->name;
 
-        Notification::send($recipients, new LeaveApplicationUpdate($application, $title ?? 'Leave application for your action',
-            $message ?? "{$name}'s {$application->leaveType->name} ({$application->reference_number}) is waiting for you: {$step->roleLabel()}.".$this->signedNote($application, applicant: true), '/leave/approvals'));
+        Notification::send($recipients, new LeaveApplicationUpdate($application, ...NotificationTemplates::render($template, [
+            'employee_name' => $application->employee->user->name,
+            'leave_type' => $application->leaveType->name,
+            'reference_number' => $application->reference_number,
+            'step' => $step->roleLabel(),
+            'signed_note' => $this->signedNote($application, applicant: true),
+            ...$values,
+        ]), url: '/leave/approvals'));
     }
 
-    private function notifyEmployee(LeaveApplication $application, string $title, string $message): void
+    /**
+     * @param  array<string, string|int|float|null>  $values
+     */
+    private function notifyEmployee(LeaveApplication $application, string $template, array $values): void
     {
-        $application->employee->user->notify(new LeaveApplicationUpdate($application, $title, $message.$this->signedNote($application), "/leave/applications/{$application->id}"));
+        $application->employee->user->notify(new LeaveApplicationUpdate($application, ...NotificationTemplates::render($template, [
+            'reference_number' => $application->reference_number,
+            'signed_note' => $this->signedNote($application),
+            ...$values,
+        ]), url: "/leave/applications/{$application->id}"));
+    }
+
+    /** "1 day", "0.5 day", "3 days". */
+    private static function days(float $days): string
+    {
+        return ($days + 0).' '.($days > 1 ? 'days' : 'day');
     }
 
     /**
@@ -1105,7 +1134,7 @@ class LeaveApplications
             $last?->signed_at ? $last->actor?->name : null,
         ])->filter()->unique()->values();
 
-        return $who->isEmpty() ? '' : ' Signed electronically by '.$who->implode(' and ').'.';
+        return $who->isEmpty() ? '' : 'Signed electronically by '.$who->implode(' and ').'.';
     }
 
     /**

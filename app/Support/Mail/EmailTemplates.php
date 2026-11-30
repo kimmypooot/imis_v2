@@ -5,6 +5,7 @@ namespace App\Support\Mail;
 use App\Models\EmailTemplate;
 use App\Support\Settings\Settings;
 use Illuminate\Notifications\Messages\MailMessage;
+use Illuminate\Support\Str;
 use InvalidArgumentException;
 
 /**
@@ -51,7 +52,7 @@ final class EmailTemplates
             'subject' => '{title}',
             'intro' => '',
             'button' => 'View details in {portal_name}',
-            'outro' => 'You are receiving this email because you chose to be notified by email in {portal_name}. You can change this at any time under Account → Notification settings.',
+            'outro' => "Questions about it? Please contact the Human Resource Division.\n\nYou are receiving this email because you chose to be notified by email in {portal_name}. You can change this at any time under Account → Notification settings.",
         ],
         'weekly_summary' => [
             'label' => 'Executive Dashboard weekly summary',
@@ -107,8 +108,14 @@ final class EmailTemplates
             $mail->viewData['details'] = array_map(fn (mixed $value) => self::fill((string) $value, $values), $details);
         }
 
-        foreach ([...$before, ...self::paragraphs($fill($template['intro'])), ...$after] as $line) {
+        $lines = [...$before, ...self::paragraphs($fill($template['intro'])), ...$after];
+        foreach ($lines as $line) {
             $mail->line($line);
+        }
+
+        // The inbox preview line: the email's first words, not the greeting.
+        if ($lines !== []) {
+            $mail->viewData['preheader'] = Str::limit((string) $lines[0], 140);
         }
 
         if ($url && filled($template['button'])) {

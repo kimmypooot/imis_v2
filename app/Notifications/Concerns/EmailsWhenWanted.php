@@ -43,16 +43,21 @@ trait EmailsWhenWanted
         return PushNotifications::message($this->toArray($notifiable));
     }
 
-    /** In the office's "Notification by email" wording (Admin → Email Templates). */
+    /**
+     * In the office's "Notification by email" wording (Admin → Email
+     * Templates). Says what the bell says, minus any remarks the office keeps
+     * out of email (the notification's `emailMessage`, when it has one).
+     */
     public function toMail(object $notifiable): MailMessage
     {
         $entry = $this->toArray($notifiable);
+        $message = property_exists($this, 'emailMessage') && $this->emailMessage !== null ? $this->emailMessage : $entry['message'];
 
         return EmailTemplates::mail('notification', [
             'first_name' => $notifiable->first_name ?: $notifiable->name,
             'name' => $notifiable->name,
             'title' => $entry['title'],
-        ], url($entry['url']), before: [$entry['message']], details: [
+        ], url($entry['url']), before: [$message], details: [
             'Received' => now()->timezone(config('app.timezone'))->format('F j, Y, g:i A'),
         ]);
     }

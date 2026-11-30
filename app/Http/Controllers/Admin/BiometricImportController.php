@@ -13,6 +13,7 @@ use App\Notifications\HrUpdate;
 use App\Support\HR\Dtr\BiometricImporter;
 use App\Support\HR\Dtr\DtrSheets;
 use App\Support\HR\Dtr\UploadMonitor;
+use App\Support\Notifications\NotificationTemplates;
 use App\Support\Settings\Settings;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -170,11 +171,10 @@ class BiometricImportController extends Controller
         $ids = BiometricPunch::query()->where('biometric_import_id', $import->id)->distinct()->pluck('biometric_id');
         $recipients = User::query()->whereIn('id', Employee::query()->whereNull('separation_date')->where('employment_status', EmploymentStatus::Permanent)->whereIn('biometric_id', $ids)->select('user_id'))->get();
         foreach ($recipients as $user) {
-            $user->notify(new HrUpdate(
-                'Biometric logs uploaded',
-                "The Human Resource Division ({$uploader->name}) uploaded the biometric logs covering {$period}. You can now check your DTR.",
-                '/my/dtr',
-            ));
+            $user->notify(new HrUpdate(...NotificationTemplates::render('biometric_uploaded', [
+                'uploader' => $uploader->name,
+                'period' => $period,
+            ]), url: '/my/dtr'));
         }
 
         return $recipients->count();

@@ -20,6 +20,7 @@ use App\Support\Activities\ActivitySeriesBuilder;
 use App\Support\Activities\MonthSheet;
 use App\Support\Activities\MoveReasonRequired;
 use App\Support\HR\Leave\HolidayCalendar;
+use App\Support\Notifications\NotificationTemplates;
 use Closure;
 use DomainException;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
@@ -305,7 +306,7 @@ class ActivityController extends Controller
 
         $returned = $this->attempt(fn () => $activities->returnToOffice($activity, $data['note'], $request->user()), 'note');
         $this->audit()->record(AuditEvent::ActivityReturned, "Returned the activity \"{$returned->title}\" to its office", $returned, ['note' => $data['note']]);
-        $this->notifyOffice($returned, 'Activity returned by PALD', "PALD returned \"{$returned->title}\": {$returned->returned_note}");
+        $this->notifyOffice($returned, NotificationTemplates::render('activity_returned', ['activity' => $returned->title, 'note' => $returned->returned_note]));
 
         return back()->with('status', "\"{$returned->title}\" was returned to its office.");
     }
@@ -321,7 +322,7 @@ class ActivityController extends Controller
 
         $this->attempt(fn () => $activities->remove($activity, $data['reason'], $request->user()), 'reason');
         $this->audit()->record(AuditEvent::ActivityRemoved, "Removed the activity \"{$activity->title}\"", $activity, ['reason' => $data['reason']]);
-        $this->notifyOffice($activity, 'Activity removed by PALD', "PALD removed \"{$activity->title}\": {$activity->removed_reason}");
+        $this->notifyOffice($activity, NotificationTemplates::render('activity_removed', ['activity' => $activity->title, 'reason' => $activity->removed_reason]));
 
         return back()->with('status', "\"{$activity->title}\" was removed.");
     }
@@ -359,7 +360,10 @@ class ActivityController extends Controller
     /**
      * Bell the office's active posters and the activity's creator, once each.
      */
-    private function notifyOffice(Activity $activity, string $title, string $message): void
+    /**
+     * @param  array{title: string, message: string, emailMessage?: string}  $notice  from NotificationTemplates
+     */
+    private function notifyOffice(Activity $activity, array $notice): void
     {
         $recipients = User::query()
             ->where('status', UserStatus::Active->value)
@@ -375,7 +379,7 @@ class ActivityController extends Controller
 
         $url = '/activities?month='.sprintf('%04d-%02d', $activity->year, $activity->month);
 
-        $recipients->unique('id')->each(fn (User $user) => $user->notify(new ActivityUpdate($title, $message, $url)));
+        $recipients->unique('id')->each(fn (User $user) => $user->notify(new ActivityUpdate(...$notice, url: $url)));
     }
 
     /**

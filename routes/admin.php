@@ -49,6 +49,7 @@ use App\Http\Controllers\Admin\LeaveMonetizationController;
 use App\Http\Controllers\Admin\LeaveReportController;
 use App\Http\Controllers\Admin\LeaveTypeController;
 use App\Http\Controllers\Admin\NonPlantillaController;
+use App\Http\Controllers\Admin\NotificationTemplateController;
 use App\Http\Controllers\Admin\OfficeDtrExportController;
 use App\Http\Controllers\Admin\OrganizationalUnitController as AdminOrganizationalUnitController;
 use App\Http\Controllers\Admin\PayComponentController;
@@ -85,6 +86,7 @@ use App\Http\Controllers\UserSystemAccessController;
 use App\Support\Branding\Branding;
 use App\Support\HR\Pds\PdsSchema;
 use App\Support\Mail\EmailTemplates;
+use App\Support\Notifications\NotificationTemplates;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
@@ -752,6 +754,8 @@ Route::middleware('auth')->group(function () {
         Route::get('admin/email-templates', [EmailTemplateController::class, 'index'])->name('admin.email-templates.index');
         Route::post('admin/email-templates/{key}/preview', [EmailTemplateController::class, 'preview'])
             ->whereIn('key', array_keys(EmailTemplates::DEFINITIONS))->name('admin.email-templates.preview');
+        Route::post('admin/notification-templates/{key}/preview', [NotificationTemplateController::class, 'preview'])
+            ->whereIn('key', array_keys(NotificationTemplates::DEFINITIONS))->name('admin.notification-templates.preview');
         Route::get('admin/branding', [BrandingController::class, 'index'])->name('admin.branding.index');
     });
 
@@ -772,6 +776,12 @@ Route::middleware('auth')->group(function () {
             ->whereIn('key', array_keys(EmailTemplates::DEFINITIONS))->name('admin.email-templates.destroy');
         Route::post('admin/email-templates/{key}/test', [EmailTemplateController::class, 'test'])
             ->whereIn('key', array_keys(EmailTemplates::DEFINITIONS))->middleware('throttle:5,1')->name('admin.email-templates.test');
+        Route::put('admin/notification-templates/{key}', [NotificationTemplateController::class, 'update'])
+            ->whereIn('key', array_keys(NotificationTemplates::DEFINITIONS))->name('admin.notification-templates.update');
+        Route::delete('admin/notification-templates/{key}', [NotificationTemplateController::class, 'destroy'])
+            ->whereIn('key', array_keys(NotificationTemplates::DEFINITIONS))->name('admin.notification-templates.destroy');
+        Route::post('admin/notification-templates/{key}/test', [NotificationTemplateController::class, 'test'])
+            ->whereIn('key', array_keys(NotificationTemplates::DEFINITIONS))->middleware('throttle:5,1')->name('admin.notification-templates.test');
     });
 
     // Admin-3: pause, resume and run scheduled tasks.

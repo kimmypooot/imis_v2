@@ -9,6 +9,7 @@ use App\Models\LeaveMonetization;
 use App\Models\LeaveType;
 use App\Notifications\HrUpdate;
 use App\Support\HR\Leave\LeaveMonetizations;
+use App\Support\Notifications\NotificationTemplates;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -73,11 +74,10 @@ class LeaveMonetizationController extends Controller
             : $monetizations->reject($monetization, $request->user(), $data['remarks']);
 
         $this->audit()->record(AuditEvent::LeaveMonetizationDecided, ucfirst($data['decision'])." {$monetization->label}", $monetization, ['decision' => $data['decision']]);
-        $monetization->employee->user->notify(new HrUpdate(
-            "Leave monetization {$data['decision']}",
-            "Your request {$monetization->reference_number} was {$data['decision']}.".(! empty($data['remarks']) ? " Remarks: {$data['remarks']}" : ''),
-            '/my/leave/monetization',
-        ));
+        $monetization->employee->user->notify(new HrUpdate(...NotificationTemplates::render("monetization_{$data['decision']}", [
+            'reference_number' => $monetization->reference_number,
+            'remarks_note' => ! empty($data['remarks']) ? "Remarks: {$data['remarks']}" : '',
+        ]), url: '/my/leave/monetization'));
 
         return back()->with('status', "{$monetization->reference_number} was {$data['decision']}.");
     }

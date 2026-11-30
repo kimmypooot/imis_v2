@@ -3,6 +3,7 @@
 namespace App\Support\System;
 
 use App\Models\ScheduledTaskPause;
+use App\Models\SlowQuery;
 use App\Models\SlowRequest;
 use App\Support\Backup\BackupStore;
 use App\Support\Integrations\ApiTokens;
@@ -182,6 +183,21 @@ class HealthChecks
             return $verySlow
                 ? ['warn', "{$verySlow} request(s) took ".($threshold / 1000).' s or more in the last day — see Slow pages below']
                 : ['ok', $slow ? "{$slow} slow request(s) in the last day, none over ".($threshold / 1000).' s' : 'None in the last day'];
+        });
+
+        // Database queries that were very slow lately (SlowQueryRecorder).
+        $attempt('Performance', 'Slow database queries', function () {
+            if (! Schema::hasTable('slow_queries')) {
+                return ['ok', 'Not recorded yet'];
+            }
+            $threshold = (int) config('performance.very_slow_query_ms');
+            $recent = SlowQuery::query()->where('created_at', '>=', now()->subDay());
+            $verySlow = (clone $recent)->where('duration_ms', '>=', $threshold)->count();
+            $slow = (clone $recent)->count();
+
+            return $verySlow
+                ? ['warn', "{$verySlow} quer".($verySlow === 1 ? 'y' : 'ies').' took '.($threshold / 1000).' s or more in the last day — see Slow queries below']
+                : ['ok', $slow ? "{$slow} slow quer".($slow === 1 ? 'y' : 'ies').' in the last day, none over '.($threshold / 1000).' s' : 'None in the last day'];
         });
 
         // Scheduler.

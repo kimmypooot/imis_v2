@@ -25,6 +25,8 @@ class LeaveApplicationUpdate extends Notification implements ShouldQueueAfterCom
         private readonly string $title,
         private readonly string $message,
         private readonly string $url,
+        /** The message for the email, when it must leave out remarks (NotificationTemplates::emailMessage). */
+        private readonly ?string $emailMessage = null,
     ) {}
 
     /**

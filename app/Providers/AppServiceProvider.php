@@ -53,6 +53,7 @@ use App\Support\Mail\EmailTemplates;
 use App\Support\Security\PasskeySignIn;
 use App\Support\Security\SecurityPolicy;
 use App\Support\System\ScheduleMonitor;
+use App\Support\System\SlowQueryRecorder;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Console\Events\ScheduledTaskFailed;
 use Illuminate\Console\Events\ScheduledTaskFinished;
@@ -162,6 +163,9 @@ class AppServiceProvider extends ServiceProvider
         Event::listen(ScheduledTaskFinished::class, fn (ScheduledTaskFinished $event) => app(ScheduleMonitor::class)
             ->record($event->task, in_array($event->task->exitCode, [null, 0], true)));
         Event::listen(ScheduledTaskFailed::class, fn (ScheduledTaskFailed $event) => app(ScheduleMonitor::class)->record($event->task, false));
+
+        // System Health → Slow queries.
+        $this->app->make(SlowQueryRecorder::class)->register();
     }
 
     /**

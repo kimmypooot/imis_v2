@@ -13,6 +13,7 @@ use App\Models\LeaveLedgerEntry;
 use App\Models\LeaveType;
 use App\Models\User;
 use App\Notifications\HrUpdate;
+use App\Support\Notifications\NotificationTemplates;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection as BaseCollection;
@@ -540,17 +541,14 @@ class LeaveCredits
         }
 
         $label = Carbon::create($year, $month, 1)->format('F Y');
-        $title = "Import the leave card for {$label}";
+        $notice = NotificationTemplates::render('leave_card_import_due', ['month' => $label, 'employees' => $people.($people === 1 ? ' employee has' : ' employees have')]);
+        $title = $notice['title'];
         $recipients = User::query()->where('status', 'active')
             ->whereHas('activeRoles.permissions', fn ($query) => $query->where('name', PermissionName::LeaveManage->value))
             ->get()
             ->reject(fn (User $user) => $user->notifications()->where('data->title', $title)->exists());
 
-        Notification::send($recipients, new HrUpdate(
-            $title,
-            "{$people} ".($people === 1 ? 'employee has' : 'employees have')." an imported leave card and were not accrued for {$label}. Import the latest leave card workbook so their credits are up to date.",
-            '/admin/hr/leave/sync',
-        ));
+        Notification::send($recipients, new HrUpdate(...$notice, url: '/admin/hr/leave/sync'));
 
         return $recipients->count();
     }

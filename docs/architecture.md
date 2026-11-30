@@ -1614,8 +1614,10 @@ now also considers a `label` attribute (only `Setting` has one).
   - 201 File documents
   - PDS submissions and record corrections
   - plantilla selections
+  - Calendar of Activities (activities, repeating rules, date changes)
   - announcements, feedback and notifications
-  - logs and dashboard snapshots
+  - logs and dashboard snapshots, with System Health's slow pages and
+    slow queries
   - sessions, tokens, cache and queue (you stay signed in)
 - **Never on the list:**
   - accounts and their pictures, employee records, the PDS, service
@@ -1626,7 +1628,10 @@ now also considers a `label` attribute (only `Setting` has one).
     - A test step increment is removed on its Plantilla item page instead.
   - saved e-signatures, loans and pay items
   - all setup: offices, positions, salary schedules, leave types, roles
-    and permissions, systems, settings, What's New
+    and permissions, systems, settings, What's New, PALD's activity plan
+    cut-offs
+  - credentials: passkeys, the connected systems' API tokens and password
+    history (clearing it would allow reusing old passwords)
 - **Files:** what deleted rows pointed to is removed from the private
   disk, except a file a kept record still uses (a profile or PDS photo, a
   saved signature, a brand asset).
@@ -4948,6 +4953,20 @@ record.
 - **Scheduler:** whether it runs at all, and each scheduled task's last
   run against its timetable
 - **Legacy bridge:** whether it's on and reachable
+- **Performance:** slow pages and slow database queries in the last day
+  (warn past `performance.very_slow_request_ms` / `very_slow_query_ms`)
+
+Below the checks (`Support/System/PerformanceReport`), for the last 1, 7
+or 30 days (`?days=`): summary tiles, **Slow pages** (`RecordSlowRequests`,
+route pattern only), **Slow queries**, the latest **failed background
+jobs** (job class, queue, the error's first line) and the **server's
+software**. `SlowQueryRecorder` (registered in `AppServiceProvider`)
+records every query of at least `performance.slow_query_ms` (500 ms) from
+pages, queued jobs and commands into `slow_queries`: the SQL with bindings
+dropped and literals replaced by `?`, its hash for grouping, the first
+IMIS file:line that ran it, and the route, job or command. No user or
+value is kept. Both tables are pruned after 30 days (`model:prune`).
+`RECORD_SLOW_QUERIES=false` switches it off (as in `phpunit.xml`).
 
 ### Scheduler monitoring (`Support/System/ScheduleMonitor`)
 - `ScheduledTaskFinished` and `ScheduledTaskFailed` (listened to in
@@ -5380,6 +5399,29 @@ Seven independent features; none has a legacy counterpart.
   rendered email (sample values, the draft being typed) shown in a sandboxed
   iframe, Desktop or Phone width; *Send me a test* mails the signed-in
   administrator. `settings.view` to see, `settings.update` to change.
+- **Notifications** (`Support/Notifications/NotificationTemplates`, the
+  page's second section): the title and message of every bell notification
+  (about 45, grouped by module), shared by the bell and the email (title =
+  subject; the "Notification by email" template frames it). Every call site
+  builds its notification with `NotificationTemplates::render($key, $values)`
+  spread into the constructor (`new HrUpdate(...render(...), url: …)`), never
+  literal text. Some placeholders hold an optional clause (`{remarks_note}`,
+  `{signed_note}`, `{head_note}`); leftover spaces around an empty one are
+  tidied. Edits are stored in `email_templates` as `notification.<key>`
+  (title in `subject`, message in `intro`). `NotificationTemplateController`
+  (`admin/notification-templates/{key}`: update, destroy, test, preview with
+  the bell and the email). A new notification needs a definition there.
+  Remarks stay out of email: placeholders in `NotificationTemplates::PRIVATE`
+  (`remarks`, `remarks_note`, `head_note`, `note`, `reason`) are replaced
+  by "(open IMIS to see the remarks)" in the email's copy (`emailMessage`,
+  passed to the notification and used by `EmailsWhenWanted::toMail`)
+  unless the `email_include_remarks` setting is on; they may not appear in
+  a title (it is the email subject). Every email built by
+  `EmailTemplates::mail()` gets a hidden inbox preview line (preheader) from
+  its first line of text (`vendor/mail/html/layout.blade.php`).
+  Two reminders skip anyone already sent one with the same title
+  (`Sync … tardiness`, `Import the leave card …`); editing those titles
+  mid-month can send that month's reminder once more.
 
 ### Branding (`/admin/branding`, `Support/Branding/Branding`)
 - Replace or reset the agency logo, the IMIS mark and the sign-in

@@ -21,6 +21,8 @@ class ExecutiveAlert extends Notification implements ShouldQueueAfterCommit
     public function __construct(
         private readonly string $title,
         private readonly string $message,
+        /** The message for the email, when it must leave out remarks (NotificationTemplates::emailMessage). */
+        private readonly ?string $emailMessage = null,
     ) {}
 
     /**

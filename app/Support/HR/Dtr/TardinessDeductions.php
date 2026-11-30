@@ -12,6 +12,7 @@ use App\Models\User;
 use App\Notifications\HrUpdate;
 use App\Support\Audit\AuditLogger;
 use App\Support\HR\Leave\LeaveCredits;
+use App\Support\Notifications\NotificationTemplates;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -253,11 +254,11 @@ class TardinessDeductions
             default => number_format($withoutPay, 3).' day is without pay, as your credits ran out.',
         };
 
-        $employee->loadMissing('user')->user->notify(new HrUpdate(
-            "Tardiness charged to your leave for {$label}",
-            "Your DTR for {$label} has {$hours} of tardiness and undertime (CSC Table IV). {$result}",
-            '/my/leave',
-        ));
+        $employee->loadMissing('user')->user->notify(new HrUpdate(...NotificationTemplates::render('tardiness_charged', [
+            'month' => $label,
+            'tardiness' => $hours,
+            'charge_result' => $result,
+        ]), url: '/my/leave'));
     }
 
     /**
@@ -278,22 +279,18 @@ class TardinessDeductions
         }
 
         $label = $month->format('F Y');
-        $title = "Sync {$label} tardiness with leave credits";
+        $parts = array_filter([
+            $uncharged > 0 ? $uncharged.($uncharged === 1 ? ' employee has' : ' employees have').' tardiness or undertime not yet charged' : null,
+            $changed > 0 ? $changed.' charged '.($changed === 1 ? 'month has' : 'months have').' a DTR that changed afterwards' : null,
+        ]);
+        $notice = NotificationTemplates::render('tardiness_sync_due', ['month' => $label, 'summary' => ucfirst(implode('; ', $parts))]);
+        $title = $notice['title'];
         $recipients = User::query()->where('status', 'active')
             ->whereHas('activeRoles.permissions', fn ($query) => $query->where('name', PermissionName::LeaveManage->value))
             ->get()
             ->reject(fn (User $user) => $user->notifications()->where('data->title', $title)->exists());
 
-        $parts = array_filter([
-            $uncharged > 0 ? $uncharged.($uncharged === 1 ? ' employee has' : ' employees have').' tardiness or undertime not yet charged' : null,
-            $changed > 0 ? $changed.' charged '.($changed === 1 ? 'month has' : 'months have').' a DTR that changed afterwards' : null,
-        ]);
-
-        Notification::send($recipients, new HrUpdate(
-            $title,
-            ucfirst(implode('; ', $parts))." for {$label}. Open Tardiness & Undertime and press Sync with DTR.",
-            '/admin/hr/leave/tardiness?month='.$month->format('Y-m'),
-        ));
+        Notification::send($recipients, new HrUpdate(...$notice, url: '/admin/hr/leave/tardiness?month='.$month->format('Y-m')));
 
         return $recipients->count();
     }

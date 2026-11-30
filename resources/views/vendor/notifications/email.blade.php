@@ -1,4 +1,8 @@
 <x-mail::message>
+@if (! empty($preheader))
+<x-slot:preheader>{{ $preheader }}</x-slot:preheader>
+@endif
+
 {{-- Greeting --}}
 @if (! empty($greeting))
 # {{ $greeting }}
