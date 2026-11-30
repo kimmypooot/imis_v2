@@ -158,6 +158,7 @@ export const adminModuleGroups = [
             { label: 'Manage Users', href: '/users', icon: 'user', permission: 'users.view' },
             { label: 'Manage Systems', href: '/admin/applications', icon: 'grid', permission: 'applications.view' },
             { label: 'System Access', href: '/admin/system-access', icon: 'key', permission: ['applications.manage_access', 'applications.manage_office_access'] },
+            { label: 'Hub Links Sync', href: '/admin/hub-links', icon: 'refresh', permission: 'hub_links.sync' },
             { label: 'User Access', href: '/admin/user-access', icon: 'key', permission: 'applications.manage_access' },
             { label: 'IMIS Roles', href: '/roles', icon: 'users', permission: 'roles.view' },
             { label: 'Permissions', href: '/permissions', icon: 'key', permission: 'permissions.view' },
