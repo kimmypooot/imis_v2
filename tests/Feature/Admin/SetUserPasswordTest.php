@@ -38,8 +38,10 @@ class SetUserPasswordTest extends TestCase
         $log = AuditLog::query()->where('event', 'user.password_set')->sole();
         $this->assertStringNotContainsString(self::NEW_PASSWORD, json_encode($log->toArray()));
 
-        // Signed in with it, they're held at Change Password until they pick their own.
-        $this->actingAs($target)->get('/dashboard')->assertRedirect(route('account.password.edit'));
+        // Signed in with it, they're held at the required-change dialog until they pick their own.
+        $this->actingAs($target)->get('/dashboard')
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page->where('passwordChange.reason', 'admin'));
         $this->actingAs($target)->get(route('account.password.edit'))
             ->assertInertia(fn ($page) => $page->where('setByAdmin', true));
 

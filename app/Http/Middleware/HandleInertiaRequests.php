@@ -14,6 +14,7 @@ use App\Support\HR\HrQueues;
 use App\Support\HR\Leave\LeaveApplications;
 use App\Support\HR\Payroll\PayrollAccounting;
 use App\Support\HR\Payroll\PayslipApprovers;
+use App\Support\Security\SecurityPolicy;
 use App\Support\Security\SessionLimits;
 use App\Support\Settings\Settings;
 use Illuminate\Http\Request;
@@ -107,6 +108,14 @@ class HandleInertiaRequests extends Middleware
             ] : [],
             // The User Guide article for this page: PageHeader's "How does this work?" link.
             'help' => fn () => $user ? app(UserGuide::class)->articleFor($user, $request->path()) : null,
+            // A password that must be changed first opens the required-change dialog.
+            'passwordChange' => function () use ($user, $request): ?array {
+                $reason = $user ? SecurityPolicy::passwordChangeReason($user, $request->session()->get(SecurityPolicy::CHANGE_REASON_SESSION_KEY)) : null;
+
+                return $reason
+                    ? ['reason' => $reason, 'requirements' => SecurityPolicy::passwordRequirements(), 'expiryDays' => SecurityPolicy::expiryDays()]
+                    : null;
+            },
             // The top-bar bell.
             'notifications' => fn () => $user ? ['unread' => $user->unreadNotifications()->count()] : null,
             // Drives the idle/absolute timeout warning; null when exempt.

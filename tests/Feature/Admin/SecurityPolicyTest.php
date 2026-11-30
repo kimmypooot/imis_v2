@@ -105,8 +105,9 @@ class SecurityPolicyTest extends TestCase
         $this->changePassword($user, 'Good-Password-123')->assertSessionHasNoErrors();
 
         $this->actingAs($user)->get('/account/password')->assertInertia(fn (Assert $page) => $page
-            ->where('requirements', fn ($requirements) => collect($requirements)->contains('At least 12 characters')
-                && collect($requirements)->contains('At least one symbol')));
+            ->where('requirements', fn ($requirements) => collect($requirements)->pluck('label')->contains('At least 12 characters')
+                && collect($requirements)->contains(fn ($requirement) => $requirement['rule'] === 'min' && $requirement['value'] === 12)
+                && collect($requirements)->pluck('rule')->contains('symbols')));
     }
 
     public function test_recent_passwords_cannot_be_reused(): void
@@ -179,13 +180,16 @@ class SecurityPolicyTest extends TestCase
         $this->assertTrue($user->fresh()->password_changed_at->isToday());
     }
 
-    public function test_an_expired_password_sends_every_page_to_change_password(): void
+    public function test_an_expired_password_holds_every_page_at_the_required_change_dialog(): void
     {
         $this->set('password_policy_expiry_days', 30);
         $user = User::factory()->create();
         $user->forceFill(['password_changed_at' => now()->subDays(31)])->saveQuietly();
 
-        $this->actingAs($user)->get('/dashboard')->assertRedirect(route('account.password.edit'));
+        $this->actingAs($user)->get('/dashboard')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page->where('passwordChange.reason', 'expired')->where('passwordChange.expiryDays', 30));
+        $this->actingAs($user)->get(route('account.notifications.edit'))->assertRedirect(route('dashboard'));
         $this->actingAs($user)->getJson('/dashboard')->assertForbidden();
         $this->actingAs($user)->get('/account/password')
             ->assertOk()
@@ -193,7 +197,9 @@ class SecurityPolicyTest extends TestCase
         $this->actingAs($user)->post('/session/heartbeat')->assertSuccessful();
 
         $this->changePassword($user, 'second-pass-1')->assertRedirect(route('dashboard'));
-        $this->actingAs($user->fresh())->get('/dashboard')->assertOk();
+        $this->actingAs($user->fresh())->get('/dashboard')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page->where('passwordChange', null));
     }
 
     public function test_passwords_never_expire_when_expiry_is_off(): void

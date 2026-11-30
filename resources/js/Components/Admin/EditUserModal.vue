@@ -333,7 +333,7 @@ const close = () => emit('close');
                                     />
                                 </div>
                             </div>
-                            <PasswordRequirements v-if="!passwordForm.errors.password" id="set-password-helper" :requirements="passwordRequirements" />
+                            <PasswordRequirements id="set-password-helper" :requirements="passwordRequirements" :password="passwordForm.password" />
                             <Checkbox id="set-password-must-change" v-model="passwordForm.must_change_password" label="Require them to choose a new password at their next sign-in" />
                             <div>
                                 <PasswordInput

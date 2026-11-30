@@ -5056,10 +5056,26 @@ Everything that enforces these rules reads them through `SecurityPolicy`.
 - **Expiry:** `users.password_changed_at` is set whenever the password
   changes. The migration backfills existing accounts with the migration
   date, so turning expiry on gives everyone the full period.
-  `EnsurePasswordIsCurrent` (web group) redirects every page to Change
-  Password once `password_policy_expiry_days` have passed. Change
-  Password, logout and the session heartbeat stay reachable; JSON
-  requests get a 403. After the change the user goes to the dashboard.
+  `EnsurePasswordIsCurrent` (web group) holds every page once
+  `password_policy_expiry_days` have passed: pages redirect to the
+  dashboard, which opens the required-change dialog. Change Password,
+  logout and the session heartbeat stay reachable; JSON requests get a
+  403. After the change the user goes to the dashboard.
+- **The legacy default password at sign-in (12345):** accounts carried
+  over from the legacy IMIS still have its default. When
+  `LoginRequest::authenticate` sees that exact password
+  (`SecurityPolicy::isLegacyDefaultPassword`), it sets
+  `must_change_password` and puts `password_change_reason = legacy` in
+  the session. Other weak passwords don't trigger it.
+- **Required-change dialog:** `HandleInertiaRequests` shares
+  `passwordChange` (`reason`: `legacy`, `admin` or `expired`;
+  `requirements`; `expiryDays`) while a change is due.
+  `Components/Account/RequiredPasswordChangeDialog.vue`, mounted in
+  `AppShell`, shows it over the dashboard with the kit Modal's
+  `dismissible: false` (no close button, Escape and outside clicks do
+  nothing, stronger blur); Sign out is the only other way out. It shares
+  `PasswordChangeForm.vue` with the Change Password page, where it stays
+  hidden.
 
 ### Automatic backups (`Support/Backup/BackupStore`, `imis:backup`)
 - Backups are kept in private storage under `backups/`, named
