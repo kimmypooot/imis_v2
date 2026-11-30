@@ -1,6 +1,6 @@
 <script setup>
 import { computed, ref } from 'vue';
-import { Link, router } from '@inertiajs/vue3';
+import { Link } from '@inertiajs/vue3';
 import Dropdown from '@cscro8/ui/Components/UI/Dropdown.vue';
 import Icon from '@cscro8/ui/Components/UI/Icon.vue';
 import UserAvatar from '@cscro8/ui/Components/UI/UserAvatar.vue';
@@ -8,7 +8,8 @@ import Modal from '@cscro8/ui/Components/Feedback/Modal.vue';
 import Button from '@cscro8/ui/Components/UI/Button.vue';
 import { useTheme } from '../../Composables/useTheme';
 import { useInstallApp } from '../../Composables/useInstallApp';
-import { greetingName, useSplash } from '../../Composables/useSplash';
+import { greetingName } from '../../Composables/useSplash';
+import { useSignOut } from '../../Composables/useSignOut';
 import { formatDateTime } from '../../Utils/datetime';
 import { splitPositionTitle } from '../../Utils/positionTitle';
 import PositionTitle from '../HR/PositionTitle.vue';
@@ -39,7 +40,6 @@ const emit = defineEmits(['feedback']);
 /** The top bar shows the title without its parenthetical (the former title); the menu shows that under it. */
 const position = computed(() => splitPositionTitle(props.user.position));
 
-const { show: showSplash, hide: hideSplash } = useSplash();
 
 const openFeedback = (close) => {
     close();
@@ -65,20 +65,10 @@ const requestLogout = (close) => {
     confirmingLogout.value = true;
 };
 
+const { signOut } = useSignOut();
 const logout = () => {
     confirmingLogout.value = false;
-    showSplash({
-        title: 'Signing Out',
-        subtitle: 'See you soon, {name}',
-        name: greetingName(props.user),
-        note: 'Redirecting to the login page…',
-    });
-
-    // A short hold so the message can be read, then the splash stays up
-    // until the login page has rendered underneath it.
-    window.setTimeout(() => {
-        router.post('/logout', {}, { onFinish: () => hideSplash(500) });
-    }, 700);
+    signOut(props.user);
 };
 
 const itemClass =
