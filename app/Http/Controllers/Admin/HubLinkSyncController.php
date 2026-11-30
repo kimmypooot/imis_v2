@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Enums\AuditEvent;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Application\UpdateHubDatabaseRequest;
 use App\Models\Application;
 use App\Models\HubLinkNameOverride;
 use App\Models\HubLinkSyncRun;
@@ -95,6 +96,21 @@ class HubLinkSyncController extends Controller
             : back()->with('error', "{$message} Some columns were left as they were; check again for details.");
     }
 
+    /** Sets where a system keeps its data (the same fields as Manage Systems → Database). */
+    public function updateDatabase(UpdateHubDatabaseRequest $request, Application $application): RedirectResponse
+    {
+        $request->fillHubDatabase($application);
+        $application->save();
+
+        $this->audit()->recordChanges(AuditEvent::ApplicationUpdated, "Updated the database of system {$application->name}", $application);
+        // The last check was for the old database.
+        Cache::forget($this->cacheKey($request, $application));
+
+        return back()->with('status', $application->database_name
+            ? "{$application->name} now uses {$application->database_name}. Check it to see its links."
+            : "{$application->name} no longer has a database set.");
+    }
+
     /** The old and new values a sync wrote, to undo it by hand if needed. */
     public function run(HubLinkSyncRun $run): StreamedResponse
     {
@@ -169,6 +185,8 @@ class HubLinkSyncController extends Controller
             'name' => $system->name,
             'short_name' => $system->short_name,
             'database_name' => $system->database_name,
+            'database_username' => $system->database_username,
+            'has_database_password' => filled($system->getRawOriginal('database_password')),
             ...$check,
             'last_run' => $last ? [
                 'id' => $last->id,

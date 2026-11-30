@@ -44,6 +44,7 @@ const roleColumns = computed(() => [
     ...(can('applications.update') ? [{ key: 'actions', label: '', sortable: false, export: false, align: 'right' }] : []),
 ]);
 const isNew = computed(() => props.system === null);
+const canManageDatabase = computed(() => can('hub_links.sync'));
 
 const tab = ref('details');
 const tabs = computed(() => [
@@ -69,6 +70,10 @@ const fields = (system) => ({
     requires_access: system?.requires_access ?? false,
     listed_unit_ids: [...(system?.listed_unit_ids ?? [])],
     listed_committee_ids: [...(system?.listed_committee_ids ?? [])],
+    // Hub Links Sync; sent only by people who may set it. The password is never sent back, only whether one is set.
+    ...(canManageDatabase.value
+        ? { database_name: system?.database_name ?? '', database_username: system?.database_username ?? '', database_password: '', database_password_clear: false }
+        : {}),
 });
 
 const form = useForm(fields(props.system));
@@ -93,7 +98,16 @@ watch(
 const close = () => emit('close');
 
 const save = () => {
-    const options = { preserveScroll: true, onSuccess: () => (isNew.value ? close() : form.defaults()) };
+    // "Saved" keeps the button lit for a moment; pressing it again has nothing to send.
+    if (!isNew.value && !form.isDirty) return;
+
+    const onSaved = () => {
+        if (isNew.value) return close();
+        // A saved password is not kept in the form; the field shows "Set" instead.
+        if (canManageDatabase.value) Object.assign(form, { database_password: '', database_password_clear: false });
+        form.defaults();
+    };
+    const options = { preserveScroll: true, onSuccess: onSaved };
     form.transform((data) => ({ ...data, organizational_unit_id: data.organizational_unit_id || null }));
 
     if (isNew.value) form.post('/admin/applications', options);
@@ -232,6 +246,29 @@ const canSaveDetails = computed(() => (isNew.value ? can('applications.create') 
                             <Checkbox id="system-featured" v-model="form.featured" label="Featured" />
                         </div>
                     </fieldset>
+                    <!-- Hub Links Sync: where this system keeps its data, on IMIS's own database server. -->
+                    <fieldset v-if="canManageDatabase" :disabled="!canSaveDetails" class="mt-6 grid gap-4 border-t border-border pt-4 sm:grid-cols-2 lg:grid-cols-3">
+                        <legend class="sr-only">Database</legend>
+                        <div class="sm:col-span-2 lg:col-span-3">
+                            <h3 class="text-sm font-semibold text-text">Database</h3>
+                            <p class="text-sm text-text-muted">Used by Hub Links Sync to keep this system's links to IMIS accounts in step. Add a username and password only if this system's database has its own login (copy them from its .env).</p>
+                        </div>
+                        <TextInput id="system-database" v-model="form.database_name" label="Database name" autocomplete="off" :error="form.errors.database_name" />
+                        <TextInput id="system-database-user" v-model="form.database_username" label="Username" helper-text="Blank: IMIS's own login" autocomplete="off" :error="form.errors.database_username" />
+                        <div class="space-y-2">
+                            <TextInput
+                                id="system-database-password"
+                                v-model="form.database_password"
+                                type="password"
+                                label="Password"
+                                autocomplete="new-password"
+                                :helper-text="system?.has_database_password ? 'Set. Leave blank to keep it.' : 'Not set.'"
+                                :disabled="form.database_password_clear"
+                                :error="form.errors.database_password"
+                            />
+                            <Checkbox v-if="system?.has_database_password" id="system-database-password-clear" v-model="form.database_password_clear" label="Remove the saved password" />
+                        </div>
+                    </fieldset>
                 </form>
             </template>
 
@@ -350,10 +387,17 @@ const canSaveDetails = computed(() => (isNew.value ? can('applications.create') 
                 form="system-form"
                 :variant="isNew ? 'success' : 'primary'"
                 :loading="form.processing"
-                :disabled="!isNew && !form.isDirty"
+                :loading-text="isNew ? 'Adding…' : 'Saving…'"
+                :success="!isNew && form.recentlySuccessful && !form.isDirty"
+                success-text="Saved"
+                :disabled="!isNew && !form.isDirty && !form.recentlySuccessful"
             >
                 {{ isNew ? 'Add System' : 'Save changes' }}
             </Button>
+            <!-- The button shows "Saved"; this tells screen readers. -->
+            <p role="status" aria-live="polite" class="sr-only">
+                <template v-if="!isNew && form.recentlySuccessful">Saved.</template>
+            </p>
         </template>
     </Modal>
 </template>

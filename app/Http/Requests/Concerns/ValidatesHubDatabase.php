@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Concerns;
 
 use App\Enums\PermissionName;
+use App\Models\Application;
 use Illuminate\Validation\Rule;
 
 /**
@@ -38,6 +39,29 @@ trait ValidatesHubDatabase
             'database_name.not_in' => 'That is IMIS\'s own database. Enter the connected system\'s database.',
             'database_name.prohibited' => 'Only Super Administrators can set a system\'s database.',
         ];
+    }
+
+    /**
+     * Puts the validated Database fields on the system (not saved). Left alone
+     * for anyone who may not set them; a blank password keeps the stored one,
+     * the clear switch removes it.
+     */
+    public function fillHubDatabase(Application $application): void
+    {
+        if (! $this->canManageHubDatabase()) {
+            return;
+        }
+
+        $application->fill([
+            'database_name' => $this->validated('database_name') ?: null,
+            'database_username' => $this->validated('database_username') ?: null,
+        ]);
+
+        if ($this->boolean('database_password_clear')) {
+            $application->setDatabasePassword(null);
+        } elseif (filled($this->validated('database_password'))) {
+            $application->setDatabasePassword($this->validated('database_password'));
+        }
     }
 
     public function canManageHubDatabase(): bool

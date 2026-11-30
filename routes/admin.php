@@ -255,6 +255,7 @@ Route::middleware('auth')->group(function () {
         Route::post('admin/hub-links/check', [HubLinkSyncController::class, 'checkAll'])->middleware('throttle:10,1')->name('admin.hub-links.check-all');
         Route::post('admin/hub-links/{application}/check', [HubLinkSyncController::class, 'check'])->middleware('throttle:30,1')->name('admin.hub-links.check');
         Route::post('admin/hub-links/{application}/sync', [HubLinkSyncController::class, 'sync'])->middleware('throttle:30,1')->name('admin.hub-links.sync');
+        Route::put('admin/hub-links/{application}/database', [HubLinkSyncController::class, 'updateDatabase'])->name('admin.hub-links.database');
         Route::get('admin/hub-links/runs/{run}', [HubLinkSyncController::class, 'run'])->name('admin.hub-links.run');
         Route::post('admin/hub-links/overrides', [HubLinkSyncController::class, 'storeOverride'])->name('admin.hub-links.overrides.store');
         Route::delete('admin/hub-links/overrides/{override}', [HubLinkSyncController::class, 'destroyOverride'])->name('admin.hub-links.overrides.destroy');

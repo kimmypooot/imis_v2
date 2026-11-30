@@ -137,6 +137,40 @@ class HubLinkSyncPageTest extends TestCase
         $this->assertStringContainsString('users,imis_user_id,1,'.($this->kim->id + 3).','.$this->kim->id.',kmbanoyo', $csv);
     }
 
+    public function test_database_can_be_set_from_the_page(): void
+    {
+        $fuel = Application::factory()->create(['name' => 'Fuel Report', 'database_name' => null]);
+
+        $this->actingAs($this->admin)->put("/admin/hub-links/{$fuel->id}/database", [
+            'database_name' => 'fuel_db',
+            'database_username' => 'fuel',
+            'database_password' => 's3cret',
+        ])->assertRedirect()->assertSessionHasNoErrors();
+
+        $fuel->refresh();
+        $this->assertSame('fuel_db', $fuel->database_name);
+        $this->assertSame('fuel', $fuel->database_username);
+        $this->assertSame('s3cret', $fuel->database_password);
+        $this->assertDatabaseHas('audit_logs', ['event' => 'application.updated']);
+        $this->actingAs($this->admin)->get('/admin/hub-links')
+            ->assertInertia(fn ($page) => $page->where('systems.1.has_database_password', true)->where('systems.1.database_username', 'fuel'));
+
+        // A blank password keeps it; the clear switch removes it; a bad name is refused.
+        $this->actingAs($this->admin)->put("/admin/hub-links/{$fuel->id}/database", ['database_name' => 'fuel_db', 'database_password' => '']);
+        $this->assertSame('s3cret', $fuel->fresh()->database_password);
+        $this->actingAs($this->admin)->put("/admin/hub-links/{$fuel->id}/database", ['database_name' => 'fuel_db', 'database_password_clear' => true]);
+        $this->assertNull($fuel->fresh()->database_password);
+        $this->actingAs($this->admin)->put("/admin/hub-links/{$fuel->id}/database", ['database_name' => 'fuel; drop'])
+            ->assertSessionHasErrors('database_name');
+    }
+
+    public function test_setting_a_database_needs_hub_links_sync(): void
+    {
+        $this->actingAs(User::factory()->create())->put("/admin/hub-links/{$this->system->id}/database", ['database_name' => 'other'])
+            ->assertForbidden();
+        $this->assertSame('psed_app', $this->system->fresh()->database_name);
+    }
+
     public function test_overrides_can_be_added_and_removed(): void
     {
         $this->actingAs($this->admin)->post('/admin/hub-links/overrides', ['name' => 'Kimmy Banoyo', 'username' => 'kmbanoyo'])

@@ -1,6 +1,6 @@
 <script setup>
 import { ref } from 'vue';
-import { Head, Link, router, useForm } from '@inertiajs/vue3';
+import { Head, router, useForm } from '@inertiajs/vue3';
 import AdminLayout from '../../../Layouts/AdminLayout.vue';
 import PageHeader from '@cscro8/ui/Components/UI/PageHeader.vue';
 import Card from '@cscro8/ui/Components/UI/Card.vue';
@@ -11,6 +11,7 @@ import ActionButton from '@cscro8/ui/Components/UI/ActionButton.vue';
 import Alert from '@cscro8/ui/Components/Feedback/Alert.vue';
 import Modal from '@cscro8/ui/Components/Feedback/Modal.vue';
 import TextInput from '@cscro8/ui/Components/Forms/TextInput.vue';
+import Checkbox from '@cscro8/ui/Components/Forms/Checkbox.vue';
 import { confirm } from '@cscro8/ui/Composables/useDialog.js';
 import { formatDateTime } from '../../../Utils/datetime';
 
@@ -69,6 +70,18 @@ const sync = async (system) => {
 const openId = ref(null);
 const opened = () => props.systems.find((system) => system.id === openId.value) ?? null;
 
+// Where a system keeps its data. The saved password never comes back; only whether one is set.
+const databaseSystem = ref(null);
+const databaseForm = useForm({ database_name: '', database_username: '', database_password: '', database_password_clear: false });
+const editDatabase = (system) => {
+    databaseSystem.value = system;
+    databaseForm.defaults({ database_name: system.database_name ?? '', database_username: system.database_username ?? '', database_password: '', database_password_clear: false });
+    databaseForm.reset();
+    databaseForm.clearErrors();
+};
+const saveDatabase = () =>
+    databaseForm.put(`/admin/hub-links/${databaseSystem.value.id}/database`, { preserveScroll: true, onSuccess: () => (databaseSystem.value = null) });
+
 const overrideForm = useForm({ name: '', username: '' });
 const addOverride = () => overrideForm.post('/admin/hub-links/overrides', { preserveScroll: true, onSuccess: () => overrideForm.reset() });
 const removeOverride = async (override) => {
@@ -97,8 +110,10 @@ const removeOverride = async (override) => {
                     <span class="font-medium" :class="row.database_name ? 'text-text' : 'text-text-muted'">{{ row.name }}</span>
                 </template>
                 <template #cell-database_name="{ row }">
-                    <span v-if="row.database_name" class="font-mono text-xs">{{ row.database_name }}</span>
-                    <Link v-else href="/admin/applications" class="text-sm text-link hover:underline">Set a database</Link>
+                    <button v-if="row.database_name" type="button" class="font-mono text-xs text-link hover:underline" title="Edit the database" @click="editDatabase(row)">
+                        {{ row.database_name }}
+                    </button>
+                    <button v-else type="button" class="text-sm text-link hover:underline" @click="editDatabase(row)">Set a database</button>
                 </template>
                 <template #cell-status="{ row }">
                     <template v-if="row.status">
@@ -118,9 +133,10 @@ const removeOverride = async (override) => {
                     <span v-else class="text-text-muted">—</span>
                 </template>
                 <template #cell-actions="{ row }">
-                    <div v-if="row.database_name" class="flex items-center justify-end gap-1.5">
+                    <div class="flex items-center justify-end gap-1.5">
+                        <ActionButton icon="database" :label="row.database_name ? 'Edit database' : 'Set a database'" @click="editDatabase(row)" />
                         <ActionButton v-if="row.report" icon="eye" label="Details" @click="openId = row.id" />
-                        <ActionButton icon="refresh" label="Check" :disabled="busy !== null" @click="check(row)" />
+                        <ActionButton v-if="row.database_name" icon="refresh" label="Check" :disabled="busy !== null" @click="check(row)" />
                         <Button v-if="row.status === 'to_change'" variant="primary" class="!px-3 !py-1 text-xs" :loading="busy === `sync-${row.id}`" loading-text="Syncing…" @click="sync(row)">
                             Sync
                         </Button>
@@ -174,5 +190,31 @@ const removeOverride = async (override) => {
                 </ul>
             </section>
         </div>
+    </Modal>
+
+    <Modal :open="databaseSystem !== null" :title="databaseSystem ? `${databaseSystem.name}: database` : ''" icon="database" @close="databaseSystem = null">
+        <form id="hub-database-form" class="space-y-4" @submit.prevent="saveDatabase">
+            <p class="text-sm text-text-muted">
+                The system's database on this server. Add a username and password only if that database has its own login; copy them from the system's .env.
+                Leave the name blank to stop syncing this system.
+            </p>
+            <TextInput id="hub-database-name" v-model="databaseForm.database_name" label="Database name" autocomplete="off" autofocus :error="databaseForm.errors.database_name" />
+            <TextInput id="hub-database-user" v-model="databaseForm.database_username" label="Username" helper-text="Blank: IMIS's own login" autocomplete="off" :error="databaseForm.errors.database_username" />
+            <TextInput
+                id="hub-database-password"
+                v-model="databaseForm.database_password"
+                type="password"
+                label="Password"
+                autocomplete="new-password"
+                :helper-text="databaseSystem?.has_database_password ? 'Set. Leave blank to keep it.' : 'Not set.'"
+                :disabled="databaseForm.database_password_clear"
+                :error="databaseForm.errors.database_password"
+            />
+            <Checkbox v-if="databaseSystem?.has_database_password" id="hub-database-password-clear" v-model="databaseForm.database_password_clear" label="Remove the saved password" />
+        </form>
+        <template #footer>
+            <Button variant="secondary" @click="databaseSystem = null">Cancel</Button>
+            <Button type="submit" form="hub-database-form" variant="primary" :loading="databaseForm.processing" loading-text="Saving…">Save</Button>
+        </template>
     </Modal>
 </template>
