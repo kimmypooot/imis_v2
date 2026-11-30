@@ -2140,6 +2140,28 @@ for everyone. It is null once all are done, so the card
 puts it away on that device for 30 days. Covered by
 `tests/Feature/Portal/GettingStartedTest.php`.
 
+### Dashboard tips
+`Support/Portal/DashboardTips` holds the built-in tips: one per
+self-service feature an employee may not know about (DTR missed punches and
+e-signing, Wellness Leave, monetization, flexible work, earnings, payslip
+requests, printing the PDS, the L&D log, the 201 File, SALN, Service Record,
+corrections, record access, data download) and general ones (Ctrl+K, email
+and device notifications, leave progress, handing over leave approvals, the
+Calendar of Activities, Appearance, the User Guide, feedback). Each one is shown
+only where it applies, worked out from the person's data: for example, no
+payslip tip without an employee record, and no email tip once some
+notification goes by email. One-time setup stays in GettingStarted. The
+dashboard loads them as a deferred `tips` prop, and the list starts on a
+different tip each day. The side-column card
+(`Components/Portal/DashboardTipCard.vue`) shows one tip at a time with
+"Next tip". Closing a tip (`POST dashboard/tips/{key}/dismiss`, 204) stores
+a row in `dashboard_tip_dismissals`, so the tip never comes back for that
+person. In Admin → Dashboard Tips (`settings.view`; changes need
+`settings.update` and are audited as `setting.dashboard_tip_updated`) the
+office rewords a tip or switches it off. That change is a `dashboard_tips`
+row, and wording equal to the default is stored as null. Covered by
+`tests/Feature/Portal/DashboardTipsTest.php`.
+
 ### Guidance on every page
 Pages explained by the User Guide get a "How does this work?" link in
 `PageHeader`: `UserGuide::articleFor` picks the article whose `link` is the

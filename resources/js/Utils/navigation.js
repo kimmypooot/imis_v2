@@ -201,6 +201,7 @@ export const adminModuleGroups = [
             { label: 'Scheduled Tasks', href: '/admin/scheduled-tasks', icon: 'clock', permission: 'settings.view' },
             { label: 'Integration Tokens', href: '/admin/api-tokens', icon: 'key', permission: 'api_tokens.manage' },
             { label: 'Email Templates', href: '/admin/email-templates', icon: 'envelope', permission: 'settings.view' },
+            { label: 'Dashboard Tips', href: '/admin/dashboard-tips', icon: 'lightBulb', permission: 'settings.view' },
             { label: 'Branding', href: '/admin/branding', icon: 'palette', permission: 'settings.view' },
             { label: 'Backup Database', href: '/admin/backup', icon: 'database', permission: 'backups.create' },
         ],

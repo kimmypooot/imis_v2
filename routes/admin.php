@@ -16,6 +16,7 @@ use App\Http\Controllers\Admin\CommitteeController;
 use App\Http\Controllers\Admin\CommitteeMemberController;
 use App\Http\Controllers\Admin\CompensationItemController;
 use App\Http\Controllers\Admin\DashboardLayoutController;
+use App\Http\Controllers\Admin\DashboardTipController;
 use App\Http\Controllers\Admin\DataCorrectionController;
 use App\Http\Controllers\Admin\DtrManagementController;
 use App\Http\Controllers\Admin\EmailTemplateController;
@@ -87,6 +88,7 @@ use App\Support\Branding\Branding;
 use App\Support\HR\Pds\PdsSchema;
 use App\Support\Mail\EmailTemplates;
 use App\Support\Notifications\NotificationTemplates;
+use App\Support\Portal\DashboardTips;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
@@ -757,6 +759,7 @@ Route::middleware('auth')->group(function () {
         Route::post('admin/notification-templates/{key}/preview', [NotificationTemplateController::class, 'preview'])
             ->whereIn('key', array_keys(NotificationTemplates::DEFINITIONS))->name('admin.notification-templates.preview');
         Route::get('admin/branding', [BrandingController::class, 'index'])->name('admin.branding.index');
+        Route::get('admin/dashboard-tips', [DashboardTipController::class, 'index'])->name('admin.dashboard-tips.index');
     });
 
     // Admin-3: replace or reset the logos and sign-in background.
@@ -782,6 +785,11 @@ Route::middleware('auth')->group(function () {
             ->whereIn('key', array_keys(NotificationTemplates::DEFINITIONS))->name('admin.notification-templates.destroy');
         Route::post('admin/notification-templates/{key}/test', [NotificationTemplateController::class, 'test'])
             ->whereIn('key', array_keys(NotificationTemplates::DEFINITIONS))->middleware('throttle:5,1')->name('admin.notification-templates.test');
+        // The dashboard's Tip card: reword or switch off a built-in tip.
+        Route::put('admin/dashboard-tips/{key}', [DashboardTipController::class, 'update'])
+            ->whereIn('key', array_keys(DashboardTips::DEFINITIONS))->name('admin.dashboard-tips.update');
+        Route::delete('admin/dashboard-tips/{key}', [DashboardTipController::class, 'destroy'])
+            ->whereIn('key', array_keys(DashboardTips::DEFINITIONS))->name('admin.dashboard-tips.destroy');
     });
 
     // Admin-3: pause, resume and run scheduled tasks.

@@ -302,6 +302,7 @@ enum AuditEvent: string
 
     case SettingUpdated = 'setting.updated';
     case EmailTemplateUpdated = 'setting.email_template_updated';
+    case DashboardTipUpdated = 'setting.dashboard_tip_updated';
     case BrandingUpdated = 'setting.branding_updated';
 
     case ChangelogCreated = 'changelog.created';

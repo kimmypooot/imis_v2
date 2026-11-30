@@ -13,6 +13,7 @@ import { useInstallApp } from '../../Composables/useInstallApp';
 import PortalLayout from '../../Layouts/PortalLayout.vue';
 import WelcomeBanner from '../../Components/Portal/WelcomeBanner.vue';
 import GettingStartedCard from '../../Components/Portal/GettingStartedCard.vue';
+import DashboardTipCard from '../../Components/Portal/DashboardTipCard.vue';
 import SystemDirectory from '../../Components/Portal/SystemDirectory.vue';
 import MiniCalendar from '../../Components/Portal/MiniCalendar.vue';
 
@@ -33,6 +34,8 @@ const props = defineProps({
     shortcuts: { type: Array, default: () => [] },
     activities: { type: Object, default: null },
     gettingStarted: { type: Object, default: null },
+    // The Tip card (a deferred prop): [{ key, title, body, href, action }], in today's order.
+    tips: { type: Array, default: null },
     directory: { type: Object, required: true },
     division: { type: String, default: null },
     announcements: { type: Array, required: true },
@@ -331,6 +334,19 @@ const greeting = computed(() => {
                             and {{ activities.items.length - COMING_UP_LIMIT }} more this week
                         </p>
                     </section>
+                </Deferred>
+
+                <!-- Tip: one pointer at a time to something in IMIS this person may not know about. -->
+                <Deferred data="tips">
+                    <template #fallback>
+                        <div class="space-y-2 rounded-lg border border-border bg-surface p-5" role="status" aria-label="Loading a tip">
+                            <Skeleton class="h-5 w-16" />
+                            <Skeleton class="h-4 w-48 max-w-full" />
+                            <Skeleton class="h-3 w-full" />
+                        </div>
+                    </template>
+
+                    <DashboardTipCard v-if="tips?.length" :tips="tips" />
                 </Deferred>
 
                 <section aria-labelledby="announcements-heading" class="rounded-lg border border-border bg-surface p-5">
