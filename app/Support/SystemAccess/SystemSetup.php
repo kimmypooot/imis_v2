@@ -29,6 +29,9 @@ use RuntimeException;
  * username and offices by code, so the file works across databases whose ids
  * differ. Systems and roles then take the ids they have in the file. Feed keys
  * are never exported: they are secrets, encrypted with each server's own key.
+ * The same goes for database passwords (Hub Links Sync); database names and
+ * usernames travel, but only fill a system whose own are still empty, since
+ * names may differ between servers.
  * Access held through an office designation is left to
  * `imis:sync-office-admins`.
  */
@@ -40,6 +43,9 @@ class SystemSetup
         'name', 'short_name', 'description', 'icon', 'url', 'feed_url', 'category', 'external',
         'featured', 'status', 'visibility', 'requires_access', 'sort_order',
     ];
+
+    /** Exported, but imported only where the target has none yet. */
+    private const DATABASE_FIELDS = ['database_name', 'database_username'];
 
     private const ROLE_FIELDS = ['name', 'code', 'description', 'launch_url', 'status', 'sort_order'];
 
@@ -76,7 +82,7 @@ class SystemSetup
             'exported_at' => now()->toIso8601String(),
             'systems' => $systems->map(fn (Application $system) => [
                 'id' => $system->id,
-                ...collect(self::SYSTEM_FIELDS)->mapWithKeys(fn (string $field) => [$field => $system->getAttribute($field)])->all(),
+                ...collect([...self::SYSTEM_FIELDS, ...self::DATABASE_FIELDS])->mapWithKeys(fn (string $field) => [$field => $system->getAttribute($field)])->all(),
                 'office' => $this->office($system->organizationalUnit),
                 'listed_offices' => $system->listedUnits->map(fn (OrganizationalUnit $unit) => $this->office($unit))->values()->all(),
                 'listed_committees' => $system->listedCommittees->pluck('name')->values()->all(),
@@ -289,6 +295,11 @@ class SystemSetup
         $system = Application::query()->find($entry['id']) ?? new Application;
         $system->forceFill(['id' => $entry['id'], 'organizational_unit_id' => $this->findOffice($entry['office'] ?? null, $entry['short_name'])?->id]
             + collect($entry)->only(self::SYSTEM_FIELDS)->all());
+        foreach (self::DATABASE_FIELDS as $field) {
+            if (blank($system->getAttribute($field)) && filled($entry[$field] ?? null)) {
+                $system->setAttribute($field, $entry[$field]);
+            }
+        }
         $this->countSave($system, 'systems');
 
         $system->listedUnits()->sync(collect($entry['listed_offices'] ?? [])

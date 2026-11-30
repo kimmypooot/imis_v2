@@ -4,12 +4,15 @@ namespace App\Http\Requests\Application;
 
 use App\Enums\Status;
 use App\Enums\Visibility;
+use App\Http\Requests\Concerns\ValidatesHubDatabase;
 use App\Models\Application;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rules\Enum;
 
 class StoreApplicationRequest extends FormRequest
 {
+    use ValidatesHubDatabase;
+
     public function authorize(): bool
     {
         return $this->user()->can('create', Application::class);
@@ -41,6 +44,15 @@ class StoreApplicationRequest extends FormRequest
             'listed_committee_ids' => ['sometimes', 'array'],
             'listed_committee_ids.*' => ['integer', 'distinct', 'exists:committees,id'],
             'sort_order' => ['required', 'integer', 'min:0'],
+            ...$this->hubDatabaseRules(),
         ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return $this->hubDatabaseMessages();
     }
 }

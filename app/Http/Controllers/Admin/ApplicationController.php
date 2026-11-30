@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Enums\AuditEvent;
+use App\Enums\PermissionName;
 use App\Enums\Status;
 use App\Enums\Visibility;
 use App\Http\Controllers\Controller;
@@ -26,9 +27,13 @@ class ApplicationController extends Controller
      */
     private const LISTING_FIELDS = ['listed_unit_ids', 'listed_committee_ids'];
 
+    /** Hub Links Sync fields: saved only by someone who may sync (see ValidatesHubDatabase). */
+    private const DATABASE_FIELDS = ['database_name', 'database_username', 'database_password', 'database_password_clear'];
+
     public function index(Request $request): Response
     {
         $this->authorize('viewAny', Application::class);
+        $showDatabase = $request->user()->hasPermission(PermissionName::HubLinksSync->value);
 
         $applications = Application::query()
             ->with([
@@ -68,6 +73,11 @@ class ApplicationController extends Controller
                 'deletable' => $application->status === Status::Inactive || $application->access_grants_count === 0,
                 'listed_unit_ids' => $application->listedUnits->pluck('id'),
                 'listed_committee_ids' => $application->listedCommittees->pluck('id'),
+                ...($showDatabase ? [
+                    'database_name' => $application->database_name,
+                    'database_username' => $application->database_username,
+                    'has_database_password' => filled($application->getRawOriginal('database_password')),
+                ] : []),
                 'roles' => $application->roles->map(fn ($role) => [
                     ...$role->only(['id', 'name', 'code', 'description', 'launch_url', 'sort_order']),
                     'status' => $role->status->value,
@@ -81,7 +91,9 @@ class ApplicationController extends Controller
 
     public function store(StoreApplicationRequest $request): RedirectResponse
     {
-        $application = Application::create($request->safe()->except(self::LISTING_FIELDS));
+        $application = new Application($request->safe()->except([...self::LISTING_FIELDS, ...self::DATABASE_FIELDS]));
+        $this->fillDatabase($request, $application);
+        $application->save();
         $this->syncListings($request, $application);
 
         $this->audit()->record(AuditEvent::ApplicationCreated, "Created system {$application->name}", $application);
@@ -92,7 +104,9 @@ class ApplicationController extends Controller
 
     public function update(UpdateApplicationRequest $request, Application $application): RedirectResponse
     {
-        $application->update($request->safe()->except(self::LISTING_FIELDS));
+        $application->fill($request->safe()->except([...self::LISTING_FIELDS, ...self::DATABASE_FIELDS]));
+        $this->fillDatabase($request, $application);
+        $application->save();
 
         $this->audit()->recordChanges(AuditEvent::ApplicationUpdated, "Updated system {$application->name}", $application);
         $this->syncListings($request, $application);
@@ -177,6 +191,28 @@ class ApplicationController extends Controller
      * touched when the form sent the field, so an older client can't wipe
      * listings by omission. Changes are audited as names added/removed.
      */
+    /**
+     * The Database section (Hub Links Sync). Left alone for anyone who may not
+     * sync; a blank password keeps the stored one, the clear switch removes it.
+     */
+    private function fillDatabase(StoreApplicationRequest|UpdateApplicationRequest $request, Application $application): void
+    {
+        if (! $request->canManageHubDatabase()) {
+            return;
+        }
+
+        $application->fill([
+            'database_name' => $request->validated('database_name') ?: null,
+            'database_username' => $request->validated('database_username') ?: null,
+        ]);
+
+        if ($request->boolean('database_password_clear')) {
+            $application->setDatabasePassword(null);
+        } elseif (filled($request->validated('database_password'))) {
+            $application->setDatabasePassword($request->validated('database_password'));
+        }
+    }
+
     private function syncListings(Request $request, Application $application): void
     {
         $relations = [
