@@ -76,6 +76,9 @@ enum AuditEvent: string
     case ApplicationAccessGranted = 'application.access_granted';
     case ApplicationAccessChanged = 'application.access_changed';
     case ApplicationAccessRevoked = 'application.access_revoked';
+    // Hub Links Sync: a system's links to IMIS people fixed; a name override added or removed.
+    case HubLinksSynced = 'hub_links.synced';
+    case HubLinkOverrideChanged = 'hub_links.override_changed';
 
     // HR-1. `viewed` is the Data Privacy Act access trail: recorded each
     // time someone other than the employee opens their record.

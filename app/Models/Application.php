@@ -25,6 +25,7 @@ use Illuminate\Database\Eloquent\Relations\MorphToMany;
 #[Fillable([
     'name', 'short_name', 'description', 'icon', 'url', 'category',
     'external', 'featured', 'status', 'visibility', 'requires_access', 'sort_order', 'organizational_unit_id',
+    'database_name', 'database_username',
 ])]
 class Application extends Model
 {
@@ -34,9 +35,10 @@ class Application extends Model
     /**
      * The summary feed (`feed_url`, `feed_key`) is set only on Executive
      * Dashboard → Settings, never by the general edit form; the key is
-     * encrypted with APP_KEY and never serialized.
+     * encrypted with APP_KEY and never serialized. The same goes for the
+     * database password Hub Links Sync uses (set via setDatabasePassword()).
      */
-    protected $hidden = ['feed_key'];
+    protected $hidden = ['feed_key', 'database_password'];
 
     /**
      * @return array<string, string>
@@ -45,6 +47,7 @@ class Application extends Model
     {
         return [
             'feed_key' => 'encrypted',
+            'database_password' => 'encrypted',
             'status' => Status::class,
             'visibility' => Visibility::class,
             'external' => 'boolean',
@@ -67,6 +70,15 @@ class Application extends Model
             'maintenance_message' => $message,
             'maintenance_started_at' => $this->under_maintenance ? $this->maintenance_started_at : now(),
         ])->save();
+    }
+
+    /**
+     * The password of this system's own database login, for Hub Links Sync.
+     * Not mass-assignable: a blank form field must never wipe it by accident.
+     */
+    public function setDatabasePassword(?string $password): void
+    {
+        $this->database_password = $password === '' ? null : $password;
     }
 
     public function endMaintenance(): void
@@ -129,6 +141,12 @@ class Application extends Model
     public function roles(): HasMany
     {
         return $this->hasMany(ApplicationRole::class)->orderBy('sort_order')->orderBy('name');
+    }
+
+    /** @return HasMany<HubLinkSyncRun, $this> */
+    public function hubLinkSyncRuns(): HasMany
+    {
+        return $this->hasMany(HubLinkSyncRun::class);
     }
 
     /** @return HasMany<ApplicationAccess, $this> */
