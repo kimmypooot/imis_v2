@@ -376,10 +376,7 @@ const greeting = computed(() => {
                             </Link>
                         </li>
                     </ul>
-                    <div v-else class="mt-3 flex flex-col items-center rounded-lg border border-dashed border-border px-4 py-6 text-center">
-                        <Icon name="megaphone" class="text-text-muted" />
-                        <EmptyState inline icon="megaphone" title="No announcements right now" class="mt-2" />
-                    </div>
+                    <EmptyState v-else compact icon="megaphone" title="No announcements right now" class="mt-3 rounded-lg border border-dashed border-border" />
                 </section>
 
                 <!-- System status: what's under maintenance, or that everything is running. -->
