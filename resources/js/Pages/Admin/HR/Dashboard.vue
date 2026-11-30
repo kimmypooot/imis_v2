@@ -47,7 +47,7 @@ const quickActions = computed(() =>
 
     <!-- The data timestamp and Refresh only apply when there are analytics. -->
     <DashboardBanner
-        badge="Human Resources"
+        badge="Human Resource Division"
         badge-icon="clipboard"
         :actions="quickActions"
         :generated-at="hr ? generatedAt : null"
