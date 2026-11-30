@@ -10,6 +10,7 @@ use App\Http\Controllers\ActivitySheetController;
 use App\Http\Controllers\AnnouncementController;
 use App\Http\Controllers\ApplicationController;
 use App\Http\Controllers\ApplicationLaunchController;
+use App\Http\Controllers\DashboardTipController;
 use App\Http\Controllers\DtrEntryVerificationController;
 use App\Http\Controllers\DtrSignatureController;
 use App\Http\Controllers\EmployeeDocumentFileController;
@@ -48,6 +49,7 @@ use App\Http\Controllers\PortalController;
 use App\Http\Controllers\PortalSearchController;
 use App\Http\Controllers\WhatsNewController;
 use App\Support\HR\Pds\PdsSchema;
+use App\Support\Portal\DashboardTips;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -69,6 +71,9 @@ Route::middleware('auth')->group(function () {
     Route::get('guide', GuideController::class)->name('guide');
     Route::get('whats-new', [WhatsNewController::class, 'index'])->name('whats-new');
     Route::post('whats-new/seen', [WhatsNewController::class, 'seen'])->name('whats-new.seen');
+    // The dashboard's Tip card: a closed tip stays closed for this person.
+    Route::post('dashboard/tips/{key}/dismiss', [DashboardTipController::class, 'dismiss'])
+        ->whereIn('key', array_keys(DashboardTips::DEFINITIONS))->middleware('throttle:30,1')->name('dashboard.tips.dismiss');
 
     // Self-service account actions (the legacy profile menu).
     Route::redirect('account', '/account/password')->name('account.index');

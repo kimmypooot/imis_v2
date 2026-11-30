@@ -54,7 +54,7 @@ const titles = { decide: 'Decide the request', terminate: 'End the arrangement e
 
     <PageHeader title="Flexible Work" :breadcrumbs="[{ label: 'Human Resources', href: '/admin/hr' }, { label: 'Flexible Work' }]" />
 
-    <div class="space-y-6">
+    <div class="space-y-3">
         <Card :title="`Requests (${pending.length})`" icon="clock">
             <EmptyState v-if="pending.length === 0" inline icon="check" title="No requests waiting" />
             <ul v-else class="divide-y divide-border">

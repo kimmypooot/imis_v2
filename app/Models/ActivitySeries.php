@@ -43,16 +43,19 @@ class ActivitySeries extends Model
         ];
     }
 
+    /** @return BelongsTo<OrganizationalUnit, $this> */
     public function office(): BelongsTo
     {
         return $this->belongsTo(OrganizationalUnit::class, 'organizational_unit_id');
     }
 
+    /** @return HasMany<Activity, $this> */
     public function activities(): HasMany
     {
         return $this->hasMany(Activity::class, 'series_id');
     }
 
+    /** @return BelongsTo<User, $this> */
     public function creator(): BelongsTo
     {
         return $this->belongsTo(User::class, 'created_by');

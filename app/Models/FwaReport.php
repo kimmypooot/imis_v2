@@ -24,23 +24,27 @@ class FwaReport extends Model
         ];
     }
 
+    /** @return BelongsTo<FwaArrangement, $this> */
     public function arrangement(): BelongsTo
     {
         return $this->belongsTo(FwaArrangement::class, 'fwa_arrangement_id');
     }
 
+    /** @return BelongsTo<Employee, $this> */
     public function employee(): BelongsTo
     {
         return $this->belongsTo(Employee::class);
     }
 
+    /** @return BelongsTo<User, $this> */
     public function acknowledger(): BelongsTo
     {
         return $this->belongsTo(User::class, 'acknowledged_by');
     }
 
+    /** @return Attribute<string, never> */
     protected function label(): Attribute
     {
-        return Attribute::get(fn () => 'field activity report ('.$this->week_start?->toDateString().') of '.$this->loadMissing('employee.user')->employee?->user?->name);
+        return Attribute::get(fn (): string => 'field activity report ('.$this->week_start?->toDateString().') of '.$this->loadMissing('employee.user')->employee?->user?->name);
     }
 }

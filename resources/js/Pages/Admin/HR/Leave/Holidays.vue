@@ -86,7 +86,7 @@ const columns = [
         </template>
     </PageHeader>
 
-    <div class="space-y-6">
+    <div class="space-y-3">
         <Card title="Every year" icon="refresh" description="Fixed-date holidays, counted in every year. To move one in a particular year, add that year's date under the same name.">
             <template v-if="canManage" #actions>
                 <Button variant="secondary" size="sm" @click="edit(null, { repeats_annually: true })"><Icon name="plus" size="sm" />Add repeating holiday</Button>

@@ -99,7 +99,7 @@ const steps = [
         :breadcrumbs="[{ label: 'Home', href: '/dashboard' }, { label: 'Fingerprint & passkeys' }]"
     />
 
-    <div class="max-w-5xl space-y-6">
+    <div class="max-w-5xl space-y-3">
         <Alert v-if="!enabled" tone="warning">
             Fingerprint and face sign-in is turned off by the administrator for now. Your password works as usual, and devices you added are kept for when it is turned back on.
         </Alert>
@@ -108,7 +108,7 @@ const steps = [
         </Alert>
 
         <div class="grid gap-6 xl:grid-cols-[minmax(0,1fr)_17rem]">
-            <div class="space-y-6">
+            <div class="space-y-3">
                 <!-- Step 1: the password, before a device can be added or removed. -->
                 <Card v-if="!passwordConfirmed" title="Confirm it is you" icon="lock" description="We ask for your password before devices can be added or removed.">
                     <form class="space-y-4" @submit.prevent="confirmPassword">

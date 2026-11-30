@@ -33,12 +33,12 @@ const groups = computed(() => new Set(props.documents.map((document) => document
 
     <PageHeader
         title="My 201 File"
-        description="The documents HR keeps in your personnel file. To add or correct one, send it to the HR office."
+        description="The documents HR keeps in your personnel file. To add or correct one, send it to the Human Resource Division."
         :breadcrumbs="[{ label: 'Home', href: '/dashboard' }, { label: 'My 201 File' }]"
     />
 
-    <div v-if="hasRecord" class="space-y-6">
-        <div class="stagger grid gap-4 sm:grid-cols-3">
+    <div v-if="hasRecord" class="space-y-3">
+        <div class="stagger grid gap-3 sm:grid-cols-3">
             <StatTile label="Documents on file" :value="documents.length" icon="clipboard" tone="primary" />
             <StatTile label="Parts of the file" :value="groups" icon="documentText" tone="info" />
             <StatTile
@@ -72,6 +72,6 @@ const groups = computed(() => new Set(props.documents.map((document) => document
         </Card>
     </div>
     <Card v-else>
-        <EmptyState icon="clipboard" title="Your employee record isn't set up yet" description="Contact the HR office." />
+        <EmptyState icon="clipboard" title="Your employee record isn't set up yet" description="Contact the Human Resource Division." />
     </Card>
 </template>

@@ -36,26 +36,31 @@ class SalaryNotice extends Model
         ];
     }
 
+    /** @return BelongsTo<Employee, $this> */
     public function employee(): BelongsTo
     {
         return $this->belongsTo(Employee::class);
     }
 
+    /** @return BelongsTo<PlantillaAppointment, $this> */
     public function appointment(): BelongsTo
     {
         return $this->belongsTo(PlantillaAppointment::class, 'plantilla_appointment_id')->withTrashed();
     }
 
+    /** @return BelongsTo<SalarySchedule, $this> */
     public function schedule(): BelongsTo
     {
         return $this->belongsTo(SalarySchedule::class, 'salary_schedule_id');
     }
 
+    /** @return BelongsTo<EmployeeDocument, $this> */
     public function document(): BelongsTo
     {
         return $this->belongsTo(EmployeeDocument::class, 'employee_document_id');
     }
 
+    /** @return BelongsTo<User, $this> */
     public function preparer(): BelongsTo
     {
         return $this->belongsTo(User::class, 'prepared_by');
@@ -74,14 +79,19 @@ class SalaryNotice extends Model
         $query->whereNull('filed_at');
     }
 
-    /** The increase: the adjusted salary less the one before. */
+    /**
+     * The increase: the adjusted salary less the one before.
+     *
+     * @return Attribute<float, never>
+     */
     protected function difference(): Attribute
     {
-        return Attribute::get(fn () => round((float) $this->to_salary - (float) $this->from_salary, 2));
+        return Attribute::get(fn (): float => round((float) $this->to_salary - (float) $this->from_salary, 2));
     }
 
+    /** @return Attribute<string, never> */
     protected function label(): Attribute
     {
-        return Attribute::get(fn () => "{$this->type->code()} of {$this->addressee} effective {$this->effective_date->toDateString()}");
+        return Attribute::get(fn (): string => "{$this->type->code()} of {$this->addressee} effective {$this->effective_date->toDateString()}");
     }
 }

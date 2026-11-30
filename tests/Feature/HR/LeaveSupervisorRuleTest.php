@@ -45,14 +45,14 @@ class LeaveSupervisorRuleTest extends TestCase
         $this->leyte = OrganizationalUnit::factory()->create(['code' => 'LFO', 'unit_type' => UnitType::FieldOffice]);
 
         $this->directorIv = $this->staff($this->ord, 'Director IV');
-        $this->chief = $this->staff($this->hrd, 'Chief Human Resource Specialist');
+        $this->chief = $this->staff($this->hrd, 'Chief Personnel Specialist (Chief Human Resource Specialist)');
         $this->directorIi = $this->staff($this->leyte, 'Director II');
     }
 
     public function test_supervisors_follow_position_and_office(): void
     {
-        $this->assertSame($this->chief->user_id, $this->supervisor($this->staff($this->hrd, 'Senior Human Resource Specialist'))['id']);
-        $this->assertSame($this->directorIi->user_id, $this->supervisor($this->staff($this->leyte, 'Human Resource Specialist I'))['id']);
+        $this->assertSame($this->chief->user_id, $this->supervisor($this->staff($this->hrd, 'Senior Personnel Specialist (Senior Human Resource Specialist)'))['id']);
+        $this->assertSame($this->directorIi->user_id, $this->supervisor($this->staff($this->leyte, 'Personnel Specialist I (Human Resource Specialist I)'))['id']);
         $this->assertSame($this->directorIv->user_id, $this->supervisor($this->staff($this->ord, 'Director III'))['id']);
         $this->assertSame($this->directorIv->user_id, $this->supervisor($this->staff($this->ord, 'Administrative Aide VI'))['id']);
         $this->assertSame($this->directorIv->user_id, $this->supervisor($this->chief)['id']);
@@ -72,7 +72,7 @@ class LeaveSupervisorRuleTest extends TestCase
     public function test_what_hr_set_wins_and_a_designated_head_takes_the_heads_place(): void
     {
         $staff = $this->staff($this->leyte, 'Administrative Assistant III');
-        $oic = $this->staff($this->hrd, 'Supervising Human Resource Specialist');
+        $oic = $this->staff($this->hrd, 'Supervising Personnel Specialist (Supervising Human Resource Specialist)');
 
         EmployeeAssignment::query()->forceCreate([
             'employee_id' => $oic->id, 'kind' => AssignmentKind::Designation, 'as_head' => true,
@@ -88,7 +88,7 @@ class LeaveSupervisorRuleTest extends TestCase
     {
         $this->directorIi->user->forceFill(['status' => 'inactive'])->save();
 
-        $this->assertNull($this->supervisor($this->staff($this->leyte, 'Human Resource Specialist I'))['source']);
+        $this->assertNull($this->supervisor($this->staff($this->leyte, 'Personnel Specialist I (Human Resource Specialist I)'))['source']);
     }
 
     /**

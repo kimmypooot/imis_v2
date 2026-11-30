@@ -272,7 +272,7 @@ const clearSearch = () => {
 
             <!-- On wide screens: a sticky panel of cards beside the timeline. -->
             <aside class="hidden w-80 shrink-0 lg:order-last lg:block lg:self-stretch">
-                <div class="space-y-4">
+                <div class="space-y-3">
                     <Card title="Find a change" icon="search">
                         <div class="relative">
                             <label for="release-search" class="sr-only">Search release notes</label>
@@ -343,7 +343,7 @@ const clearSearch = () => {
                 </div>
 
                 <!-- Only the jump list stays in view, so the panel never needs a scrollbar of its own. -->
-                <div class="mt-4 lg:sticky lg:top-20">
+                <div class="mt-3 lg:sticky lg:top-20">
                     <Card v-if="jumpIds.length > 1" title="Releases" icon="documentText">
                         <nav aria-label="Releases on this page">
                             <ul class="-mx-2 space-y-0.5">

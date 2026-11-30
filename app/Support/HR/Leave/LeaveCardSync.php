@@ -7,6 +7,7 @@ use App\Models\LeaveLedgerEntry;
 use App\Models\LeaveType;
 use App\Models\User;
 use App\Notifications\HrUpdate;
+use App\Support\Notifications\NotificationTemplates;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -131,11 +132,7 @@ class LeaveCardSync
         foreach ($selected as $row) {
             $row['employee']->loadMissing('user');
             $through = Carbon::parse($row['sync']['date'] ?? today())->format('F Y');
-            $row['employee']->user->notify(new HrUpdate(
-                'Your leave card was updated',
-                "HR updated your monthly leave card through {$through}. Your leave credits now follow what HR recorded.",
-                '/my/leave',
-            ));
+            $row['employee']->user->notify(new HrUpdate(...NotificationTemplates::render('leave_card_updated', ['through' => $through]), url: '/my/leave'));
         }
 
         return $counts;

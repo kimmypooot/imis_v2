@@ -408,6 +408,13 @@ final class SettingRegistry
                 'description' => 'Lets staff switch on push notifications for their phones and computers (Account → Notification settings). They only say something new arrived. Turning this off stops all pushes at once; the devices stay listed and resume if it is turned back on. Needs HTTPS and the VAPID keys in the server\'s .env.',
                 'default' => false,
             ],
+            'email_include_remarks' => [
+                'type' => SettingType::Boolean,
+                'group' => SettingGroup::Notifications,
+                'label' => 'Include remarks in emails',
+                'description' => 'Off: a notification sent by email leaves out the remarks, reasons and notes (a disapproval\'s reason, the Committee\'s remarks) and says to open IMIS to see them, so they stay inside IMIS (RA 10173). The bell always shows them.',
+                'default' => false,
+            ],
             'executive_alerts' => [
                 'type' => SettingType::Boolean,
                 'group' => SettingGroup::Executive,

@@ -91,7 +91,7 @@ const breadcrumbs = computed(() => [
         </template>
     </PageHeader>
 
-    <Alert tone="info" class="mb-6">
+    <Alert tone="info" class="mb-3">
         Personal records under the Data Privacy Act: opening this log or a certificate is logged. Trainings you add are approved at once.
     </Alert>
 

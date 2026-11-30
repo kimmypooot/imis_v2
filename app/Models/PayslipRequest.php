@@ -25,21 +25,25 @@ class PayslipRequest extends Model
         ];
     }
 
+    /** @return BelongsTo<Employee, $this> */
     public function employee(): BelongsTo
     {
         return $this->belongsTo(Employee::class);
     }
 
+    /** @return BelongsTo<PayrollEntry, $this> */
     public function entry(): BelongsTo
     {
         return $this->belongsTo(PayrollEntry::class, 'payroll_entry_id');
     }
 
+    /** @return BelongsTo<User, $this> */
     public function decider(): BelongsTo
     {
         return $this->belongsTo(User::class, 'decided_by');
     }
 
+    /** @return BelongsTo<User, $this> */
     public function actingFor(): BelongsTo
     {
         return $this->belongsTo(User::class, 'acting_for_id');
@@ -50,9 +54,10 @@ class PayslipRequest extends Model
         return $this->status === PayslipRequestStatus::Approved;
     }
 
+    /** @return Attribute<string, never> */
     protected function label(): Attribute
     {
-        return Attribute::get(fn () => 'payslip request '.($this->reference_number ?? "#{$this->id}")
+        return Attribute::get(fn (): string => 'payslip request '.($this->reference_number ?? "#{$this->id}")
             .' of '.$this->loadMissing('employee.user')->employee?->user?->name);
     }
 }

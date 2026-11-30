@@ -11,6 +11,7 @@ import Button from '@cscro8/ui/Components/UI/Button.vue';
 import ActionButton from '@cscro8/ui/Components/UI/ActionButton.vue';
 import PersonCell from '@cscro8/ui/Components/UI/PersonCell.vue';
 import { confirm } from '@cscro8/ui/Composables/useDialog.js';
+import { formatCalendarDate } from '../../../../Utils/datetime';
 
 defineOptions({ layout: AdminLayout });
 
@@ -31,12 +32,34 @@ const showSeparated = ref(false);
 const office = ref('');
 const offices = computed(() => [...new Set(props.employees.map((employee) => employee.office).filter(Boolean))].sort((a, b) => a.localeCompare(b)));
 const onlyNoSupervisor = ref(false);
+
+// Solo parents: those HR marked (with where their ID stands), those who only said so on the PDS, and IDs to renew.
+const solo = ref('');
+const SOLO_FILTERS = {
+    marked: (employee) => !!employee.solo_parent,
+    renew: (employee) => ['expiring', 'expired', 'no_id'].includes(employee.solo_parent?.status),
+    pds: (employee) => employee.pds_solo_parent,
+};
+const SOLO_STATUS = {
+    valid: { tone: 'active', label: 'Valid ID' },
+    expiring: { tone: 'warning', label: 'ID expiring soon' },
+    expired: { tone: 'critical', label: 'ID expired' },
+    no_id: { tone: 'critical', label: 'No ID on file' },
+};
+const soloParents = computed(() => props.employees.filter((employee) => !employee.separated && employee.solo_parent).length);
+const toRenew = computed(() => props.employees.filter((employee) => !employee.separated && SOLO_FILTERS.renew(employee)).length);
+const showSolo = (filter) => {
+    solo.value = filter;
+    showSeparated.value = false;
+};
+
 const shown = computed(() =>
     props.employees.filter(
         (employee) =>
             (showSeparated.value || !employee.separated) &&
             (!office.value || employee.office === office.value) &&
-            (!onlyNoSupervisor.value || (!employee.separated && !employee.supervisor)),
+            (!onlyNoSupervisor.value || (!employee.separated && !employee.supervisor)) &&
+            (!solo.value || SOLO_FILTERS[solo.value](employee)),
     ),
 );
 const showRuns = ref(false);
@@ -90,10 +113,10 @@ const runYearStart = async () => {
         </template>
     </PageHeader>
 
-    <div class="space-y-6">
+    <div class="space-y-3">
         <div v-if="noSupervisor" class="rounded-md border border-warning-border bg-warning-bg px-4 py-3 text-sm text-text">
             <p>
-                {{ noSupervisor }} {{ noSupervisor === 1 ? 'person has' : 'people have' }} no immediate supervisor. Supervisors follow position and office (the Chief Human Resource Specialist for Regional Support Unit staff, the Director II for Field Office staff, the Director IV for ORD staff, the Director III, the Chief Human Resource Specialists and the Attorney VI); set the rest before leave filing opens.
+                {{ noSupervisor }} {{ noSupervisor === 1 ? 'person has' : 'people have' }} no immediate supervisor. Supervisors follow position and office (the Chief Personnel Specialist for Regional Support Unit staff, the Director II for Field Office staff, the Director IV for ORD staff, the Director III, the Chief Personnel Specialists and the Attorney VI); set the rest before leave filing opens.
             </p>
             <div class="mt-2 flex flex-wrap items-center gap-2">
                 <template v-if="canManage">
@@ -106,10 +129,16 @@ const runYearStart = async () => {
                         Set supervisor: {{ employee.name }}
                     </Link>
                 </template>
-                <Button v-if="noSupervisor > NAMED || !canManage" variant="secondary" size="sm" icon="funnel" @click="onlyNoSupervisor = !onlyNoSupervisor">
+                <Button v-if="noSupervisor > NAMED || !canManage" variant="secondary" size="sm" :icon="onlyNoSupervisor ? 'close' : 'funnel'" @click="onlyNoSupervisor = !onlyNoSupervisor">
                     {{ onlyNoSupervisor ? 'Show everyone' : `Show only these ${noSupervisor}` }}
                 </Button>
             </div>
+        </div>
+        <div v-if="toRenew" class="flex flex-wrap items-center justify-between gap-2 rounded-md border border-warning-border bg-warning-bg px-4 py-3 text-sm text-text">
+            <p>
+                {{ toRenew }} solo {{ toRenew === 1 ? "parent's ID has" : "parents' IDs have" }} expired, {{ toRenew === 1 ? 'expires' : 'expire' }} within 30 days or {{ toRenew === 1 ? 'is' : 'are' }} not on file. Solo Parent Leave can't be filed without a valid ID.
+            </p>
+            <Button variant="secondary" size="sm" :icon="solo === 'renew' ? 'close' : 'funnel'" @click="showSolo(solo === 'renew' ? '' : 'renew')">{{ solo === 'renew' ? 'Show everyone' : 'Show them' }}</Button>
         </div>
         <p v-if="pdsSoloParents" class="rounded-md border border-warning-border bg-warning-bg px-4 py-3 text-sm text-text">
             {{ pdsSoloParents }} {{ pdsSoloParents === 1 ? 'person says' : 'people say' }} on the PDS that they are a solo parent but {{ pdsSoloParents === 1 ? 'is' : 'are' }} not marked one in leave settings, so Solo Parent Leave is hidden from them.
@@ -123,6 +152,13 @@ const runYearStart = async () => {
                     <option value="">All offices</option>
                     <option v-for="name in offices" :key="name" :value="name">{{ name }}</option>
                 </select>
+                <label class="sr-only" for="leave-solo">Solo parents</label>
+                <select id="leave-solo" v-model="solo" class="filter-control">
+                    <option value="">Everyone</option>
+                    <option value="marked">Solo parents ({{ soloParents }})</option>
+                    <option value="renew">Solo Parent ID to renew ({{ toRenew }})</option>
+                    <option v-if="canManage" value="pds">Solo parent on the PDS only ({{ pdsSoloParents }})</option>
+                </select>
                 <Checkbox v-if="separatedCount" id="leave-show-separated" v-model="showSeparated" :label="`Show separated (${separatedCount})`" />
             </template>
 
@@ -132,6 +168,10 @@ const runYearStart = async () => {
                         <StatusBadge v-if="row.separated" status="inactive" label="Separated" />
                     </PersonCell>
                     <span v-if="row.pds_solo_parent" class="block text-xs text-warning-fg">Solo parent on the PDS — not marked in leave settings</span>
+                    <span v-if="row.solo_parent" class="mt-1 flex flex-wrap items-center gap-1 text-xs text-text-muted">
+                        <StatusBadge :status="SOLO_STATUS[row.solo_parent.status].tone" :label="`Solo parent · ${SOLO_STATUS[row.solo_parent.status].label}`" />
+                        <span v-if="row.solo_parent.valid_until">until {{ formatCalendarDate(row.solo_parent.valid_until) }}</span>
+                    </span>
                 </template>
                 <template #cell-office="{ row }">{{ row.office || '—' }}</template>
                 <template v-for="type in types" :key="type.id" #[`cell-type_${type.id}`]="{ row }">
@@ -154,7 +194,7 @@ const runYearStart = async () => {
 
         <Card v-if="canManage" title="Accrual and year-start runs" icon="calendar" description="Both run automatically; use these only to post a month or start a year by hand. Re-running never posts twice.">
             <template #actions>
-                <Button variant="secondary" :aria-expanded="showRuns" aria-controls="leave-runs" @click="showRuns = !showRuns">{{ showRuns ? 'Hide' : 'Show' }} runs</Button>
+                <Button variant="secondary" icon-right="chevronDown" :expanded="showRuns" aria-controls="leave-runs" @click="showRuns = !showRuns">{{ showRuns ? 'Hide' : 'Show' }} runs</Button>
             </template>
             <div v-show="showRuns" id="leave-runs" class="grid gap-4 lg:grid-cols-2">
             <section class="rounded-md border border-border p-4">

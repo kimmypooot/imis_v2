@@ -193,7 +193,7 @@ const taxColumns = [
         </template>
     </PageHeader>
 
-    <div class="mb-6 grid gap-4 lg:grid-cols-3">
+    <div class="mb-3 grid gap-3 lg:grid-cols-3">
         <Card title="Status" icon="clipboard">
             <dl class="space-y-2 text-sm">
                 <div class="flex justify-between gap-3"><dt class="text-text-muted">Status</dt><dd><StatusBadge :status="statusTone[run.status]" :label="run.status_label" /></dd></div>
@@ -218,21 +218,21 @@ const taxColumns = [
         </Card>
     </div>
 
-    <Alert v-if="canManage && !isFinalized && !reviewers.length" tone="danger" title="Nobody in Accounting can receive this payroll" class="mb-6">
+    <Alert v-if="canManage && !isFinalized && !reviewers.length" tone="danger" title="Nobody in Accounting can receive this payroll" class="mb-3">
         No one holds the Accountant III item on the Plantilla, and no one has the Accountant role. Fill the item or give someone the role in Roles &amp; Permissions.
     </Alert>
-    <Alert v-if="isDraft" tone="info" title="Prepared by HRD" class="mb-6">
+    <Alert v-if="isDraft" tone="info" title="Prepared by HRD" class="mb-3">
         Review everyone’s pay and deductions. Withholding tax is left blank: submit the payroll to Accounting, where the Accountant III enters it and returns the payroll to HRD to finalize.
     </Alert>
-    <Alert v-else-if="withAccounting" tone="warning" title="With Accounting" class="mb-6">
+    <Alert v-else-if="withAccounting" tone="warning" title="With Accounting" class="mb-3">
         <template v-if="canEnterTax">Enter each person’s withholding tax below and save, then return the payroll to HRD.</template>
         <template v-else>The Accountant III is reviewing this payroll and entering the withholding tax. It can be changed again once it is returned to HRD.</template>
     </Alert>
-    <Alert v-else-if="isReturned && canManage" tone="info" title="Returned by Accounting" class="mb-6">
+    <Alert v-else-if="isReturned && canManage" tone="info" title="Returned by Accounting" class="mb-3">
         The withholding tax is in. Check the payroll, then finalize it, or send it to Accounting again if the tax needs another look.
     </Alert>
 
-    <Card v-if="canEnterTax && withAccounting" title="Withholding tax" icon="clipboard" class="mb-6" description="Leave blank or 0 for no tax. Last month’s tax is shown as a guide.">
+    <Card v-if="canEnterTax && withAccounting" title="Withholding tax" icon="clipboard" class="mb-3" description="Leave blank or 0 for no tax. Last month’s tax is shown as a guide.">
         <form id="tax-form" @submit.prevent="saveTaxes">
             <DataTable :columns="taxColumns" :rows="taxRows" :caption="`Withholding tax for ${run.period}`" :export-name="`imis-withholding-tax-${run.month}`" :numbered="false" :default-page-size="100">
                 <template #cell-name="{ row }">
@@ -272,7 +272,7 @@ const taxColumns = [
         </template>
     </Card>
 
-    <Alert v-if="belowMinimum.length" tone="warning" title="Net pay below the GAA minimum" class="mb-6">
+    <Alert v-if="belowMinimum.length" tone="warning" title="Net pay below the GAA minimum" class="mb-3">
         {{ belowMinimum.map((item) => item.name).join(', ') }}: net take-home pay under {{ formatPeso(minimumNet) }} a month.
         Check their deductions before finalizing.
     </Alert>
@@ -317,7 +317,7 @@ const taxColumns = [
         </DataTable>
     </Card>
 
-    <Card v-if="leftOut.length" title="Not on this payroll" icon="exclamation" class="mt-6" description="In service, but not paid here. Fix the cause, then regenerate.">
+    <Card v-if="leftOut.length" title="Not on this payroll" icon="exclamation" class="mt-3" description="In service, but not paid here. Fix the cause, then regenerate.">
         <ul class="divide-y divide-border text-sm">
             <li v-for="person in leftOut" :key="person.employee_id" class="flex flex-wrap items-baseline justify-between gap-2 py-2">
                 <Link :href="`/admin/hr/employees/${person.employee_id}`" class="font-medium text-text hover:text-link">{{ person.name }}</Link>

@@ -78,7 +78,7 @@ const missingBirthdays = computed(() => props.people.filter((person) => !person.
         :breadcrumbs="[{ label: 'Human Resources', href: '/admin/hr' }, { label: 'Age & Service' }]"
     />
 
-    <div class="space-y-6">
+    <div class="space-y-3">
         <Card title="Filters" icon="funnel">
             <form class="flex flex-wrap items-end gap-4" @submit.prevent="apply">
                 <div>

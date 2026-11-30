@@ -262,7 +262,7 @@ const toneChip = { danger: 'bg-danger-bg text-danger-fg', warning: 'bg-warning-b
             <!-- The viewer's own short list. -->
             <section v-if="watched.length" aria-labelledby="watch-title">
                 <h2 id="watch-title" class="mb-3 text-lg font-semibold text-text">My watch list</h2>
-                <div class="stagger grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                <div class="stagger grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
                     <MetricTile v-for="{ metric, section } in watched" :key="metric.id" :metric="metric" :section-label="section.label" pinned featured @open="open" @toggle-pin="togglePin" />
                 </div>
             </section>
@@ -288,7 +288,7 @@ const toneChip = { danger: 'bg-danger-bg text-danger-fg', warning: 'bg-warning-b
                                     <Icon name="arrowRight" size="sm" />
                                 </button>
                             </div>
-                            <div v-if="section.metrics.length" class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                            <div v-if="section.metrics.length" class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
                                 <MetricTile v-for="metric in keyFigures(section)" :key="metric.id" :metric="metric" :pinned="pins.includes(metric.id)" featured @open="open" @toggle-pin="togglePin" />
                             </div>
                             <EmptyState v-else inline icon="chartBar" title="No figures yet" />
@@ -304,7 +304,7 @@ const toneChip = { danger: 'bg-danger-bg text-danger-fg', warning: 'bg-warning-b
                     <p v-if="section.error" class="mb-3 rounded-md bg-danger-bg px-3 py-2 text-sm text-danger-fg">
                         The last collection failed: {{ section.error }}<template v-if="section.metrics.length"> Showing the last figures received.</template>
                     </p>
-                    <div v-if="section.metrics.length" class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                    <div v-if="section.metrics.length" class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
                         <MetricTile v-for="metric in section.metrics" :key="metric.id" :metric="metric" :pinned="pins.includes(metric.id)" @open="open" @toggle-pin="togglePin" />
                     </div>
                     <EmptyState v-else-if="!section.error" inline icon="chartBar" title="No figures yet" />
@@ -322,7 +322,7 @@ const toneChip = { danger: 'bg-danger-bg text-danger-fg', warning: 'bg-warning-b
                             <p v-if="section.error" class="mb-3 rounded-md bg-danger-bg px-3 py-2 text-sm text-danger-fg">
                                 The last collection failed: {{ section.error }}<template v-if="section.metrics.length"> Showing the last figures received.</template>
                             </p>
-                            <div v-if="section.metrics.length" class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                            <div v-if="section.metrics.length" class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
                                 <MetricTile v-for="metric in section.metrics" :key="metric.id" :metric="metric" :pinned="pins.includes(metric.id)" @open="open" @toggle-pin="togglePin" />
                             </div>
                             <EmptyState v-else-if="!section.error" inline icon="chartBar" title="No figures yet" />

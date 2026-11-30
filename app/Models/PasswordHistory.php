@@ -21,6 +21,7 @@ class PasswordHistory extends Model
 
     protected $hidden = ['password'];
 
+    /** @return BelongsTo<User, $this> */
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);

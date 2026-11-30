@@ -246,7 +246,6 @@ silently dropped by Eloquent rather than mass-assigned.
 
 | Method | URI                        | Name                     | Permission required |
 |--------|-----------------------------|---------------------------|----------------------|
-| GET    | `/authorization-demo`       | `authorization.demo`      | any authenticated user; registered only under `APP_ENV=local` |
 | GET    | `/roles`                    | `roles.index`              | `roles.view` |
 | GET    | `/roles/create`             | `roles.create`             | `roles.create` |
 | POST   | `/roles`                    | `roles.store`              | `roles.create` |
@@ -282,11 +281,9 @@ a nav link). This is explicitly **not** a security boundary — every route
 it could be used to hide is independently authorized server-side, so
 manually visiting a hidden URL without permission still returns 403.
 
-**Demonstration page**: `/authorization-demo`
-(`AuthorizationDemoController` → `resources/js/Pages/Authorization/Demo.vue`)
-shows the authenticated user's roles, permissions, and the result of
-example server-computed `hasRole()`/`can()` checks. It is not the future
-admin dashboard.
+The Phase 2 demonstration page (`/authorization-demo`) was removed in
+December 2026; the permission preview (Admin-3) shows what a role or user
+can do.
 
 ## UI/UX Design System & Application Shell — IMPLEMENTED (Phase 3)
 
@@ -432,7 +429,7 @@ Key components:
   wrappers around `AppShell` that just supply their own nav config
   (`Utils/navigation.js` → `portalNavItems` / `adminNavItems`). `Dashboard`
   (Phase 1) uses `PortalLayout`; `/roles`, `/permissions`,
-  `/authorization-demo`, `/design-system` (Phase 2 + this phase) use
+  `/design-system` (Phase 2 + this phase) use
   `AdminLayout` — both are live demonstrations of the shell, not separate
   one-off page layouts.
 
@@ -917,7 +914,7 @@ the admin sidebar and the admin dashboard — neither hardcodes its own
 module list. `adminModuleGroups` groups each module under a label
 (`Portal Management`, `Access Management`, …), and `adminNavItems` spreads
 those groups alongside a few ungrouped utility links (Administration,
-Authorization demo, Design system). A module belongs in a group once it
+Design system). A module belongs in a group once it
 has a real admin index route — `Users` is deliberately absent from both,
 since only a per-user show/assign-roles route exists today, not a listing
 page; adding a `users.index` admin screen is what would earn it a slot.
@@ -1313,8 +1310,19 @@ permission list; the module is registered under *Portal Management* in
 ### Content security
 Rich HTML is **not** supported. `body`, `summary`, and `title` are plain
 text, stored verbatim, and rendered only through Vue `{{ }}`
-interpolation (auto-escaped) — `AnnouncementBody.vue` splits on blank
-lines into paragraphs with `whitespace-pre-line`. No `v-html`, no
+interpolation (auto-escaped). The body has a small formatting language
+of its own (`resources/js/Utils/announcementMarkup.js`): `##`/`###`
+headings, `**bold**`, `_italic_`/`*italic*`, `[label](https://…)` links,
+`-`/`1.` lists, `>` quotes, `Note:`/`Important:`/`Warning:`/`Deadline:`/
+`Reminder:`/`Tip:` callout boxes and `---` dividers; bare web and email
+addresses link by themselves. The parser returns blocks and inline
+tokens that `AnnouncementBody` → `AnnouncementBlock` → `AnnouncementInline`
+render with interpolation; link hrefs are only ever `http(s)://` or
+`mailto:`. The admin form's `AnnouncementBodyEditor` adds a toolbar that
+types these marks (Ctrl+B/I/K), a formatting help panel and a Preview
+tab; the portal page lists two or more headings under "On this page"
+and has a copy-link button. `Announcement::plainBody()` strips the marks
+for excerpts and reading time. No `v-html`, no
 Markdown renderer, no sanitizer dependency: with no HTML ever
 interpreted, there's nothing to sanitize and no allowlist to keep
 correct. The Inertia page JSON embedded in the initial HTML response is
@@ -1606,8 +1614,10 @@ now also considers a `label` attribute (only `Setting` has one).
   - 201 File documents
   - PDS submissions and record corrections
   - plantilla selections
+  - Calendar of Activities (activities, repeating rules, date changes)
   - announcements, feedback and notifications
-  - logs and dashboard snapshots
+  - logs and dashboard snapshots, with System Health's slow pages and
+    slow queries
   - sessions, tokens, cache and queue (you stay signed in)
 - **Never on the list:**
   - accounts and their pictures, employee records, the PDS, service
@@ -1618,7 +1628,10 @@ now also considers a `label` attribute (only `Setting` has one).
     - A test step increment is removed on its Plantilla item page instead.
   - saved e-signatures, loans and pay items
   - all setup: offices, positions, salary schedules, leave types, roles
-    and permissions, systems, settings, What's New
+    and permissions, systems, settings, What's New, PALD's activity plan
+    cut-offs
+  - credentials: passkeys, the connected systems' API tokens and password
+    history (clearing it would allow reusing old passwords)
 - **Files:** what deleted rows pointed to is removed from the private
   disk, except a file a kept record still uses (a profile or PDS photo, a
   saved signature, a brand asset).
@@ -2127,6 +2140,28 @@ for everyone. It is null once all are done, so the card
 puts it away on that device for 30 days. Covered by
 `tests/Feature/Portal/GettingStartedTest.php`.
 
+### Dashboard tips
+`Support/Portal/DashboardTips` holds the built-in tips: one per
+self-service feature an employee may not know about (DTR missed punches and
+e-signing, Wellness Leave, monetization, flexible work, earnings, payslip
+requests, printing the PDS, the L&D log, the 201 File, SALN, Service Record,
+corrections, record access, data download) and general ones (Ctrl+K, email
+and device notifications, leave progress, handing over leave approvals, the
+Calendar of Activities, Appearance, the User Guide, feedback). Each one is shown
+only where it applies, worked out from the person's data: for example, no
+payslip tip without an employee record, and no email tip once some
+notification goes by email. One-time setup stays in GettingStarted. The
+dashboard loads them as a deferred `tips` prop, and the list starts on a
+different tip each day. The side-column card
+(`Components/Portal/DashboardTipCard.vue`) shows one tip at a time with
+"Next tip". Closing a tip (`POST dashboard/tips/{key}/dismiss`, 204) stores
+a row in `dashboard_tip_dismissals`, so the tip never comes back for that
+person. In Admin → Dashboard Tips (`settings.view`; changes need
+`settings.update` and are audited as `setting.dashboard_tip_updated`) the
+office rewords a tip or switches it off. That change is a `dashboard_tips`
+row, and wording equal to the default is stored as null. Covered by
+`tests/Feature/Portal/DashboardTipsTest.php`.
+
 ### Guidance on every page
 Pages explained by the User Guide get a "How does this work?" link in
 `PageHeader`: `UserGuide::articleFor` picks the article whose `link` is the
@@ -2302,7 +2337,7 @@ dashboard described in earlier phases.
     Changelog, Active Sessions, Login History, System Access Logs,
     Security Logs, Admin Audit Log. Then the new-only modules: System
     Settings, Backup Database, IMIS Roles, Permissions.
-  - **Developer** (Authorization demo, Design system): `localOnly`. It is
+  - **Developer** (Design system): `localOnly`. It is
     shown only when the shared `app.local` prop is true, and its routes
     are registered only under `APP_ENV=local`, so they 404 everywhere
     else.
@@ -4151,10 +4186,10 @@ history (HR-1b) each time.
   - "Certified correct" over the certifying officer's name and position
     (System Settings → Human Resources: `hr_certifying_officer_name`,
     `hr_certifying_officer_position`). The position is a dropdown: Chief
-    Human Resource Specialist, Human Resource Division; Director IV; or
+    Personnel Specialist (Chief Human Resource Specialist), Human Resource Division; Director IV; or
     Director III (`App\Support\HR\CertifyingOfficer::POSITIONS`). The name
     defaults to whoever holds that position's plantilla item now (the Chief
-    HRS item in the office coded HRD); a typed name overrides it, and a
+    Personnel Specialist item in the office coded HRD); a typed name overrides it, and a
     vacant or ambiguous position prints a blank line
 - **Employees:** Portal → **My Service Record** (`/my/service-record`) is
   read-only. Its print is marked "Copy for reference, not certified",
@@ -4616,13 +4651,14 @@ application is. Tests: `tests/Feature/HR/LeaveCalendarTest.php`.
 ### Tests
 `tests/Feature/HR/LeaveExtrasTest.php`.
 
-## Phase HR-7 — Migration and cutover — IMPLEMENTED (import not yet run)
+## Phase HR-7 — Migration and cutover — IMPLEMENTED (leave import dropped)
 
 The tools for switching off the legacy LMS and ldms. (PRISM held no data
-and its launcher is already deleted; see below.) The legacy
-`lms_*` tables exist only on the live server, so **the leave import has
-not been run against real data yet**. Its column names come from the
-legacy LMS code's own queries.
+and its launcher is already deleted; see below.) **Running the legacy
+leave import was dropped from the plan (user, 2026-11-29).** The command
+described below still exists, but it isn't a to-do, and Cutover Readiness
+no longer checks for it or for the legacy database connection. Its column
+names come from the legacy LMS code's own queries.
 
 ### Leave import (`imis:import-legacy-leave`, `Support/Legacy/LegacyLeaveImporter`)
 - **Options:** `--connection=` (default: the legacy connection) and
@@ -4687,12 +4723,11 @@ back. The bridge leaves legacy-side PRISM grants alone, since it only
 syncs systems that exist here. Test: `tests/Feature/RemovePrismLauncherTest.php`.
 
 ### Cutover order
-1. Get the live `lms_*` tables reachable through the legacy connection.
-2. Run `imis:import-legacy-leave --dry-run` and read the report.
-3. Run the import, then compare a few leave cards with the legacy LMS.
-4. Clear the "To do" items on Cutover Readiness.
-5. Run both systems in parallel for a period.
-6. Run `imis:retire-legacy-hr --apply`.
+1. Clear the "To do" items on Cutover Readiness.
+2. Run both systems in parallel for a period.
+3. Run `imis:retire-legacy-hr --apply`.
+
+(The leave import steps were dropped, user 2026-11-29.)
 
 ### Tests
 `tests/Feature/HR/LegacyLeaveImportTest.php`, against fictional `lms_*`
@@ -4774,7 +4809,7 @@ approved by the head of HRD or whoever is designated head of HRD.
 ### Payslips (`PayslipRequests`, `PayslipApprovers`)
 - The employee asks for a month whose payroll is final (one open request
   per month); the approvers are told under the bell.
-- **Approvers:** the holder of the Chief Human Resource Specialist item at
+- **Approvers:** the holder of the Chief Personnel Specialist item at
   the office coded `HRD`, plus anyone designated head of HRD (HR-1b
   designation as head of office) while it runs. A designated head is
   recorded as acting for the Chief. Nobody decides their own; with no
@@ -4866,7 +4901,7 @@ Authentication (IMPLEMENTED — Phase 1)
     -> Dashboard systems directory, division drill-down (IMPLEMENTED — Phase 18)
     -> Legacy admin panel adaptation (IMPLEMENTED — Phase 19)
     -> Legacy data import, legacy bridge & SSO (IMPLEMENTED)
-    -> Human Resources HR-1 to HR-7 (IMPLEMENTED; the leave import awaits live data)
+    -> Human Resources HR-1 to HR-7 (IMPLEMENTED; the legacy leave import was dropped)
     -> Hardening: system health, scheduler monitoring, starter HR roles (IMPLEMENTED)
     -> Executive Dashboard: snapshots, system feeds, targets, alerts (IMPLEMENTED — Exec-1 to Exec-3)
 ```
@@ -4940,6 +4975,20 @@ record.
 - **Scheduler:** whether it runs at all, and each scheduled task's last
   run against its timetable
 - **Legacy bridge:** whether it's on and reachable
+- **Performance:** slow pages and slow database queries in the last day
+  (warn past `performance.very_slow_request_ms` / `very_slow_query_ms`)
+
+Below the checks (`Support/System/PerformanceReport`), for the last 1, 7
+or 30 days (`?days=`): summary tiles, **Slow pages** (`RecordSlowRequests`,
+route pattern only), **Slow queries**, the latest **failed background
+jobs** (job class, queue, the error's first line) and the **server's
+software**. `SlowQueryRecorder` (registered in `AppServiceProvider`)
+records every query of at least `performance.slow_query_ms` (500 ms) from
+pages, queued jobs and commands into `slow_queries`: the SQL with bindings
+dropped and literals replaced by `?`, its hash for grouping, the first
+IMIS file:line that ran it, and the route, job or command. No user or
+value is kept. Both tables are pruned after 30 days (`model:prune`).
+`RECORD_SLOW_QUERIES=false` switches it off (as in `phpunit.xml`).
 
 ### Scheduler monitoring (`Support/System/ScheduleMonitor`)
 - `ScheduledTaskFinished` and `ScheduledTaskFailed` (listened to in
@@ -5007,10 +5056,26 @@ Everything that enforces these rules reads them through `SecurityPolicy`.
 - **Expiry:** `users.password_changed_at` is set whenever the password
   changes. The migration backfills existing accounts with the migration
   date, so turning expiry on gives everyone the full period.
-  `EnsurePasswordIsCurrent` (web group) redirects every page to Change
-  Password once `password_policy_expiry_days` have passed. Change
-  Password, logout and the session heartbeat stay reachable; JSON
-  requests get a 403. After the change the user goes to the dashboard.
+  `EnsurePasswordIsCurrent` (web group) holds every page once
+  `password_policy_expiry_days` have passed: pages redirect to the
+  dashboard, which opens the required-change dialog. Change Password,
+  logout and the session heartbeat stay reachable; JSON requests get a
+  403. After the change the user goes to the dashboard.
+- **The legacy default password at sign-in (12345):** accounts carried
+  over from the legacy IMIS still have its default. When
+  `LoginRequest::authenticate` sees that exact password
+  (`SecurityPolicy::isLegacyDefaultPassword`), it sets
+  `must_change_password` and puts `password_change_reason = legacy` in
+  the session. Other weak passwords don't trigger it.
+- **Required-change dialog:** `HandleInertiaRequests` shares
+  `passwordChange` (`reason`: `legacy`, `admin` or `expired`;
+  `requirements`; `expiryDays`) while a change is due.
+  `Components/Account/RequiredPasswordChangeDialog.vue`, mounted in
+  `AppShell`, shows it over the dashboard with the kit Modal's
+  `dismissible: false` (no close button, Escape and outside clicks do
+  nothing, stronger blur); Sign out is the only other way out. It shares
+  `PasswordChangeForm.vue` with the Change Password page, where it stays
+  hidden.
 
 ### Automatic backups (`Support/Backup/BackupStore`, `imis:backup`)
 - Backups are kept in private storage under `backups/`, named
@@ -5093,7 +5158,7 @@ everywhere and is the way to set it up.
   browser supports passkeys. "Keep me signed in" applies to it too.
 - **Not done.** No requirement to use a passkey for privileged roles, and
   no System Settings switch to turn passkeys off; both are easy additions.
-## Executive Dashboard — IMPLEMENTED (Exec-1 to Exec-3; Exec-4 pending)
+## Executive Dashboard — IMPLEMENTED (Exec-1 to Exec-3; Exec-4 dropped)
 
 Top management's (Director IV and III) view of every IMIS module and
 connected system in one place, at `/executive` (Portal sidebar →
@@ -5203,11 +5268,10 @@ The page reads the same `ExecutiveDashboard` data; only the layout changed.
   the key itself), `executive.target_saved`, `executive.target_removed`,
   `executive.collected`.
 
-### Exec-4 — PLANNED
-The remaining legacy PHP systems (a small PHP file serving the same
-feed, see `executive-feed.md`) and CTS once it is rebuilt. The legacy
-code at `../old-imis` is reference only, so those endpoints are written
-in the systems themselves.
+### Exec-4 — DROPPED
+Feeds from the remaining legacy PHP systems and from CTS were dropped
+from the plan (user, 2026-11-29). The dashboard shows the systems that
+serve the feed contract (`executive-feed.md`); nothing more is planned.
 
 ### Deploying
 `php artisan migrate`, then `php artisan db:seed --class=RolePermissionSeeder`
@@ -5373,6 +5437,29 @@ Seven independent features; none has a legacy counterpart.
   rendered email (sample values, the draft being typed) shown in a sandboxed
   iframe, Desktop or Phone width; *Send me a test* mails the signed-in
   administrator. `settings.view` to see, `settings.update` to change.
+- **Notifications** (`Support/Notifications/NotificationTemplates`, the
+  page's second section): the title and message of every bell notification
+  (about 45, grouped by module), shared by the bell and the email (title =
+  subject; the "Notification by email" template frames it). Every call site
+  builds its notification with `NotificationTemplates::render($key, $values)`
+  spread into the constructor (`new HrUpdate(...render(...), url: …)`), never
+  literal text. Some placeholders hold an optional clause (`{remarks_note}`,
+  `{signed_note}`, `{head_note}`); leftover spaces around an empty one are
+  tidied. Edits are stored in `email_templates` as `notification.<key>`
+  (title in `subject`, message in `intro`). `NotificationTemplateController`
+  (`admin/notification-templates/{key}`: update, destroy, test, preview with
+  the bell and the email). A new notification needs a definition there.
+  Remarks stay out of email: placeholders in `NotificationTemplates::PRIVATE`
+  (`remarks`, `remarks_note`, `head_note`, `note`, `reason`) are replaced
+  by "(open IMIS to see the remarks)" in the email's copy (`emailMessage`,
+  passed to the notification and used by `EmailsWhenWanted::toMail`)
+  unless the `email_include_remarks` setting is on; they may not appear in
+  a title (it is the email subject). Every email built by
+  `EmailTemplates::mail()` gets a hidden inbox preview line (preheader) from
+  its first line of text (`vendor/mail/html/layout.blade.php`).
+  Two reminders skip anyone already sent one with the same title
+  (`Sync … tardiness`, `Import the leave card …`); editing those titles
+  mid-month can send that month's reminder once more.
 
 ### Branding (`/admin/branding`, `Support/Branding/Branding`)
 - Replace or reset the agency logo, the IMIS mark and the sign-in
@@ -5647,6 +5734,121 @@ The legacy IMIS had no notices.
 
 ### Tests
 `tests/Feature/HR/SalaryNoticesTest.php`.
+
+## Human Resources: Certificates of Employment — IMPLEMENTED
+
+A "CERTIFICATION" that someone is an employee of the Regional Office
+since a date, in their current position, status, grade and step, with
+their annual gross compensation. It follows HRD's own certificate
+(December 2024). HRD issues it on request. There is no employee
+self-service, and the legacy IMIS had no equivalent. Page: Admin → HR →
+Certificates of Employment (`/admin/hr/employment-certificates`), with
+three tabs: certificates (the register), issue, and items.
+
+### Compensation items (`compensation_items`, `CompensationItem`)
+- **What they are:** the rows below the basic salary, kept by HRD, in
+  print order (move up or down). Each one is one of
+  `CompensationBasis`:
+  - a fixed monthly amount: shown monthly and ×12 a year (PERA, rice,
+    BCA);
+  - a fixed annual amount: clothing, SRI, CNA, cash gifts…;
+  - a multiple of the monthly basic salary: mid-year and year-end
+    bonuses, MYEA, YEEA, SWA.
+- **Turning off and deleting:** an item turned off is left off new
+  certificates. Deleting one never changes an issued certificate.
+- **Starting list:** the migration adds the 22 rows of HRD's certificate
+  with its 2024 amounts. HRD updates them.
+- **Not payroll:** separate from Payroll's pay components (user's
+  decision).
+
+### Issuing (`App\Support\HR\EmploymentCertificates\EmploymentCertificates`)
+- **Who can get one:** anyone holding a plantilla item now (an open,
+  complete period). The salary is what that period pays today
+  (`SalarySchedules::salaryOf`).
+- **The draft:** IMIS fills in the rest, and HRD checks it before
+  issuing:
+  - Mr./Ms. (or the account's honorific) and his/her, from the account;
+  - "since": the CSC entry date, else the original appointment date,
+    else the first plantilla period;
+  - the rows: the basic salary plus each active item.
+- **What HRD can change for one certificate:** untick a row, change an
+  amount, add a row, and edit the purpose ("for whatever legal purpose
+  this may serve him") and the issue date.
+- **What the server always sets:** it re-reads the position, status,
+  grade, step and salary from the plantilla. It counts a monthly row
+  twelve times and adds up the total.
+- **Preview first:** the form's button is Preview. The server validates
+  the form and words the certificate with `make()` and `printable()`,
+  exactly as issuing would, without saving or numbering it
+  (`POST …/preview`, JSON). The dialog shows the A4 sheet
+  (`Components/HR/EmploymentCertificateSheet.vue`, shared with the print
+  page), and "Issue the certificate" is there.
+- **Snapshot:** each certificate stores everything it prints. Numbered
+  `COE-YYYY-NNNNN` when issued.
+- **Own certificate:** HRD may issue their own, unlike NOSA (user's
+  decision).
+- **Signatory:** the head of HRD, meaning whoever holds the Chief HRS item
+  at HRD or is designated head (`PayslipApprovers`). The position line is
+  editable, as printed.
+- **The head of HRD's own certificate:** when the employee is the head of
+  HRD (the Chief HRS or a designated head), whoever holds the Director IV
+  item signs it, printed with the honorific, as "Director IV" only (no
+  office line, at the user's request). Nobody is ever offered as the
+  signatory of their own certificate (`signatoryOptions($employee)`,
+  checked again on issuing).
+
+### Signing
+- **Default:** the signature space is blank. It is signed by hand, or the
+  saved PDF is signed with PNPKI outside IMIS.
+- **E-signature (optional):** the signatory, and only the signatory, can
+  sign in IMIS with their saved e-signature after entering their
+  password. This takes a snapshot copy of the signature, like leave and
+  the DTR.
+
+### Printing (`Pages/HR/EmploymentCertificatePrint.vue`)
+- **Page:** A4 on the NOSA & NOSI letterhead
+  (`csc-ro8-letterhead-a4.jpg`), with a switch to turn the letterhead off.
+- **Text and table:** Aptos throughout, 11 pt text. The table is 148 mm
+  wide and centred, with bold Monthly and Annual headers and ₱ columns.
+- **Room at the bottom:** the footer's "Lingkod Bayani" mark only takes
+  the middle of the page (about 90–119 mm across, from about 268 mm
+  down). So the text and table must end by 265 mm, but the notary's space
+  (64 mm wide, on the left) and the signatory (text from 129 mm across,
+  on the right) may go beside the mark, down to 276 mm, just above the
+  footer's rule.
+- **Always one page:** the sheet
+  (`Components/HR/EmploymentCertificateSheet.vue`) measures itself and
+  tightens step by step until it fits:
+  1. the notary's space (34 mm down to 22 mm) and the air between rows;
+  2. the table's font, the whole table together, from 10.5 pt down to
+     9 pt.
+
+  HRD's standard 23 rows fit at 10.5 pt with 23 mm for the notary (each
+  row about 4.8 mm), measured in the browser. Bigger isn't possible on A4
+  with this letterhead: at 11 pt even snug rows overflow by about 6 mm.
+  If it still doesn't fit, the preview says so and turns off "Issue the
+  certificate", and the print page's toolbar warns.
+- **The signatory:** the name prints with its honorific ("ATTY. …"). The
+  Director IV prints with no office line.
+- **Bottom of the page:** the lower left is left free for the notary.
+  The signatory is on the right.
+- **File name:** the page title is `COE_Surname, First name`.
+
+### Filing, access, audit
+- **Filing:** the signed copy goes to the 201 File as "Certificate of
+  Employment" (Service & performance). After that the certificate can't
+  be deleted. An unfiled one can be deleted and issued again.
+- **Permission:** `employment_certificates.manage`, given to HR Staff only
+  (migration `2027_05_03_090001`). Super Administrators pass
+  automatically. Filing also needs `manageDocuments` on the employee.
+- **Audit events:**
+  - `employment_certificate.issued`, `signed`, `deleted`, `filed` and
+    `printed`. Printing someone else's certificate counts as a
+    personal-data access.
+  - `compensation_item.saved` and `deleted`.
+
+### Tests
+`tests/Feature/HR/EmploymentCertificatesTest.php`.
 
 ## Calendar of Activities — IMPLEMENTED
 

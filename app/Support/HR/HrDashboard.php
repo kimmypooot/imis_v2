@@ -350,7 +350,7 @@ class HrDashboard
     }
 
     /**
-     * @param  Collection<int, Employee>  $staff
+     * @param  \Illuminate\Database\Eloquent\Collection<int, Employee>  $staff
      * @return array<string, mixed>
      */
     private function learning(Collection $staff): array

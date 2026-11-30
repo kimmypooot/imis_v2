@@ -66,7 +66,7 @@ const submit = () => {
                 required
                 :invalid="!!form.errors.password"
             />
-            <PasswordRequirements v-if="!form.errors.password" :requirements="passwordRequirements" />
+            <PasswordRequirements :requirements="passwordRequirements" :password="form.password" />
             <InputError :message="form.errors.password" />
         </div>
 

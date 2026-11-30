@@ -18,7 +18,8 @@ must never change: no renumbering and no re-importing accounts.
 2. Create the database with `CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci`
    (the server default may be `utf8mb4_general_ci`).
 3. Set `.env`: `APP_ENV=production`, `APP_DEBUG=false`, `APP_URL`, the
-   database, mail and trusted hosts. Generate `APP_KEY` once
+   database, mail and trusted hosts, and `SESSION_SECURE_COOKIE=true` (the
+   sign-in cookie then never travels over plain http). Generate `APP_KEY` once
    (`php artisan key:generate`) and **back it up off the server right away**:
    it decrypts PDS identity numbers, items 34–40, signed PDS submissions and
    SALNs, and cannot be replaced.
@@ -56,8 +57,8 @@ output looks right.
 4. As HR, run **Employees → Set up records for staff** once.
 5. Pay profiles: `imis:import-payroll-workbook <workbook.xlsx> --month=YYYY-MM`.
 6. Leave: `imis:import-leave-cards <workbook.xlsx> --as-of=YYYY-MM` and
-   `imis:import-leave-card-history`; on the server that still has the
-   `lms_*` tables, `imis:import-legacy-leave` (see `docs/hr-checkpoint.md`).
+   `imis:import-leave-card-history`. (The legacy LMS import,
+   `imis:import-legacy-leave`, was dropped from the plan, user 2026-11-29.)
 7. Training records: `imis:import-legacy-ld`.
 8. Re-enter what was only typed in locally: committees and members,
    reassignments and supervisor handovers, System Settings, and anything
@@ -108,7 +109,48 @@ legacy connection at all.
 
 ## 6. Connect the systems
 For each hub system, start with an **empty database**. Set `IMIS_SSO_URL`,
-`IMIS_SSO_AUDIENCE`, `IMIS_PORTAL_URL` and its token in its `.env`. Accounts
+`IMIS_SSO_AUDIENCE`, `IMIS_PORTAL_URL` and its token in its `.env`: a token
+issued on Admin → Integration Tokens (it expires, and can be revoked), not a
+shared secret like `TIMS_API_TOKEN` in IMIS's `.env`, which never expires.
+System Health → "Never-expiring .env tokens" lists the systems still using
+one and when each last did. Once that list is empty, set
+`ACCEPT_ENV_API_TOKENS=false` (and remove the `*_API_TOKEN` lines). Accounts
 are created there the first time each person opens the system from IMIS, so
 they link to the right production ids. If a system's local data must be
 kept, remap its `imis_user_id` by username before it goes live.
+
+## 7. Keep APP_KEY safe
+`APP_KEY` encrypts PDS identity numbers, items 34–40, signed PDS submissions,
+SALNs, Solo Parent ID numbers and the connected systems' feed keys. Without
+the key they cannot be read again, by anyone.
+
+1. Keep two copies off the server, in different places: for example the
+   office password manager and a sealed copy with the ICT head. Never in the
+   repository, a chat or an email.
+2. Never run `php artisan key:generate` on a server that has data. Restoring
+   a backup? Restore the `.env` (or at least `APP_KEY`) from the same time.
+3. System Health → "Encrypted records can be read" opens a stored record of
+   each encrypted kind with the current key. It fails at once if the key was
+   changed or lost (also on the admin dashboard's "Needs attention"): put the
+   old key back before anyone saves new data.
+4. To rotate the key (e.g. it may have leaked): move the current key to
+   `APP_PREVIOUS_KEYS` (comma-separated, newest first), generate a new
+   `APP_KEY`, then `php artisan config:cache`. Laravel encrypts with the new
+   key and still decrypts with the old ones; records move to the new key as
+   they are saved again. Keep the old key in `APP_PREVIOUS_KEYS` (and in the
+   two safe copies) until every record has been re-saved.
+
+## 8. Content-Security-Policy
+IMIS sends a Content-Security-Policy (`App\Support\Security\ContentSecurityPolicy`):
+scripts only from IMIS itself (inline ones need the page's nonce) and Cloudflare
+Turnstile. `CSP_MODE` sets how:
+
+1. Go live with `CSP_MODE=report-only`. Nothing is blocked; browsers post what
+   *would* be blocked to `/csp-report`, which writes "Content-Security-Policy
+   violation" warnings to the log (the page, the directive, what was blocked).
+2. After a week or two of normal use, check the log. If there are no reports,
+   or only from browser extensions (`chrome-extension://…`), set
+   `CSP_MODE=enforce` and `php artisan config:cache`.
+3. If something legitimate shows up (a new outside script or font), add it to
+   the policy in code first. `CSP_MODE=off` keeps only the framing rule, as a
+   way back while that is fixed.

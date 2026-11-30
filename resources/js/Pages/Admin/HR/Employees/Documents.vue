@@ -66,12 +66,12 @@ const breadcrumbs = computed(() => [
 
     <PageHeader :title="`201 File — ${employee.name}`" :breadcrumbs="breadcrumbs" />
 
-    <Alert tone="info" class="mb-6">
+    <Alert tone="info" class="mb-3">
         Personal records under the Data Privacy Act. Opening or downloading a document is logged. Documents are never deleted — archive a
         wrong or outdated one instead.
     </Alert>
 
-    <div class="space-y-6">
+    <div class="space-y-3">
         <Card v-if="canManage" title="Add a document" icon="plus">
             <DocumentUploadForm :url="base" :type-options="typeOptions" :max-kilobytes="maxKilobytes" />
         </Card>

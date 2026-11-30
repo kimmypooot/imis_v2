@@ -34,11 +34,13 @@ class LeaveCardMonth extends Model
         ];
     }
 
+    /** @return BelongsTo<Employee, $this> */
     public function employee(): BelongsTo
     {
         return $this->belongsTo(Employee::class);
     }
 
+    /** @return BelongsTo<User, $this> */
     public function corrector(): BelongsTo
     {
         return $this->belongsTo(User::class, 'corrected_by');

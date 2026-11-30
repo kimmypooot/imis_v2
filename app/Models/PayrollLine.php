@@ -27,21 +27,25 @@ class PayrollLine extends Model
         ];
     }
 
+    /** @return BelongsTo<PayrollEntry, $this> */
     public function entry(): BelongsTo
     {
         return $this->belongsTo(PayrollEntry::class, 'payroll_entry_id');
     }
 
+    /** @return BelongsTo<PayComponent, $this> */
     public function component(): BelongsTo
     {
         return $this->belongsTo(PayComponent::class, 'pay_component_id');
     }
 
+    /** @return BelongsTo<EmployeeLoan, $this> */
     public function loan(): BelongsTo
     {
         return $this->belongsTo(EmployeeLoan::class, 'employee_loan_id');
     }
 
+    /** @return BelongsTo<User, $this> */
     public function adjuster(): BelongsTo
     {
         return $this->belongsTo(User::class, 'adjusted_by');

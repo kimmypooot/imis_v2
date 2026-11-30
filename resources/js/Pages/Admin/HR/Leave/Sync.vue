@@ -1,4 +1,5 @@
 <script setup>
+import UploadProgress from '../../../../Components/Forms/UploadProgress.vue';
 import InputLabel from '@cscro8/ui/Components/Forms/InputLabel.vue';
 import { computed, ref, watch } from 'vue';
 import { Head, router, useForm } from '@inertiajs/vue3';
@@ -102,7 +103,7 @@ const discard = () => router.delete('/admin/hr/leave/sync');
         :breadcrumbs="[{ label: 'Human Resources', href: '/admin/hr' }, { label: 'Leave Cards', href: '/admin/hr/leave' }, { label: 'Sync with the leave card file' }]"
     />
 
-    <div class="space-y-6">
+    <div class="space-y-3">
         <Card title="1. Upload the workbook" icon="download">
             <p class="text-sm text-text">
                 Save the workbook from Excel as <strong>.xlsx</strong> and upload it. Nothing is saved until you review the comparison below and apply it. Reading a large workbook can
@@ -115,6 +116,7 @@ const discard = () => router.delete('/admin/hr/leave/sync');
                     <InputError :message="form.errors.file" />
                 </div>
                 <Button type="submit" :loading="form.processing" :disabled="!form.file"><Icon name="checkCircle" size="sm" />Check the file</Button>
+                <UploadProgress :form="form" processing-label="Checking the file…" class="self-center" />
             </form>
         </Card>
 

@@ -8,6 +8,7 @@ use App\Models\Employee;
 use App\Models\LeaveType;
 use App\Support\HR\Leave\LeaveCredits;
 use App\Support\HR\Leave\Supervisors;
+use App\Support\HR\PositionTitles;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -38,7 +39,7 @@ class LeaveCreditController extends Controller
             'employees' => $employees->map(fn (Employee $employee) => [
                 'id' => $employee->id,
                 'name' => $employee->user->name,
-                'position' => $employee->user->position,
+                'position' => PositionTitles::withoutFormer($employee->user->position),
                 'photo_url' => $employee->user->profile_photo_url,
                 'office' => $employee->user->organizationalUnit?->short_name ?: $employee->user->organizationalUnit?->name,
                 'status' => $employee->employment_status?->label() ?? 'Not Set',
@@ -48,6 +49,7 @@ class LeaveCreditController extends Controller
                 'supervisor_source' => $supervisor['source'],
                 'balances' => $credits->balances($employee)->pluck('balance', 'type_id'),
                 'pds_solo_parent' => $canManage && $credits->pdsSaysSoloParent($employee),
+                'solo_parent' => $credits->soloParentStatus($employee),
             ]),
             'defaults' => ['year' => $lastMonth->year, 'month' => $lastMonth->month, 'start_year' => (int) today()->year],
             'canManage' => $canManage,

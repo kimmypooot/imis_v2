@@ -72,7 +72,7 @@ const remove = async (record) => {
         </template>
     </PageHeader>
 
-    <EmptyState v-if="!employee" icon="clipboard" title="Your employee record isn't set up yet" description="Contact the HR office." />
+    <EmptyState v-if="!employee" icon="clipboard" title="Your employee record isn't set up yet" description="Contact the Human Resource Division." />
 
     <LdLog
         v-else

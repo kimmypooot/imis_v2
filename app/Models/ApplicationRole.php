@@ -33,11 +33,13 @@ class ApplicationRole extends Model
         ];
     }
 
+    /** @return BelongsTo<Application, $this> */
     public function application(): BelongsTo
     {
         return $this->belongsTo(Application::class);
     }
 
+    /** @return HasMany<ApplicationAccess, $this> */
     public function accessGrants(): HasMany
     {
         return $this->hasMany(ApplicationAccess::class);

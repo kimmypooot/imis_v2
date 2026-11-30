@@ -177,7 +177,7 @@ const saveCutoff = () => cutoffForm.put('/activities/cutoff', { preserveScroll: 
             <p class="pb-2 text-xs text-text-muted">Plan vs actual, the plan cut-off and the removed list are for this year.</p>
         </div>
 
-        <div class="grid gap-6 xl:grid-cols-3">
+        <div class="grid gap-3 xl:grid-cols-3">
             <Card :title="`Plan vs actual, ${year}`" icon="chartBar" class="xl:col-span-2" description="Removed activities are not counted. Open: neither done nor cancelled.">
                 <DataTable
                     :columns="planColumns"

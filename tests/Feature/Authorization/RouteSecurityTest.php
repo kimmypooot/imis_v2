@@ -23,10 +23,8 @@ class RouteSecurityTest extends TestCase
     {
         $this->assertFalse(app()->environment('local'));
 
-        $this->get('/authorization-demo')->assertNotFound();
         $this->get('/design-system')->assertNotFound();
         $admin = $this->userWithPermission('roles.view');
-        $this->actingAs($admin)->get('/authorization-demo')->assertNotFound();
         $this->actingAs($admin)->get('/design-system')->assertNotFound();
     }
 

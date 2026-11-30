@@ -1,5 +1,7 @@
 <?php
 
+use App\Models\SlowQuery;
+use App\Models\SlowRequest;
 use App\Support\Legacy\LegacySso;
 use App\Support\System\ScheduledTasks;
 use Illuminate\Foundation\Inspiring;
@@ -61,6 +63,9 @@ Schedule::command('imis:saln-reminders')->dailyAt('08:20')->timezone('Asia/Manil
 // DTR: HR is reminded once a month ends that its tardiness still has to be
 // synced to leave credits (from the 2nd, once the biometric logs are in).
 Schedule::command('imis:remind-tardiness-sync')->dailyAt('08:15')->timezone('Asia/Manila')->withoutOverlapping();
+
+// System Health → Slow pages and Slow queries: records older than 30 days are deleted.
+Schedule::command('model:prune', ['--model' => [SlowRequest::class, SlowQuery::class]])->dailyAt('03:10')->timezone('Asia/Manila')->withoutOverlapping();
 
 // Queued work (bell and email notifications, so a page never waits on the
 // mail server). Needs only `schedule:run` in cron, like every task here: the

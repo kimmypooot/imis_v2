@@ -48,6 +48,24 @@ class AnnouncementsTest extends TestCase
                 ->where('announcements.data.0.excerpt', Str::limit(Str::squish($announcement->body), 220)));
     }
 
+    public function test_excerpt_leaves_out_the_formatting_marks(): void
+    {
+        Announcement::factory()->published()->create(['body' => implode("\n\n", [
+            '## Schedule',
+            'Bring your **pink slip** and _valid ID_. [Register here](https://example.test/form) or email hr@example.test.',
+            '---',
+            '> Quoted memo line',
+            'Keep snake_case_names and 2 * 3 * 4 as they are.',
+        ])]);
+
+        $this->actingAs(User::factory()->create())
+            ->get('/announcements')
+            ->assertInertia(fn ($page) => $page->where(
+                'announcements.data.0.excerpt',
+                'Schedule Bring your pink slip and valid ID. Register here or email hr@example.test. Quoted memo line Keep snake_case_names and 2 * 3 * 4 as they are.',
+            ));
+    }
+
     public function test_search_matches_the_body_text(): void
     {
         $match = Announcement::factory()->published()->create(['body' => 'Bring your pink slip to the Regional Office.']);

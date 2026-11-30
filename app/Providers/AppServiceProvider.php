@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Enums\RoleName;
+use App\Http\Middleware\RecordSlowRequests;
 use App\Models\Activity;
 use App\Models\Announcement;
 use App\Models\Application;
@@ -10,12 +11,14 @@ use App\Models\ApprovalDelegation;
 use App\Models\Changelog;
 use App\Models\Committee;
 use App\Models\CommitteeMember;
+use App\Models\CompensationItem;
 use App\Models\DataCorrectionRequest;
 use App\Models\Employee;
 use App\Models\EmployeeAssignment;
 use App\Models\EmployeeDocument;
 use App\Models\EmployeeLoan;
 use App\Models\EmployeePayItem;
+use App\Models\EmploymentCertificate;
 use App\Models\Feedback;
 use App\Models\FwaArrangement;
 use App\Models\FwaReport;
@@ -50,6 +53,7 @@ use App\Support\Mail\EmailTemplates;
 use App\Support\Security\PasskeySignIn;
 use App\Support\Security\SecurityPolicy;
 use App\Support\System\ScheduleMonitor;
+use App\Support\System\SlowQueryRecorder;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Console\Events\ScheduledTaskFailed;
 use Illuminate\Console\Events\ScheduledTaskFinished;
@@ -105,7 +109,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        // One instance, so its query listener is added once rather than per request.
+        $this->app->singleton(RecordSlowRequests::class);
     }
 
     /**
@@ -158,6 +163,9 @@ class AppServiceProvider extends ServiceProvider
         Event::listen(ScheduledTaskFinished::class, fn (ScheduledTaskFinished $event) => app(ScheduleMonitor::class)
             ->record($event->task, in_array($event->task->exitCode, [null, 0], true)));
         Event::listen(ScheduledTaskFailed::class, fn (ScheduledTaskFailed $event) => app(ScheduleMonitor::class)->record($event->task, false));
+
+        // System Health → Slow queries.
+        $this->app->make(SlowQueryRecorder::class)->register();
     }
 
     /**
@@ -183,6 +191,8 @@ class AppServiceProvider extends ServiceProvider
             'employee_document' => EmployeeDocument::class,
             'saln' => Saln::class,
             'salary_notice' => SalaryNotice::class,
+            'employment_certificate' => EmploymentCertificate::class,
+            'compensation_item' => CompensationItem::class,
             'employee_assignment' => EmployeeAssignment::class,
             'plantilla_item' => PlantillaItem::class,
             'position' => Position::class,

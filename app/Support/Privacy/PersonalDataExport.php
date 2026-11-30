@@ -10,6 +10,7 @@ use App\Models\DtrLeaveDeduction;
 use App\Models\DtrSignature;
 use App\Models\Employee;
 use App\Models\EmployeeDocument;
+use App\Models\EmploymentCertificate;
 use App\Models\FwaArrangement;
 use App\Models\FwaReport;
 use App\Models\LeaveApplication;
@@ -150,6 +151,7 @@ class PersonalDataExport
                 'contracts' => $this->rows($employee->nonPlantillaContracts(), ['employee_id']),
                 'movements_between_offices' => $this->rows($employee->assignments(), ['employee_id']),
                 'salary_notices' => $this->rows($own(SalaryNotice::class), ['employee_id', 'employee_document_id']),
+                'employment_certificates' => $this->rows($own(EmploymentCertificate::class), ['employee_id', 'employee_document_id', 'signature_path']),
             ],
             'pds' => $this->pds->read($employee),
             'service_record' => $this->rows($employee->serviceRecordEntries(), ['employee_id']),

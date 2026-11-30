@@ -73,7 +73,7 @@ class NonPlantilla
      */
     public function candidates(): array
     {
-        return Employee::query()
+        return Employee::query()->withActiveAccount()
             ->whereDoesntHave('plantillaAppointments', fn ($query) => $query->whereNull('date_to'))
             ->with('user')->get()
             ->reject(fn (Employee $employee) => $employee->isSeparated())
@@ -91,7 +91,7 @@ class NonPlantilla
     public function rules(bool $choosingEmployee): array
     {
         return [
-            ...($choosingEmployee ? ['employee_id' => ['required', 'integer', 'exists:employees,id']] : []),
+            ...($choosingEmployee ? ['employee_id' => ['required', 'integer', Employee::activeAccountRule()]] : []),
             'employment_status' => ['required', Rule::enum(EmploymentStatus::class)->only(EmploymentStatus::nonPlantilla())],
             'designation' => ['required', 'string', 'max:150'],
             'organizational_unit_id' => ['nullable', 'integer', 'exists:organizational_units,id'],

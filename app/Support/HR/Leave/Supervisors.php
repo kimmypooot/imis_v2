@@ -5,6 +5,7 @@ namespace App\Support\HR\Leave;
 use App\Models\Employee;
 use App\Models\User;
 use App\Support\HR\OfficeHeads;
+use App\Support\HR\PositionTitles;
 use App\Support\Settings\Settings;
 
 /**
@@ -17,7 +18,7 @@ use App\Support\Settings\Settings;
  *   Satellite Office, or whoever heads it by designation today (OIC,
  *   Caretaker);
  * - staff of the Office of the Regional Director (ORD), the Director III,
- *   the Chief Human Resource Specialists and the Attorney VI: the
+ *   the Chief Personnel Specialists and the Attorney VI: the
  *   Director IV;
  * - Director IV: the Chairperson of the Civil Service Commission, who is
  *   outside IMIS (named in HR → HR Settings).
@@ -32,7 +33,7 @@ class Supervisors
     public const CHAIRPERSON_TITLE = 'Chairperson, Civil Service Commission';
 
     /** Positions whose supervisor is the Director IV, wherever they serve. */
-    private const REPORT_TO_DIRECTOR_IV = ['director iii', 'chief human resource specialist', 'attorney vi'];
+    private const REPORT_TO_DIRECTOR_IV = ['director iii', 'chief personnel specialist (chief human resource specialist)', 'attorney vi'];
 
     /** @var ?array{offices: array<int, User>, director_iv: ?User} */
     private ?array $heads = null;
@@ -50,7 +51,7 @@ class Supervisors
         $employee->loadMissing(['user.organizationalUnit', 'immediateSupervisor']);
 
         if ($set = $employee->immediateSupervisor) {
-            return ['id' => $set->id, 'name' => $set->name, 'position' => $set->position, 'source' => 'set'];
+            return ['id' => $set->id, 'name' => $set->name, 'position' => PositionTitles::withoutFormer($set->position), 'source' => 'set'];
         }
 
         return $this->byRule($employee) ?? ['id' => null, 'name' => null, 'position' => null, 'source' => null];
@@ -75,7 +76,7 @@ class Supervisors
             : $this->heads()['offices'][$user?->organizational_unit_id] ?? null;
 
         return $head && $head->id !== $user?->id
-            ? ['id' => $head->id, 'name' => $head->name, 'position' => $head->position, 'source' => 'rule']
+            ? ['id' => $head->id, 'name' => $head->name, 'position' => PositionTitles::withoutFormer($head->position), 'source' => 'rule']
             : null;
     }
 

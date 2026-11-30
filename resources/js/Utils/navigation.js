@@ -201,6 +201,7 @@ export const adminModuleGroups = [
             { label: 'Scheduled Tasks', href: '/admin/scheduled-tasks', icon: 'clock', permission: 'settings.view' },
             { label: 'Integration Tokens', href: '/admin/api-tokens', icon: 'key', permission: 'api_tokens.manage' },
             { label: 'Email Templates', href: '/admin/email-templates', icon: 'envelope', permission: 'settings.view' },
+            { label: 'Dashboard Tips', href: '/admin/dashboard-tips', icon: 'lightBulb', permission: 'settings.view' },
             { label: 'Branding', href: '/admin/branding', icon: 'palette', permission: 'settings.view' },
             { label: 'Backup Database', href: '/admin/backup', icon: 'database', permission: 'backups.create' },
         ],
@@ -212,7 +213,6 @@ export const adminModuleGroups = [
         localOnly: true,
         icon: 'palette',
         items: [
-            { label: 'Authorization demo', href: '/authorization-demo', icon: 'shield' },
             { label: 'Design system', href: '/design-system', icon: 'palette' },
         ],
     },
@@ -251,6 +251,7 @@ export const hrNavItems = [
             { label: 'Positions', href: '/admin/hr/positions', icon: 'clipboard', permission: ['plantilla.view', 'plantilla.manage'] },
             { label: 'Salary Schedules', href: '/admin/hr/salary-schedules', icon: 'database', permission: ['plantilla.view', 'plantilla.manage'] },
             { label: 'NOSA & NOSI', href: '/admin/hr/salary-notices', icon: 'document', permission: 'salary_notices.manage' },
+            { label: 'Certificates of Employment', href: '/admin/hr/employment-certificates', icon: 'document', permission: 'employment_certificates.manage' },
         ],
     },
     {

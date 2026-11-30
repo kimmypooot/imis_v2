@@ -9,10 +9,12 @@ use App\Models\EmailTemplate;
 use App\Models\Setting;
 use App\Notifications\TestEmail;
 use App\Support\Mail\EmailTemplates;
+use App\Support\Notifications\NotificationTemplates;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Notifications\Messages\MailMessage;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Notification;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -51,6 +53,8 @@ class EmailTemplateController extends Controller
                 'updatedBy' => $saved->get($key)?->updater?->name,
                 'updatedAt' => $saved->get($key)?->updated_at?->toIso8601String(),
             ])->values()->all(),
+            'notifications' => $this->notifications($saved),
+            'notificationGroups' => NotificationTemplates::GROUPS,
             'sample' => [
                 ...self::SAMPLE,
                 'portal_name' => EmailTemplates::fill('{portal_name}', []),
@@ -58,6 +62,33 @@ class EmailTemplateController extends Controller
             ],
             'canUpdate' => $request->user()->can('update', Setting::class),
         ]);
+    }
+
+    /**
+     * Every bell notification's wording (NotificationTemplates), for the
+     * Notifications part of the page.
+     *
+     * @param  Collection<string, EmailTemplate>  $saved
+     * @return array<int, array<string, mixed>>
+     */
+    private function notifications(Collection $saved): array
+    {
+        return collect(NotificationTemplates::DEFINITIONS)->map(function (array $definition, string $key) use ($saved) {
+            $row = $saved->get(NotificationTemplates::STORAGE_PREFIX.$key);
+
+            return [
+                'key' => $key,
+                'group' => $definition['group'],
+                'label' => $definition['label'],
+                'description' => $definition['description'],
+                'placeholders' => NotificationTemplates::placeholders($key),
+                'sample' => $definition['placeholders'],
+                'current' => ['title' => $row->subject ?? $definition['title'], 'message' => $row->intro ?? $definition['message'], 'edited' => $row !== null],
+                'default' => ['title' => $definition['title'], 'message' => $definition['message']],
+                'updatedBy' => $row?->updater?->name,
+                'updatedAt' => $row?->updated_at?->toIso8601String(),
+            ];
+        })->values()->all();
     }
 
     public function update(UpdateEmailTemplateRequest $request, string $key): RedirectResponse

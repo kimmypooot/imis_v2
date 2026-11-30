@@ -6,6 +6,7 @@ use App\Models\EmployeeLoan;
 use App\Models\PayrollEntry;
 use App\Models\PayrollRun;
 use App\Notifications\HrUpdate;
+use App\Support\Notifications\NotificationTemplates;
 use Illuminate\Support\Facades\Cache;
 
 /**
@@ -23,27 +24,27 @@ class DeductionNotices
 
     public function assigned(EmployeeLoan $loan): void
     {
-        $this->send($loan, 'New recurring deduction', "{$this->name($loan)} was added to your deductions, starting {$loan->start_month->format('F Y')}.");
+        $this->send($loan, 'deduction_added', ['deduction' => $this->name($loan), 'start_month' => $loan->start_month->format('F Y')]);
     }
 
     public function amountChanged(EmployeeLoan $loan): void
     {
-        $this->send($loan, 'Deduction amount changed', "The monthly amount of your {$this->name($loan)} was changed.");
+        $this->send($loan, 'deduction_amount_changed', ['deduction' => $this->name($loan)]);
     }
 
     public function suspended(EmployeeLoan $loan): void
     {
-        $this->send($loan, 'Deduction suspended', "Your {$this->name($loan)} is suspended: it is not deducted until HR resumes it.");
+        $this->send($loan, 'deduction_suspended', ['deduction' => $this->name($loan)]);
     }
 
     public function resumed(EmployeeLoan $loan): void
     {
-        $this->send($loan, 'Deduction resumed', "Your {$this->name($loan)} is being deducted again.");
+        $this->send($loan, 'deduction_resumed', ['deduction' => $this->name($loan)]);
     }
 
     public function cancelled(EmployeeLoan $loan): void
     {
-        $this->send($loan, 'Deduction cancelled', "Your {$this->name($loan)} was cancelled: nothing more will be deducted.");
+        $this->send($loan, 'deduction_cancelled', ['deduction' => $this->name($loan)]);
     }
 
     /**
@@ -57,16 +58,12 @@ class DeductionNotices
             ->with(['lines' => fn ($query) => $query->whereNotNull('employee_loan_id'), 'employee.user'])
             ->get()
             ->each(function (PayrollEntry $entry) use ($run) {
-                $entry->employee->user->notify(new HrUpdate(
-                    'Deduction reflected in your payslip',
-                    "Your recurring deductions for {$run->period} are on your payslip.",
-                    self::URL,
-                ));
+                $entry->employee->user->notify(new HrUpdate(...NotificationTemplates::render('deduction_on_payslip', ['period' => $run->period]), url: self::URL));
 
                 EmployeeLoan::query()->with('component')->whereIn('id', $entry->lines->pluck('employee_loan_id'))->get()
                     ->each(function (EmployeeLoan $loan) {
                         if ($this->loans->balance($loan) <= 0) {
-                            $this->send($loan, 'Deduction completed', "Your {$this->name($loan)} is fully settled.");
+                            $this->send($loan, 'deduction_completed', ['deduction' => $this->name($loan)]);
                         }
                     });
             });
@@ -82,15 +79,21 @@ class DeductionNotices
             return false;
         }
 
-        $this->send($loan, 'Deduction nearly completed', "Your {$this->name($loan)} has {$monthsLeft} ".($monthsLeft === 1 ? 'deduction' : 'deductions').' left.');
+        $this->send($loan, 'deduction_nearly_completed', [
+            'deduction' => $this->name($loan),
+            'deductions_left' => $monthsLeft.' '.($monthsLeft === 1 ? 'deduction' : 'deductions'),
+        ]);
 
         return true;
     }
 
-    private function send(EmployeeLoan $loan, string $title, string $message): void
+    /**
+     * @param  array<string, string>  $values
+     */
+    private function send(EmployeeLoan $loan, string $template, array $values): void
     {
         $loan->loadMissing('employee.user');
-        $loan->employee->user->notify(new HrUpdate($title, $message, self::URL));
+        $loan->employee->user->notify(new HrUpdate(...NotificationTemplates::render($template, $values), url: self::URL));
     }
 
     private function name(EmployeeLoan $loan): string

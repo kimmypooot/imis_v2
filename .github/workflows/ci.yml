@@ -1,0 +1,102 @@
+name: CI
+
+# Every push and pull request: code style (Pint), static analysis (Larastan),
+# the front-end build, then the PHPUnit suite on SQLite in memory
+# (phpunit.xml). A red run means don't deploy that commit.
+
+on:
+    push:
+    pull_request:
+
+concurrency:
+    group: ci-${{ github.ref }}
+    cancel-in-progress: true
+
+jobs:
+    tests:
+        runs-on: ubuntu-latest
+        timeout-minutes: 30
+
+        # package.json takes the shared UI kit from ../csc-ui, so IMIS and the
+        # kit are checked out side by side, as on a developer's machine.
+        defaults:
+            run:
+                working-directory: new-imis
+
+        # The app checks the database while booting (e.g. Composer's
+        # package:discover), so every step gets the tests' in-memory SQLite.
+        env:
+            DB_CONNECTION: sqlite
+            DB_DATABASE: ':memory:'
+
+        steps:
+            - name: Check out IMIS
+              uses: actions/checkout@v4
+              with:
+                  path: new-imis
+
+            - name: Check out the shared UI kit (@cscro8/ui)
+              uses: actions/checkout@v4
+              with:
+                  repository: kimmypooot/imis_shared_kit
+                  path: csc-ui
+
+            - name: Set up PHP
+              uses: shivammathur/setup-php@v2
+              with:
+                  php-version: '8.4'
+                  extensions: mbstring, intl, bcmath, gd, zip, exif, fileinfo, pdo_sqlite, sqlite3
+                  coverage: none
+
+            - name: Set up Node
+              uses: actions/setup-node@v4
+              with:
+                  node-version: '24'
+                  cache: npm
+                  cache-dependency-path: new-imis/package-lock.json
+
+            - name: Cache Composer packages
+              uses: actions/cache@v4
+              with:
+                  path: ~/.composer/cache/files
+                  key: composer-${{ hashFiles('new-imis/composer.lock') }}
+
+            - name: Install PHP dependencies
+              run: composer install --no-interaction --no-progress --prefer-dist
+
+            # Not `npm ci`: the lock file is written on Windows, which skips the
+            # Linux-only optional packages (@laravel/multiplex and its React), so
+            # npm ci on Linux finds it out of sync. npm install fills those in.
+            - name: Install JS dependencies
+              run: npm install --no-audit --no-fund
+
+            # Known vulnerabilities in the packages IMIS ships (npm: high or critical only,
+            # so a minor advisory in a build tool doesn't stop every push).
+            - name: Audit PHP packages
+              run: composer audit --no-interaction
+
+            - name: Audit JS packages
+              run: npm audit --omit=dev --audit-level=high
+
+            - name: Prepare the environment
+              run: |
+                  cp .env.example .env
+                  php artisan key:generate --ansi
+
+            - name: Code style (Pint)
+              run: vendor/bin/pint --test
+
+            - name: Static analysis (Larastan)
+              run: vendor/bin/phpstan analyse --memory-limit=2G --no-progress
+
+            - name: Lint the front end (ESLint)
+              run: npm run lint
+
+            - name: Front-end tests (Vitest)
+              run: npm test
+
+            - name: Build the front end
+              run: npm run build
+
+            - name: Tests
+              run: php artisan test --compact

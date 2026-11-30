@@ -12,6 +12,7 @@ use App\Models\User;
 use App\Notifications\HrUpdate;
 use App\Support\Audit\AuditLogger;
 use App\Support\HR\Leave\LeaveCredits;
+use App\Support\Notifications\NotificationTemplates;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -68,17 +69,24 @@ class TardinessDeductions
         $cardThrough = $this->cardThrough();
         $key = $from->year * 100 + $from->month;
 
-        return Employee::query()->with('user')
+        $employees = Employee::query()->with('user')
             ->whereNotNull('biometric_id')
             ->keepsDtr()
             ->where(fn ($query) => $query->whereNull('separation_date')->orWhereDate('separation_date', '>=', $from))
-            ->get()
-            ->map(function (Employee $employee) use ($from, $to, $vacation, $cardThrough, $key) {
-                $built = $this->record->build($employee, $from, $to);
+            ->get();
+
+        // Everyone's month in one pass, rather than a few queries per person.
+        $records = $this->record->buildMany($employees, $from, $to);
+        $habituals = $this->habitual->evaluateMany($employees, $from, array_map(fn (array $built) => $built['days'], $records));
+        $postedCharges = $this->activeFor($employees->pluck('id')->all(), $from);
+
+        return $employees
+            ->map(function (Employee $employee) use ($to, $vacation, $cardThrough, $key, $records, $habituals, $postedCharges) {
+                $built = $records[$employee->id];
                 $totals = $built['totals'];
                 $minutes = $totals['late_minutes'] + $totals['undertime_minutes'];
-                $posted = $this->active($employee, $from);
-                $habitual = $this->habitual->evaluate($employee, $from, $built['days']);
+                $posted = $postedCharges->get($employee->id);
+                $habitual = $habituals[$employee->id];
 
                 if ($minutes === 0 && ! $posted && ! $habitual['tardiness'] && ! $habitual['absenteeism']) {
                     return null;
@@ -246,11 +254,11 @@ class TardinessDeductions
             default => number_format($withoutPay, 3).' day is without pay, as your credits ran out.',
         };
 
-        $employee->loadMissing('user')->user->notify(new HrUpdate(
-            "Tardiness charged to your leave for {$label}",
-            "Your DTR for {$label} has {$hours} of tardiness and undertime (CSC Table IV). {$result}",
-            '/my/leave',
-        ));
+        $employee->loadMissing('user')->user->notify(new HrUpdate(...NotificationTemplates::render('tardiness_charged', [
+            'month' => $label,
+            'tardiness' => $hours,
+            'charge_result' => $result,
+        ]), url: '/my/leave'));
     }
 
     /**
@@ -271,22 +279,18 @@ class TardinessDeductions
         }
 
         $label = $month->format('F Y');
-        $title = "Sync {$label} tardiness with leave credits";
+        $parts = array_filter([
+            $uncharged > 0 ? $uncharged.($uncharged === 1 ? ' employee has' : ' employees have').' tardiness or undertime not yet charged' : null,
+            $changed > 0 ? $changed.' charged '.($changed === 1 ? 'month has' : 'months have').' a DTR that changed afterwards' : null,
+        ]);
+        $notice = NotificationTemplates::render('tardiness_sync_due', ['month' => $label, 'summary' => ucfirst(implode('; ', $parts))]);
+        $title = $notice['title'];
         $recipients = User::query()->where('status', 'active')
             ->whereHas('activeRoles.permissions', fn ($query) => $query->where('name', PermissionName::LeaveManage->value))
             ->get()
             ->reject(fn (User $user) => $user->notifications()->where('data->title', $title)->exists());
 
-        $parts = array_filter([
-            $uncharged > 0 ? $uncharged.($uncharged === 1 ? ' employee has' : ' employees have').' tardiness or undertime not yet charged' : null,
-            $changed > 0 ? $changed.' charged '.($changed === 1 ? 'month has' : 'months have').' a DTR that changed afterwards' : null,
-        ]);
-
-        Notification::send($recipients, new HrUpdate(
-            $title,
-            ucfirst(implode('; ', $parts))." for {$label}. Open Tardiness & Undertime and press Sync with DTR.",
-            '/admin/hr/leave/tardiness?month='.$month->format('Y-m'),
-        ));
+        Notification::send($recipients, new HrUpdate(...$notice, url: '/admin/hr/leave/tardiness?month='.$month->format('Y-m')));
 
         return $recipients->count();
     }
@@ -418,10 +422,25 @@ class TardinessDeductions
 
     private function active(Employee $employee, Carbon $from): ?DtrLeaveDeduction
     {
-        return DtrLeaveDeduction::query()->with('leaveType')
-            ->where('employee_id', $employee->id)
-            ->where('period_year', $from->year)->where('period_month', $from->month)
-            ->latest('id')->get()
-            ->first(fn (DtrLeaveDeduction $deduction) => $deduction->isActive());
+        return $this->activeFor([$employee->id], $from)->get($employee->id);
+    }
+
+    /**
+     * Each employee's charge for the month that still stands (the latest
+     * one, if a reversed charge was posted again).
+     *
+     * @param  array<int, int>  $employeeIds
+     * @return Collection<int, DtrLeaveDeduction> by employee id
+     */
+    private function activeFor(array $employeeIds, Carbon $from): Collection
+    {
+        return collect(array_chunk($employeeIds, 500))
+            ->flatMap(fn (array $chunk) => DtrLeaveDeduction::query()->with('leaveType')
+                ->whereIn('employee_id', $chunk)
+                ->where('period_year', $from->year)->where('period_month', $from->month)
+                ->latest('id')->get()->all())
+            ->filter(fn (DtrLeaveDeduction $deduction) => $deduction->isActive())
+            ->groupBy('employee_id')
+            ->map(fn (Collection $charges) => $charges->first());
     }
 }

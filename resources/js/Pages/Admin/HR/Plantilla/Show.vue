@@ -23,6 +23,7 @@ import { plantillaItemDefaults, plantillaItemFields, plantillaItemNullable } fro
 import { confirm } from '@cscro8/ui/Composables/useDialog.js';
 import { formatCalendarDate } from '../../../../Utils/datetime';
 import { formatPeso } from '../../../../Utils/money';
+import { splitPositionTitle } from '../../../../Utils/positionTitle';
 
 defineOptions({ layout: AdminLayout });
 
@@ -43,6 +44,7 @@ const props = defineProps({
 });
 
 const base = computed(() => `/admin/hr/plantilla/${props.item.id}`);
+const heading = computed(() => splitPositionTitle(props.item.position_title));
 const tones = { filled: 'active', vacant: 'warning', abolished: 'logged_out' };
 const editOpen = ref(false);
 
@@ -136,7 +138,8 @@ const field = 'mt-1 block w-full';
     <Head :title="`Item ${item.item_number || item.position_title}`" />
 
     <PageHeader
-        :title="item.position_title"
+        :title="heading.main"
+        :description="heading.aside"
         :breadcrumbs="[{ label: 'Human Resources', href: '/admin/hr' }, { label: 'Plantilla', href: '/admin/hr/plantilla' }, { label: item.item_number || 'No item no.' }]"
     >
         <template v-if="canManage" #actions>
@@ -148,7 +151,7 @@ const field = 'mt-1 block w-full';
         </template>
     </PageHeader>
 
-    <div class="space-y-6">
+    <div class="space-y-3">
         <Card title="Item" icon="grid">
             <dl class="grid gap-x-6 gap-y-4 text-sm sm:grid-cols-2 lg:grid-cols-4">
                 <div><dt class="text-text-muted">Item number</dt><dd class="mt-0.5 font-medium text-text">{{ item.item_number || 'Not yet assigned' }}</dd></div>

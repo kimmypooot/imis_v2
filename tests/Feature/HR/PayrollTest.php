@@ -82,7 +82,7 @@ class PayrollTest extends TestCase
     public function test_percent_items_respect_the_floor_and_ceiling(): void
     {
         $low = $this->staff('Utility Worker', 1);      // 8,000: PhilHealth on the 10,000 floor
-        $high = $this->staff('Chief Human Resource Specialist', 24); // 110,000: on the 100,000 ceiling
+        $high = $this->staff('Chief Personnel Specialist (Chief Human Resource Specialist)', 24); // 110,000: on the 100,000 ceiling
 
         $run = $this->payroll('2026-10');
         $lines = fn (Employee $employee) => $run->entries()->where('employee_id', $employee->id)->sole()->lines->pluck('amount', 'label')->map(fn ($amount) => (float) $amount);
@@ -315,7 +315,7 @@ class PayrollTest extends TestCase
 
     public function test_remittances_work_out_the_employer_shares_and_list_each_agencys_lines(): void
     {
-        $high = $this->staff('Chief Human Resource Specialist', 24); // 110,000
+        $high = $this->staff('Chief Personnel Specialist (Chief Human Resource Specialist)', 24); // 110,000
         $odd = $this->staff('Attorney III', 15);
         PlantillaAppointment::query()->where('employee_id', $odd->id)->update(['salary_override' => 73303]);
         $run = $this->payroll('2026-10');
@@ -381,7 +381,7 @@ class PayrollTest extends TestCase
     {
         Notification::fake();
         $employee = $this->staff('Administrative Officer IV', 15);
-        $chief = $this->staff('Chief Human Resource Specialist', 24);
+        $chief = $this->staff('Chief Personnel Specialist (Chief Human Resource Specialist)', 24);
         $run = $this->payroll('2026-10');
         $entry = $run->entries()->where('employee_id', $employee->id)->sole();
 
@@ -418,7 +418,7 @@ class PayrollTest extends TestCase
     {
         Notification::fake();
         $employee = $this->staff('Administrative Officer IV', 15);
-        $chief = $this->staff('Chief Human Resource Specialist', 24);
+        $chief = $this->staff('Chief Personnel Specialist (Chief Human Resource Specialist)', 24);
         $oic = $this->staff('Administrative Officer IV', 15);
         EmployeeAssignment::query()->forceCreate([
             'employee_id' => $oic->id, 'kind' => 'designation', 'as_head' => true, 'to_unit_id' => $this->hrd->id,

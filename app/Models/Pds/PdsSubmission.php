@@ -31,22 +31,29 @@ class PdsSubmission extends Model
         ];
     }
 
+    /** @return BelongsTo<Employee, $this> */
     public function employee(): BelongsTo
     {
         return $this->belongsTo(Employee::class);
     }
 
+    /** @return BelongsTo<User, $this> */
     public function signer(): BelongsTo
     {
         return $this->belongsTo(User::class, 'signed_by');
     }
 
+    /** @return BelongsTo<User, $this> */
     public function reviewer(): BelongsTo
     {
         return $this->belongsTo(User::class, 'reviewed_by');
     }
 
-    /** The PNPKI-signed PDF of this PDS, filed in the 201 File. */
+    /**
+     * The PNPKI-signed PDF of this PDS, filed in the 201 File.
+     *
+     * @return BelongsTo<EmployeeDocument, $this>
+     */
     public function pnpkiDocument(): BelongsTo
     {
         return $this->belongsTo(EmployeeDocument::class, 'pnpki_document_id');
@@ -59,9 +66,11 @@ class PdsSubmission extends Model
 
     /**
      * How audit entries name it.
+     *
+     * @return Attribute<string, never>
      */
     protected function label(): Attribute
     {
-        return Attribute::get(fn () => 'PDS submission of '.$this->loadMissing('employee.user')->employee?->user?->name);
+        return Attribute::get(fn (): string => 'PDS submission of '.$this->loadMissing('employee.user')->employee?->user?->name);
     }
 }

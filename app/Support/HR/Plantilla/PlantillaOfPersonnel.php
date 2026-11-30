@@ -648,13 +648,16 @@ class PlantillaOfPersonnel
 
     /**
      * A position title reduced for comparison: no parentheticals or
-     * punctuation, the sheet's abbreviations spelled out.
+     * punctuation, the sheet's abbreviations spelled out. Personnel
+     * Specialist and Human Resource Specialist are one position (IMIS shows
+     * "Senior Personnel Specialist (Senior Human Resource Specialist)").
      */
     private function title(string $title): string
     {
         $words = preg_split('/\s+/', trim(preg_replace(['/\([^)]*\)/', '/[^a-z0-9 ]/'], ' ', mb_strtolower($title))));
+        $spelled = implode(' ', array_map(fn (string $word) => self::TITLE_WORDS[$word] ?? $word, array_filter($words)));
 
-        return implode(' ', array_map(fn (string $word) => self::TITLE_WORDS[$word] ?? $word, array_filter($words)));
+        return str_replace('personnel specialist', 'human resource specialist', $spelled);
     }
 
     /** @return array<int, string> "FERRER-FUENTES" → ["ferrerfuentes", "ferrer", "fuentes"] */

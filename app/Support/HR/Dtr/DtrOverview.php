@@ -86,8 +86,11 @@ class DtrOverview
         $charged = DtrLeaveDeduction::query()->whereIn('employee_id', $ids)->where('period_year', $from->year)->where('period_month', $from->month)->get()
             ->filter(fn (DtrLeaveDeduction $deduction) => $deduction->isActive())->keyBy('employee_id');
 
-        return $page->through(function (Employee $employee) use ($from, $to, $schedules, $unverified, $adjusted, $charged) {
-            $totals = $this->record->build($employee, $from, $to)['totals'];
+        // The page's records in one pass, rather than a few queries per row.
+        $records = $this->record->buildMany($page->getCollection(), $from, $to);
+
+        return $page->through(function (Employee $employee) use ($schedules, $unverified, $adjusted, $charged, $records) {
+            $totals = $records[$employee->id]['totals'];
 
             return [
                 'id' => $employee->id,

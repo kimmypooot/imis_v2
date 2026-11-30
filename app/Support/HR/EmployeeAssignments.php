@@ -279,7 +279,7 @@ class EmployeeAssignments
      * "as of" report): the office the reassignments put them in then, and
      * any detail running that day.
      *
-     * @param  Collection<int, Employee>  $employees  with user.organizationalUnit
+     * @param  EloquentCollection<int, Employee>  $employees  with user.organizationalUnit
      * @return Collection<int, array<string, mixed>>
      */
     public function stationsOn(Collection $employees, Carbon $date): Collection

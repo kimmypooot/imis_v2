@@ -170,7 +170,9 @@ class LegacyLeaveImportTest extends TestCase
         $this->actingAs($this->userWith(['leave.view']))->get('/admin/hr/readiness')->assertForbidden();
         $this->actingAs($hr)->get('/admin/hr/readiness')->assertInertia(fn (Assert $page) => $page
             ->component('Admin/HR/Readiness')
-            ->where('checks', fn ($checks) => collect($checks)->firstWhere('label', 'Legacy LMS credits imported')['status'] === 'todo'));
+            // The legacy leave import was dropped from the plan (2026-11-29), so it is no longer a check.
+            ->where('checks', fn ($checks) => collect($checks)->firstWhere('label', 'Legacy LMS and ldms launchers retired')['status'] === 'warn'
+                && collect($checks)->where('label', 'Legacy LMS credits imported')->isEmpty()));
 
         $this->artisan('imis:retire-legacy-hr')->expectsOutputToContain('--apply')->assertSuccessful();
         $this->assertSame(2, Application::query()->where('status', 'active')->count());

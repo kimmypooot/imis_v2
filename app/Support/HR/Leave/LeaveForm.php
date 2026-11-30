@@ -11,6 +11,7 @@ use App\Models\NonPlantillaContract;
 use App\Models\PlantillaAppointment;
 use App\Models\User;
 use App\Support\HR\Plantilla\SalarySchedules;
+use App\Support\HR\PositionTitles;
 use App\Support\Settings\Settings;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Carbon;
@@ -86,7 +87,7 @@ class LeaveForm
                 'middle' => Str::upper((string) $user->middle_name),
             ],
             'filed_on' => $this->filedOn($application->submitted_at),
-            'position' => Str::upper((string) $user->position),
+            'position' => Str::upper((string) PositionTitles::withoutFormer($user->position)),
             'salary' => $this->salary($application),
             'type' => array_key_exists($type->code, self::TYPES) ? $type->code : 'others',
             'others' => array_key_exists($type->code, self::TYPES) ? '' : $this->othersLine($application),
@@ -248,7 +249,7 @@ class LeaveForm
 
         return [
             'name' => Str::upper((string) $step->actor?->name),
-            'position' => Str::upper((string) $step->actor?->position),
+            'position' => Str::upper((string) PositionTitles::withoutFormer($step->actor?->position)),
             'acting_for' => Str::upper((string) $step->actingFor?->name),
             'acted_on' => $step->acted_at ? $this->local($step->acted_at)->format('m/d/Y') : '',
             'signature' => $step->signature_path ? "/leave/applications/{$step->leave_application_id}/signature/{$step->id}" : null,

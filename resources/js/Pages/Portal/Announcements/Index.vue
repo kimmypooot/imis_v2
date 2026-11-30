@@ -61,7 +61,7 @@ const applyFilters = () => {
     </form>
 
     <BusyRegion :busy="busy">
-        <div v-if="announcements.data.length" class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        <div v-if="announcements.data.length" class="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
             <AnnouncementCard
                 v-for="announcement in announcements.data"
                 :key="announcement.id"

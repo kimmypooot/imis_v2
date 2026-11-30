@@ -14,7 +14,9 @@ use App\Http\Controllers\Admin\BrandingController;
 use App\Http\Controllers\Admin\ChangelogController;
 use App\Http\Controllers\Admin\CommitteeController;
 use App\Http\Controllers\Admin\CommitteeMemberController;
+use App\Http\Controllers\Admin\CompensationItemController;
 use App\Http\Controllers\Admin\DashboardLayoutController;
+use App\Http\Controllers\Admin\DashboardTipController;
 use App\Http\Controllers\Admin\DataCorrectionController;
 use App\Http\Controllers\Admin\DtrManagementController;
 use App\Http\Controllers\Admin\EmailTemplateController;
@@ -28,6 +30,7 @@ use App\Http\Controllers\Admin\EmployeePdsController;
 use App\Http\Controllers\Admin\EmployeePdsImportController;
 use App\Http\Controllers\Admin\EmployeePunchController;
 use App\Http\Controllers\Admin\EmployeeServiceRecordController;
+use App\Http\Controllers\Admin\EmploymentCertificateController;
 use App\Http\Controllers\Admin\FeedbackController;
 use App\Http\Controllers\Admin\FlexibleWorkController;
 use App\Http\Controllers\Admin\HolidayController;
@@ -47,6 +50,7 @@ use App\Http\Controllers\Admin\LeaveMonetizationController;
 use App\Http\Controllers\Admin\LeaveReportController;
 use App\Http\Controllers\Admin\LeaveTypeController;
 use App\Http\Controllers\Admin\NonPlantillaController;
+use App\Http\Controllers\Admin\NotificationTemplateController;
 use App\Http\Controllers\Admin\OfficeDtrExportController;
 use App\Http\Controllers\Admin\OrganizationalUnitController as AdminOrganizationalUnitController;
 use App\Http\Controllers\Admin\PayComponentController;
@@ -74,7 +78,6 @@ use App\Http\Controllers\Admin\TestDataResetController;
 use App\Http\Controllers\Admin\UserAccessController;
 use App\Http\Controllers\Admin\WorkScheduleController;
 use App\Http\Controllers\AdminController;
-use App\Http\Controllers\AuthorizationDemoController;
 use App\Http\Controllers\PdsPhotoController;
 use App\Http\Controllers\PermissionController;
 use App\Http\Controllers\RoleController;
@@ -84,6 +87,8 @@ use App\Http\Controllers\UserSystemAccessController;
 use App\Support\Branding\Branding;
 use App\Support\HR\Pds\PdsSchema;
 use App\Support\Mail\EmailTemplates;
+use App\Support\Notifications\NotificationTemplates;
+use App\Support\Portal\DashboardTips;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
@@ -108,9 +113,6 @@ Route::middleware('auth')->group(function () {
     // Developer tools, registered only when running locally (APP_ENV=local),
     // so they don't exist (404) on staging or the live server.
     if (app()->environment('local')) {
-        Route::get('authorization-demo', [AuthorizationDemoController::class, 'show'])
-            ->name('authorization.demo');
-
         // Component library reference — not a business page.
         Route::get('design-system', fn () => Inertia::render('Dev/DesignSystem'))
             ->name('design-system');
@@ -589,6 +591,25 @@ Route::middleware('auth')->group(function () {
         Route::delete('admin/hr/salary-notices/{notice}', [SalaryNoticeController::class, 'destroy'])->whereNumber('notice')->name('admin.hr.salary-notices.destroy');
     });
 
+    // Certificates of Employment (with the annual gross compensation): HRD
+    // issues, prints and files them, and keeps the compensation items. The
+    // signatory signs with their e-signature (EmploymentCertificatePolicy).
+    Route::middleware('permission:employment_certificates.manage')->group(function () {
+        Route::get('admin/hr/employment-certificates', [EmploymentCertificateController::class, 'index'])->name('admin.hr.employment-certificates.index');
+        Route::post('admin/hr/employment-certificates', [EmploymentCertificateController::class, 'store'])->name('admin.hr.employment-certificates.store');
+        Route::post('admin/hr/employment-certificates/preview', [EmploymentCertificateController::class, 'preview'])->middleware('throttle:60,1')->name('admin.hr.employment-certificates.preview');
+        Route::get('admin/hr/employment-certificates/print', [EmploymentCertificateController::class, 'print'])->name('admin.hr.employment-certificates.print');
+        Route::get('admin/hr/employment-certificates/{certificate}/signature', [EmploymentCertificateController::class, 'signature'])->whereNumber('certificate')->name('admin.hr.employment-certificates.signature');
+        Route::post('admin/hr/employment-certificates/{certificate}/sign', [EmploymentCertificateController::class, 'sign'])->whereNumber('certificate')->middleware('throttle:10,1')->name('admin.hr.employment-certificates.sign');
+        Route::post('admin/hr/employment-certificates/{certificate}/file', [EmploymentCertificateController::class, 'file'])->whereNumber('certificate')->name('admin.hr.employment-certificates.file');
+        Route::delete('admin/hr/employment-certificates/{certificate}', [EmploymentCertificateController::class, 'destroy'])->whereNumber('certificate')->name('admin.hr.employment-certificates.destroy');
+
+        Route::post('admin/hr/compensation-items', [CompensationItemController::class, 'store'])->name('admin.hr.compensation-items.store');
+        Route::put('admin/hr/compensation-items/{item}', [CompensationItemController::class, 'update'])->whereNumber('item')->name('admin.hr.compensation-items.update');
+        Route::post('admin/hr/compensation-items/{item}/move', [CompensationItemController::class, 'move'])->whereNumber('item')->name('admin.hr.compensation-items.move');
+        Route::delete('admin/hr/compensation-items/{item}', [CompensationItemController::class, 'destroy'])->whereNumber('item')->name('admin.hr.compensation-items.destroy');
+    });
+
     // SALN: HRD's compliance list, exemptions, receiving, filing and encoding
     // on someone's behalf (`saln.manage`); the queue and review are shared
     // with the SALN Committee (`saln.review`). SalnPolicy decides each SALN,
@@ -735,7 +756,10 @@ Route::middleware('auth')->group(function () {
         Route::get('admin/email-templates', [EmailTemplateController::class, 'index'])->name('admin.email-templates.index');
         Route::post('admin/email-templates/{key}/preview', [EmailTemplateController::class, 'preview'])
             ->whereIn('key', array_keys(EmailTemplates::DEFINITIONS))->name('admin.email-templates.preview');
+        Route::post('admin/notification-templates/{key}/preview', [NotificationTemplateController::class, 'preview'])
+            ->whereIn('key', array_keys(NotificationTemplates::DEFINITIONS))->name('admin.notification-templates.preview');
         Route::get('admin/branding', [BrandingController::class, 'index'])->name('admin.branding.index');
+        Route::get('admin/dashboard-tips', [DashboardTipController::class, 'index'])->name('admin.dashboard-tips.index');
     });
 
     // Admin-3: replace or reset the logos and sign-in background.
@@ -755,6 +779,17 @@ Route::middleware('auth')->group(function () {
             ->whereIn('key', array_keys(EmailTemplates::DEFINITIONS))->name('admin.email-templates.destroy');
         Route::post('admin/email-templates/{key}/test', [EmailTemplateController::class, 'test'])
             ->whereIn('key', array_keys(EmailTemplates::DEFINITIONS))->middleware('throttle:5,1')->name('admin.email-templates.test');
+        Route::put('admin/notification-templates/{key}', [NotificationTemplateController::class, 'update'])
+            ->whereIn('key', array_keys(NotificationTemplates::DEFINITIONS))->name('admin.notification-templates.update');
+        Route::delete('admin/notification-templates/{key}', [NotificationTemplateController::class, 'destroy'])
+            ->whereIn('key', array_keys(NotificationTemplates::DEFINITIONS))->name('admin.notification-templates.destroy');
+        Route::post('admin/notification-templates/{key}/test', [NotificationTemplateController::class, 'test'])
+            ->whereIn('key', array_keys(NotificationTemplates::DEFINITIONS))->middleware('throttle:5,1')->name('admin.notification-templates.test');
+        // The dashboard's Tip card: reword or switch off a built-in tip.
+        Route::put('admin/dashboard-tips/{key}', [DashboardTipController::class, 'update'])
+            ->whereIn('key', array_keys(DashboardTips::DEFINITIONS))->name('admin.dashboard-tips.update');
+        Route::delete('admin/dashboard-tips/{key}', [DashboardTipController::class, 'destroy'])
+            ->whereIn('key', array_keys(DashboardTips::DEFINITIONS))->name('admin.dashboard-tips.destroy');
     });
 
     // Admin-3: pause, resume and run scheduled tasks.

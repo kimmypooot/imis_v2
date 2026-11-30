@@ -32,16 +32,19 @@ class FwaArrangement extends Model
         ];
     }
 
+    /** @return BelongsTo<Employee, $this> */
     public function employee(): BelongsTo
     {
         return $this->belongsTo(Employee::class);
     }
 
+    /** @return BelongsTo<User, $this> */
     public function decider(): BelongsTo
     {
         return $this->belongsTo(User::class, 'decided_by');
     }
 
+    /** @return HasMany<FwaReport, $this> */
     public function reports(): HasMany
     {
         return $this->hasMany(FwaReport::class);
@@ -86,8 +89,9 @@ class FwaArrangement extends Model
         return $off ?: [5];
     }
 
+    /** @return Attribute<string, never> */
     protected function label(): Attribute
     {
-        return Attribute::get(fn () => 'flexible work arrangement of '.$this->loadMissing('employee.user')->employee?->user?->name);
+        return Attribute::get(fn (): string => 'flexible work arrangement of '.$this->loadMissing('employee.user')->employee?->user?->name);
     }
 }

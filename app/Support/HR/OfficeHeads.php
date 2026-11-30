@@ -15,7 +15,7 @@ use Illuminate\Support\Collection;
  * office holding the head's position, by type of office:
  *
  * - Regional Support Units: the Director IV (the ORD), else the Chief
- *   Human Resource Specialist (a division), else the Attorney VI (LSD);
+ *   Personnel Specialist (a division), else the Attorney VI (LSD);
  * - Field and Satellite Offices: the Director II.
  *
  * An office with no such person, or more than one, has no head here. Shown
@@ -25,7 +25,7 @@ class OfficeHeads
 {
     /** Head positions by type of office, first match wins. */
     public const TITLES = [
-        UnitType::RegionalSupportUnit->value => ['director iv', 'chief human resource specialist', 'attorney vi'],
+        UnitType::RegionalSupportUnit->value => ['director iv', 'chief personnel specialist (chief human resource specialist)', 'attorney vi'],
         UnitType::FieldOffice->value => ['director ii'],
         UnitType::SatelliteOffice->value => ['director ii'],
     ];

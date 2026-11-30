@@ -35,16 +35,19 @@ class PlantillaAppointment extends Model
         ];
     }
 
+    /** @return BelongsTo<PlantillaItem, $this> */
     public function item(): BelongsTo
     {
         return $this->belongsTo(PlantillaItem::class, 'plantilla_item_id');
     }
 
+    /** @return BelongsTo<Employee, $this> */
     public function employee(): BelongsTo
     {
         return $this->belongsTo(Employee::class);
     }
 
+    /** @return BelongsTo<User, $this> */
     public function recorder(): BelongsTo
     {
         return $this->belongsTo(User::class, 'recorded_by');
@@ -86,9 +89,10 @@ class PlantillaAppointment extends Model
             ->whereHas('item', fn (Builder $query) => $query->whereNotNull('salary_grade'));
     }
 
+    /** @return Attribute<string, never> */
     protected function label(): Attribute
     {
-        return Attribute::get(fn () => 'appointment of '.$this->loadMissing('employee.user')->employee?->user?->name
+        return Attribute::get(fn (): string => 'appointment of '.$this->loadMissing('employee.user')->employee?->user?->name
             .' to '.$this->loadMissing('item')->item?->reference);
     }
 }

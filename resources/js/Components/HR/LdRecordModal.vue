@@ -1,7 +1,8 @@
 <script setup>
+import UploadProgress from '../Forms/UploadProgress.vue';
 import FileInput from '@cscro8/ui/Components/Forms/FileInput.vue';
 import InputLabel from '@cscro8/ui/Components/Forms/InputLabel.vue';
-import { computed, ref, watch } from 'vue';
+import { computed, watch } from 'vue';
 import { useForm } from '@inertiajs/vue3';
 import Modal from '@cscro8/ui/Components/Feedback/Modal.vue';
 import Button from '@cscro8/ui/Components/UI/Button.vue';
@@ -88,6 +89,7 @@ const submit = () => {
         </form>
 
         <template #footer>
+            <UploadProgress :form="form" :when="!!form.certificate" class="mr-auto" />
             <Button variant="secondary" @click="emit('close')" icon="close">Cancel</Button>
             <Button type="submit" form="ld-record-form" :variant="editing ? 'primary' : 'success'" :loading="form.processing">
                 {{ editing ? 'Save changes' : 'Add training' }}

@@ -109,14 +109,19 @@ const copy = async () => {
         </template>
     </PageHeader>
 
-    <div class="space-y-4">
+    <div class="space-y-3">
         <Card v-for="integration in integrations" :key="integration.value" :title="integration.label" icon="key">
             <template #actions>
                 <Button variant="secondary" size="sm" @click="openIssue(integration.value)">Issue token</Button>
             </template>
 
             <p v-if="integration.legacy_secret" class="mb-3 text-sm text-text-muted">
-                The shared secret in <code class="font-mono">.env</code> is still accepted. Once the system uses an issued token, remove it there.
+                The shared secret in <code class="font-mono">.env</code> is still accepted, and it never expires.
+                <template v-if="integration.legacy_last_used">
+                    Last used: <span :title="formatDateTime(integration.legacy_last_used)">{{ timeAgo(integration.legacy_last_used) }}</span>.
+                </template>
+                <template v-else>Not used lately.</template>
+                Once the system uses an issued token, remove it there.
             </p>
 
             <DataTable

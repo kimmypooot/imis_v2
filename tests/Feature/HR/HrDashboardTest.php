@@ -56,6 +56,16 @@ class HrDashboardTest extends TestCase
                 ->where('hr.pending', []));
     }
 
+    public function test_leave_managers_see_how_much_of_the_cutover_is_left(): void
+    {
+        // A fresh install: active accounts without employee records, among other things, are still to do.
+        $this->actingAs($this->userWith(['leave.manage']))->get('/admin/hr')->assertOk()
+            ->assertInertia(fn (Assert $page) => $page->where('readiness.remaining', fn ($remaining) => $remaining > 0)->has('readiness.total'));
+
+        $this->actingAs($this->userWith(['employees.view']))->get('/admin/hr')->assertOk()
+            ->assertInertia(fn (Assert $page) => $page->where('readiness', null));
+    }
+
     public function test_headcount_and_breakdowns_count_only_staff_in_service(): void
     {
         $this->person('Ana', 'female', '1990-05-01', EmploymentStatus::Permanent);

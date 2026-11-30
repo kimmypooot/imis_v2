@@ -8,18 +8,18 @@ use App\Enums\PermissionName;
 use App\Enums\Status;
 use App\Models\Application;
 use App\Models\Employee;
-use App\Models\LeaveLedgerEntry;
 use App\Models\SalarySchedule;
 use App\Models\User;
 use App\Support\HR\Leave\HolidayCalendar;
 use App\Support\HR\Leave\Supervisors;
 use Illuminate\Database\Eloquent\Builder;
-use Throwable;
 
 /**
  * HR-7: what still stands between HR and switching off the legacy
  * LMS and ldms — counts only (no names), each with where to fix it. A
- * check is "ok", "warn" (worth fixing, not blocking) or "todo".
+ * check is "ok", "warn" (worth fixing, not blocking) or "todo". Importing
+ * the legacy LMS leave data was dropped from the plan (user, 2026-11-29),
+ * so it and the legacy-database check are no longer listed.
  */
 class CutoverReadiness
 {
@@ -70,9 +70,6 @@ class CutoverReadiness
         $add('Leave', 'Everyone has leave credits (imported or opening balance)', $noCredits === 0,
             $noCredits ? "{$noCredits} with an empty leave card" : 'All have credits', '/admin/hr/leave');
 
-        $imported = LeaveLedgerEntry::query()->whereNotNull('legacy_id')->exists();
-        $add('Leave', 'Legacy LMS credits imported', $imported, $imported ? 'Imported' : 'Not yet — run imis:import-legacy-leave', null);
-
         $holidays = (new HolidayCalendar)->between(today()->startOfYear(), today()->endOfYear())->count();
         $add('Leave', 'This year\'s holidays are entered', $holidays > 0, $holidays ? "{$holidays} entered" : 'None for '.today()->year, '/admin/hr/leave/holidays');
 
@@ -91,20 +88,6 @@ class CutoverReadiness
         $add('Cutover', 'Legacy LMS and ldms launchers retired', $launchers->isEmpty(),
             $launchers->isEmpty() ? 'Retired' : 'Still on the portal: '.$launchers->implode(', ').' — run imis:retire-legacy-hr last', '/admin/applications', false);
 
-        $add('Cutover', 'Legacy database reachable (for the imports)', $reachable = $this->legacyReachable(),
-            $reachable ? 'Connected' : 'Not reachable from here', null, false);
-
         return $checks;
-    }
-
-    private function legacyReachable(): bool
-    {
-        try {
-            app('db')->connection(config('legacy.connection'))->getPdo();
-
-            return true;
-        } catch (Throwable) {
-            return false;
-        }
     }
 }

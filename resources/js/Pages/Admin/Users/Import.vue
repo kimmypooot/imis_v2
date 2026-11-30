@@ -1,4 +1,5 @@
 <script setup>
+import UploadProgress from '../../../Components/Forms/UploadProgress.vue';
 import { computed, ref } from 'vue';
 import { Head, router, useForm } from '@inertiajs/vue3';
 import AdminLayout from '../../../Layouts/AdminLayout.vue';
@@ -50,7 +51,7 @@ const rows = computed(() => (props.preview ? props.preview.rows.filter((row) => 
         :breadcrumbs="[{ label: 'Home', href: '/admin' }, { label: 'Manage Users', href: '/users' }, { label: 'Import' }]"
     />
 
-    <div class="space-y-6">
+    <div class="space-y-3">
         <Card v-if="result" title="Import finished" icon="checkCircle">
             <p class="text-sm text-text">
                 {{ result.created.length }} {{ result.created.length === 1 ? 'account' : 'accounts' }} created.
@@ -88,6 +89,7 @@ const rows = computed(() => (props.preview ? props.preview.rows.filter((row) => 
                     <FileInput id="import-file" v-model="upload.file" accept=".csv,text/csv" required :invalid="!!upload.errors.file" />
                 </FormGroup>
                 <Button type="submit" :loading="upload.processing" :disabled="!upload.file">Check the file</Button>
+                <UploadProgress :form="upload" processing-label="Checking the file…" class="self-center" />
             </form>
         </Card>
 

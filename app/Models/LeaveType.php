@@ -67,13 +67,19 @@ class LeaveType extends Model
     /**
      * The credits used once this type's own run out (SL → VL; MC 41,
      * s. 1998, Sec. 56). Beyond those, without pay (excess_without_pay).
+     *
+     * @return BelongsTo<LeaveType, $this>
      */
     public function excessChargedTo(): BelongsTo
     {
         return $this->belongsTo(self::class, 'excess_charged_to_id');
     }
 
-    /** The type whose credits a filing of this type uses (e.g. FL → VL). */
+    /**
+     * The type whose credits a filing of this type uses (e.g. FL → VL).
+     *
+     * @return BelongsTo<LeaveType, $this>
+     */
     public function chargedTo(): BelongsTo
     {
         return $this->belongsTo(self::class, 'charged_to_id');
@@ -107,8 +113,9 @@ class LeaveType extends Model
         $query->orderBy('sort_order')->orderBy('name');
     }
 
+    /** @return Attribute<string, never> */
     protected function label(): Attribute
     {
-        return Attribute::get(fn () => "leave type {$this->code} ({$this->name})");
+        return Attribute::get(fn (): string => "leave type {$this->code} ({$this->name})");
     }
 }

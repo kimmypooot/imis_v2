@@ -20,7 +20,7 @@ class CertifyingOfficer
      * @var array<string, array{title: string, office?: string}>
      */
     public const POSITIONS = [
-        'Chief Human Resource Specialist, Human Resource Division' => ['title' => 'Chief Human Resource Specialist', 'office' => 'HRD'],
+        'Chief Personnel Specialist (Chief Human Resource Specialist), Human Resource Division' => ['title' => 'Chief Personnel Specialist (Chief Human Resource Specialist)', 'office' => 'HRD'],
         'Director IV' => ['title' => 'Director IV'],
         'Director III' => ['title' => 'Director III'],
     ];

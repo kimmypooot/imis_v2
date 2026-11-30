@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Employee;
 use App\Models\Permission;
 use App\Models\Role;
 use App\Models\User;
@@ -12,7 +13,9 @@ use Illuminate\Console\Events\ScheduledTaskFailed;
 use Illuminate\Console\Events\ScheduledTaskFinished;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Contracts\Console\Kernel as ConsoleKernel;
+use Illuminate\Encryption\Encrypter;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Inertia\Testing\AssertableInertia as Assert;
 use RuntimeException;
@@ -53,6 +56,34 @@ class SystemHealthTest extends TestCase
         // Twenty minutes without any job: cron has stopped.
         $this->travel(20)->minutes();
         $this->assertSame('fail', $this->check('Scheduler (cron)')['status']);
+    }
+
+    public function test_the_encryption_check_fails_when_app_key_no_longer_opens_stored_records(): void
+    {
+        $this->assertSame('Nothing encrypted yet', $this->check('Encrypted records can be read')['detail']);
+
+        $employee = Employee::factory()->create(['solo_parent_id_number' => 'SP-123']);
+        $this->assertSame('ok', $this->check('Encrypted records can be read')['status']);
+
+        // Saved with another key, as after APP_KEY was regenerated or lost.
+        $otherKey = new Encrypter(random_bytes(32), 'AES-256-CBC');
+        DB::table('employees')->where('id', $employee->id)->update(['solo_parent_id_number' => $otherKey->encryptString('SP-123')]);
+
+        $check = $this->check('Encrypted records can be read');
+        $this->assertSame('fail', $check['status']);
+        $this->assertStringContainsString('Solo Parent ID numbers', $check['detail']);
+    }
+
+    public function test_production_over_https_warns_until_the_sign_in_cookie_is_https_only(): void
+    {
+        config(['app.url' => 'https://imis.test', 'session.secure' => false]);
+        $this->assertSame('ok', $this->check('Sign-in cookie sent over HTTPS only')['status']);
+
+        $this->app['env'] = 'production';
+        $this->assertSame('warn', $this->check('Sign-in cookie sent over HTTPS only')['status']);
+
+        config(['session.secure' => true]);
+        $this->assertSame('ok', $this->check('Sign-in cookie sent over HTTPS only')['status']);
     }
 
     public function test_the_command_exits_non_zero_when_a_check_fails(): void

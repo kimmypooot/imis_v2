@@ -195,7 +195,7 @@ const chipClass = (item) => (item.status === 'approved' ? 'bg-success text-white
     </Card>
     </BusyRegion>
 
-    <Card v-if="selected" class="mt-6" icon="users" :title="`On leave — ${formatCalendarDate(selected)}`">
+    <Card v-if="selected" class="mt-3" icon="users" :title="`On leave — ${formatCalendarDate(selected)}`">
         <p v-if="selectedHoliday" class="mb-3 text-sm text-info-fg">{{ selectedHoliday.name }}</p>
         <EmptyState v-if="!selectedLeave.length" inline icon="calendar" title="No one is on leave this day" />
         <ul v-else class="divide-y divide-border">

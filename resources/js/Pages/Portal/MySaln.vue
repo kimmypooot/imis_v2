@@ -66,7 +66,7 @@ const asOfLabel = computed(() => (form.type === 'entry' ? 'First day of service'
 
     <EmptyState v-if="!hasRecord" icon="user" title="No employee record yet" description="HRD hasn't set up your employee record, so there is no SALN to file here." />
 
-    <div v-else class="space-y-6">
+    <div v-else class="space-y-3">
         <Card v-if="due.length" title="Due" icon="calendar">
             <ul class="divide-y divide-border">
                 <li v-for="row in due" :key="`${row.type}-${row.as_of}`" class="flex flex-wrap items-center justify-between gap-3 py-3">

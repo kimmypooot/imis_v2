@@ -70,8 +70,8 @@ particular:
   follows CSC MC No. 01, s. 2026 (5 days/year, max 3 in a row, emergency
   filing on return). HR-7's cutover tools are
   built (`imis:import-legacy-leave`, Cutover Readiness page,
-  `imis:retire-legacy-hr`), but the leave import hasn't run on real
-  data: the `lms_*` tables are only on the live server. HR
+  `imis:retire-legacy-hr`). Running the legacy leave import was dropped
+  from the plan (user, 2026-11-29); the command stays but isn't a to-do. HR
   data is personal data under RA 10173: permission-gated, and every
   access by someone other than the employee is audited. PDS identity
   numbers, items 34–40 and signed submissions are encrypted with
@@ -92,6 +92,10 @@ particular:
   signature space left blank (the Regional Director's wish; alternate is the
   Director III), signed outside IMIS, and filed in the 201 File. IMIS sends
   no email. Directors' notices come from the Central Office.
+  Certificates of Employment (Admin → HR) are done: HRD-only, with the
+  annual gross compensation from HRD-managed compensation items (separate
+  from payroll), the NOSA letterhead, a notary space, and an optional
+  e-signature by the head of HRD (otherwise by hand or PNPKI).
   Progress and next steps: `docs/hr-checkpoint.md`.
 - GAD Corner (`../gad-corner-v2`, a separate app under the hub like JPortal)
   replaces the legacy GAD Corner panel (`../gad-corner`, reference only).
@@ -101,7 +105,7 @@ particular:
   summary. Which figures and targets top management tracks is not agreed
   yet: the built-in figures are starters and targets are data. JPortal
   (`../jportal`), GAD Corner, TIMS (`../csc-tims`) and PROCTAD
-  (`../proctad`; both connected locally 2026-11-21) serve a feed; no other system does yet. Exec-4 (legacy PHP systems, CTS) is next.
+  (`../proctad`; both connected locally 2026-11-21) serve a feed; no other system does yet. Exec-4 (feeds from the legacy PHP systems and CTS) was dropped (user, 2026-11-29).
 - The Calendar of Activities (`/activities`) is done: PALD is the process
   owner (`activities.manage`, `/activities/manage`), each office posts its
   own activities, the monthly sheet prints or downloads as Excel, and the
@@ -114,9 +118,11 @@ particular:
   announcements and system status. Keep the legacy "View Systems" /
   "Access System" buttons (slim, role badge outside the button).
 - Versions are tracked in What's New notes. IMIS 3 is in development until
-  its 2027 launch as 3.0.0 (the legacy IMIS ended at 2.7.0), so 2026 work is
-  one pre-release per month: 3.0.0-beta.1 (October 2026, published) and
-  3.0.0-beta.2 (November 2026, a draft published at month end). Add new work
+  its January 2027 launch as 3.0.0, the public version (the legacy IMIS
+  ended at 2.7.0), so 2026 work is one pre-release per month: 3.0.0-beta.1
+  (October 2026) and 3.0.0-beta.2 (November 2026), both published, and
+  3.0.0-beta.3 (December 2026), the last beta: it gathers December's
+  features, improvements and fixes, and 3.0.0 follows it. Add new work
   to the current month's draft; don't create a new version per feature. The
   former 3.0.0–3.7.1 development notes were folded into these betas. After
   launch: one MINOR per month, PATCH for fixes only.

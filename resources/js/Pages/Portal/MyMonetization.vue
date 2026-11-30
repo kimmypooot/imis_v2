@@ -67,7 +67,7 @@ const columns = [
         :breadcrumbs="[{ label: 'Home', href: '/dashboard' }, { label: 'My Leave', href: '/my/leave' }, { label: 'Leave Monetization' }]"
     />
 
-    <div class="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
+    <div class="mb-3 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <div v-for="item in summary" :key="item.label" class="flex items-center gap-3.5 rounded-lg border border-border bg-surface p-4">
             <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-md" :class="item.tile" aria-hidden="true"><Icon :name="item.icon" /></span>
             <div class="min-w-0">
@@ -77,7 +77,7 @@ const columns = [
         </div>
     </div>
 
-    <div class="grid gap-6 xl:grid-cols-3">
+    <div class="grid gap-3 xl:grid-cols-3">
         <Card title="Request" icon="database" class="xl:col-span-1">
             <dl class="mb-4 space-y-2 text-sm">
                 <div class="flex justify-between"><dt class="text-text-muted">Vacation Leave</dt><dd class="tabular-nums text-text">{{ days(terms.vl) }}</dd></div>

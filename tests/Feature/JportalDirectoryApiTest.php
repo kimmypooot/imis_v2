@@ -47,7 +47,7 @@ class JportalDirectoryApiTest extends TestCase
 
         User::factory()->create([
             'name' => 'Jay M. Merelos',
-            'position' => 'Chief Human Resource Specialist',
+            'position' => 'Chief Personnel Specialist (Chief Human Resource Specialist)',
             'organizational_unit_id' => $hrd->id,
         ]);
 
@@ -59,14 +59,14 @@ class JportalDirectoryApiTest extends TestCase
         $this->assertSame('regional_support_unit', $rows[0]['unit_type']);
         $this->assertCount(1, $rows[0]['heads']);
         $this->assertSame('Jay M. Merelos', $rows[0]['heads'][0]['name']);
-        $this->assertSame('Chief Human Resource Specialist', $rows[0]['heads'][0]['position']);
+        $this->assertSame('Chief Personnel Specialist (Chief Human Resource Specialist)', $rows[0]['heads'][0]['position']);
         $this->assertNull($rows[0]['heads'][0]['capacity_label']);
     }
 
     public function test_an_officer_in_charge_designation_shows_as_a_head_with_a_capacity(): void
     {
         $fo = OrganizationalUnit::factory()->create(['unit_type' => UnitType::FieldOffice]);
-        $oic = User::factory()->create(['name' => 'Richmond A. Sanglay', 'position' => 'Supervising Human Resource Specialist']);
+        $oic = User::factory()->create(['name' => 'Richmond A. Sanglay', 'position' => 'Supervising Personnel Specialist (Supervising Human Resource Specialist)']);
         $employee = Employee::factory()->create(['user_id' => $oic->id]);
 
         EmployeeAssignment::make([

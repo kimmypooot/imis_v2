@@ -21,11 +21,13 @@ class LeaveDesignation extends Model
         return ['date_from' => 'date:Y-m-d', 'date_to' => 'date:Y-m-d'];
     }
 
+    /** @return BelongsTo<User, $this> */
     public function designee(): BelongsTo
     {
         return $this->belongsTo(User::class, 'designee_id');
     }
 
+    /** @return BelongsTo<User, $this> */
     public function actingFor(): BelongsTo
     {
         return $this->belongsTo(User::class, 'acting_for_id');
@@ -40,8 +42,9 @@ class LeaveDesignation extends Model
         $query->whereDate('date_from', '<=', $date)->whereDate('date_to', '>=', $date);
     }
 
+    /** @return Attribute<string, never> */
     protected function label(): Attribute
     {
-        return Attribute::get(fn () => 'officer-in-charge designation of '.$this->loadMissing('designee')->designee?->name);
+        return Attribute::get(fn (): string => 'officer-in-charge designation of '.$this->loadMissing('designee')->designee?->name);
     }
 }

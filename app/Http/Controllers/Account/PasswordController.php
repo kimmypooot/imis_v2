@@ -25,14 +25,15 @@ class PasswordController extends Controller
 
     /**
      * Changes the signed-in user's own password. The password is hashed by
-     * the model cast and never logged. Someone sent here by an expired or
-     * administrator-set password goes on to the dashboard.
+     * the model cast and never logged. Someone who had to change it (an
+     * expired, administrator-set or below-policy password) goes on to the dashboard.
      */
     public function update(UpdatePasswordRequest $request): RedirectResponse
     {
         $user = $request->user();
         $wasExpired = SecurityPolicy::mustChangePassword($user);
         $user->update(['password' => $request->validated('password')]);
+        $request->session()->forget(SecurityPolicy::CHANGE_REASON_SESSION_KEY);
 
         $this->audit()->record(AuditEvent::UserPasswordChanged, "{$user->name} changed their password", $user);
 

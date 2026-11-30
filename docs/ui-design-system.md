@@ -175,12 +175,26 @@ status (see `Pages/Errors`). Keep it flat: no gradients, no container shadows.
   will be used twice, add it to `Components/UI` and to the Design system page.
 - Labels on every field; errors next to the field; destructive actions go
   through `ConfirmDialog`.
+- Cards and stat tiles sit 12px apart: `gap-3` in a grid, `space-y-3` in a
+  stack, `mt-3` / `mb-3` when a card or a banner above cards needs a margin.
+  Spacing inside a card (fields, lists, padding) is the card's own business.
+- Colors come from the tokens (and their `-fg` text tokens), never Tailwind's
+  fixed palette (`text-gray-500`, `bg-blue-600`) or hex values; no colored
+  left-edge accent bars.
+- The office is "the Human Resource Division" in anything staff read.
+- `npm run lint` (ESLint) and `npm test` (Vitest, `tests/js/`) check these
+  and run in CI with the PHP suite; `tests/js/ui-conventions.test.js` lists
+  the few deliberate exceptions.
 - Every transition has `motion-reduce:transition-none`.
 - Print pages (`*Print.vue`) are exempt: they mirror official paper forms and
   keep their own pt and hex values.
-- Dark mode is not built. Color tokens are CSS variables, so it can be added
-  later with one override block (and a review of the white-on-navy surfaces
-  and print pages).
+- There is a dark theme: `data-theme="dark"` on `<html>`, set by `useTheme`
+  (and the inline script in `app.blade.php`, so the first paint is right) and
+  switched from "Appearance" in the user menu (light, dark or follow the
+  system). Only the tokens change (`:root[data-theme='dark']` in
+  `@cscro8/ui/tokens.css`), so components follow on their own: use tokens,
+  including the `-fg` text tokens, never fixed colors, and give any new color
+  token a dark value too. Printing always stays light.
 
 ## Known gaps
 

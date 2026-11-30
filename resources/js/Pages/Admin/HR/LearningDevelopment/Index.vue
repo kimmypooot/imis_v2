@@ -48,7 +48,7 @@ const totals = computed(() => {
 });
 
 // Bulk add: people this officer may add to (never themself), still in service.
-const bulkCandidates = computed(() => props.employees.filter((employee) => employee.can_manage && !employee.separated));
+const bulkCandidates = computed(() => props.employees.filter((employee) => employee.can_manage && employee.active && !employee.separated));
 const bulkOpen = ref(false);
 
 const columns = [

@@ -1,4 +1,5 @@
 <script setup>
+import UploadProgress from '../Forms/UploadProgress.vue';
 import { computed, ref } from 'vue';
 import { router, useForm } from '@inertiajs/vue3';
 import Card from '@cscro8/ui/Components/UI/Card.vue';
@@ -78,7 +79,8 @@ const remove = async () => {
                 <InputError :message="form.errors.file || form.errors.signature" />
             </div>
 
-            <div class="flex justify-end gap-2">
+            <div class="flex items-center justify-end gap-2">
+                <UploadProgress :form="form" :when="!!form.file" class="mr-auto" />
                 <Button v-if="url" variant="secondary" @click="editing = false">Cancel</Button>
                 <Button type="submit" variant="success" icon="check" :loading="form.processing" :disabled="!ready">Save signature</Button>
             </div>

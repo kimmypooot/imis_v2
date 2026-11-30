@@ -53,7 +53,7 @@ const changeStatus = (status) =>
     />
 
     <div class="grid gap-6 lg:grid-cols-3">
-        <div class="space-y-6 lg:col-span-2">
+        <div class="space-y-3 lg:col-span-2">
             <Card title="Message" icon="chat">
                 <p class="text-sm whitespace-pre-line text-text">{{ feedback.message }}</p>
             </Card>
@@ -92,7 +92,7 @@ const changeStatus = (status) =>
             </Card>
         </div>
 
-        <div class="space-y-6">
+        <div class="space-y-3">
             <Card title="Status" icon="activity">
                 <Badge :tone="statusTones[feedback.status]">{{ feedback.status_label }}</Badge>
                 <div v-if="can('feedback.manage') && feedback.status !== 'applied'" class="mt-3">

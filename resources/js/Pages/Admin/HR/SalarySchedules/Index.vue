@@ -138,7 +138,7 @@ const cellClass = 'w-28 rounded-sm border border-border bg-surface px-2 py-1 tex
         </template>
     </PageHeader>
 
-    <div class="grid gap-6 xl:grid-cols-4">
+    <div class="grid gap-3 xl:grid-cols-4">
         <Card title="Schedules" icon="database" class="xl:col-span-1">
             <p v-if="schedules.length === 0" class="text-sm text-text-muted">
                 None yet. Add the schedule in force (e.g. the 3rd tranche, 2026, NBC No. 601) and enter its amounts.

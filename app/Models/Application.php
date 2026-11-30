@@ -98,6 +98,7 @@ class Application extends Model
         return $this->status === Status::Inactive || ! $this->accessGrants()->exists();
     }
 
+    /** @return BelongsTo<OrganizationalUnit, $this> */
     public function organizationalUnit(): BelongsTo
     {
         return $this->belongsTo(OrganizationalUnit::class);
@@ -122,12 +123,15 @@ class Application extends Model
 
     /**
      * The roles defined inside this system — not IMIS platform roles.
+     *
+     * @return HasMany<ApplicationRole, $this>
      */
     public function roles(): HasMany
     {
         return $this->hasMany(ApplicationRole::class)->orderBy('sort_order')->orderBy('name');
     }
 
+    /** @return HasMany<ApplicationAccess, $this> */
     public function accessGrants(): HasMany
     {
         return $this->hasMany(ApplicationAccess::class);

@@ -111,7 +111,7 @@ useUnsavedChanges(anyDirty, { message: 'You have unsaved PDS changes. If you lea
 </script>
 
 <template>
-    <div class="space-y-6">
+    <div class="space-y-3">
         <Card
             title="Name and identity"
             icon="user"

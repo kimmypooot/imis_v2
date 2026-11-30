@@ -73,7 +73,7 @@ const columns = [
         </template>
     </PageHeader>
 
-    <div class="space-y-6">
+    <div class="space-y-3">
         <Card>
             <div class="flex flex-wrap items-end gap-3">
                 <label class="text-sm text-text">

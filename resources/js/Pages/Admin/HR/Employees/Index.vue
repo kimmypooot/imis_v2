@@ -10,12 +10,12 @@ import ActionButton from '@cscro8/ui/Components/UI/ActionButton.vue';
 import StatusBadge from '@cscro8/ui/Components/UI/StatusBadge.vue';
 import Icon from '@cscro8/ui/Components/UI/Icon.vue';
 import PersonCell from '@cscro8/ui/Components/UI/PersonCell.vue';
-import CellFacts from '@cscro8/ui/Components/UI/CellFacts.vue';
 import Tooltip from '@cscro8/ui/Components/UI/Tooltip.vue';
 import RecordModal from '../../../../Components/Admin/RecordModal.vue';
 import BulkSetupModal from '../../../../Components/HR/BulkSetupModal.vue';
 import { employeeDefaults, employeeFields, employeeNullable } from '../../../../Components/HR/employeeFields';
 import { useAuthorization } from '../../../../Composables/useAuthorization';
+import { splitPositionTitle } from '../../../../Utils/positionTitle';
 
 defineOptions({ layout: AdminLayout });
 
@@ -41,8 +41,8 @@ const addDisabledReason = 'Every active user account already has an employee rec
 
 const columns = [
     { key: 'name', label: 'Employee', value: (employee) => employee.user.list_name },
-    { key: 'employee_number', label: 'IDs' },
-    { key: 'biometric_id', label: 'Biometric ID', hidden: true },
+    { key: 'employee_number', label: 'Employee No.', value: (employee) => employee.employee_number ?? '' },
+    { key: 'biometric_id', label: 'Biometric ID', value: (employee) => employee.biometric_id ?? '' },
     {
         key: 'unit',
         label: 'Office',
@@ -174,10 +174,17 @@ const visible = computed(() =>
             :empty-text="`No employee records under “${activeLabel}”.`"
         >
             <template #cell-name="{ row }">
-                <PersonCell :name="row.user.list_name" :photo-url="row.user.profile_photo_url" :subtitle="row.user.position" />
+                <PersonCell :name="row.user.list_name" :photo-url="row.user.profile_photo_url" :subtitle="splitPositionTitle(row.user.position).main || null">
+                    <div v-if="splitPositionTitle(row.user.position).aside" class="text-xs text-text-muted">{{ splitPositionTitle(row.user.position).aside }}</div>
+                </PersonCell>
             </template>
             <template #cell-employee_number="{ row }">
-                <CellFacts :facts="[{ label: 'Employee no.', value: row.employee_number || '—' }, { label: 'Biometric ID', value: row.biometric_id || 'Not set' }]" />
+                <span v-if="row.employee_number" class="tabular-nums">{{ row.employee_number }}</span>
+                <span v-else class="text-text-muted">—</span>
+            </template>
+            <template #cell-biometric_id="{ row }">
+                <span v-if="row.biometric_id" class="tabular-nums">{{ row.biometric_id }}</span>
+                <span v-else class="text-text-muted">Not set</span>
             </template>
             <template #cell-employment_status_label="{ row }">
                 <div>{{ row.employment_status_label || '—' }}</div>

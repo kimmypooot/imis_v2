@@ -29,6 +29,8 @@ class ApiTokenController extends Controller
                 'value' => $integration->value,
                 'label' => $integration->label(),
                 'legacy_secret' => $tokens->hasLegacySecret($integration),
+                // When the system last signed in with that never-expiring secret.
+                'legacy_last_used' => $tokens->envTokenLastUsed($integration)?->toIso8601String(),
                 'tokens' => $issued->where('integration', $integration)->values()->map(fn (ApiToken $token) => [
                     'id' => $token->id,
                     'name' => $token->name,

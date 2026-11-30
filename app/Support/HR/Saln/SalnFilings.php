@@ -20,6 +20,7 @@ use App\Notifications\HrUpdate;
 use App\Support\Audit\AuditLogger;
 use App\Support\HR\EmployeeDocuments;
 use App\Support\HR\OfficeHeads;
+use App\Support\Notifications\NotificationTemplates;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -190,13 +191,9 @@ class SalnFilings
             return $fresh;
         });
 
-        $fresh->employee->user?->notify(new HrUpdate(
-            $clear ? 'SALN cleared' : 'SALN returned for correction',
-            $clear
-                ? "Your SALN ({$fresh->reference()}) is cleared. Sign it before the administering officer, then upload the signed copy."
-                : "Your SALN ({$fresh->reference()}) was returned for correction. Open it to see the Committee's remarks.",
-            url("/my/saln/{$fresh->id}"),
-        ));
+        $fresh->employee->user?->notify(new HrUpdate(...NotificationTemplates::render($clear ? 'saln_cleared' : 'saln_returned', [
+            'reference_number' => $fresh->reference(),
+        ]), url: url("/my/saln/{$fresh->id}")));
     }
 
     public function file(Saln $saln, UploadedFile $scan, User $by): EmployeeDocument

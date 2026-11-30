@@ -41,7 +41,7 @@ const summary = computed(() => {
 
     <PageHeader
         title="My Service Record"
-        description="Your service in this office as HR keeps it. For a certified copy, ask the HR office."
+        description="Your service in this office as HR keeps it. For a certified copy, ask the Human Resource Division."
         :breadcrumbs="[{ label: 'Home', href: '/dashboard' }, { label: 'My Service Record' }]"
     >
         <template v-if="hasRecord && lines.length" #actions>
@@ -56,7 +56,7 @@ const summary = computed(() => {
         </template>
     </PageHeader>
 
-    <div v-if="hasRecord" class="space-y-6">
+    <div v-if="hasRecord" class="space-y-3">
         <RecordSummary v-if="lines.length" :items="summary" class="lg:grid-cols-3" />
         <Card title="Service" icon="clipboard">
             <ServiceRecordTable :lines="lines" />
@@ -66,7 +66,7 @@ const summary = computed(() => {
         <EmptyState
             icon="clipboard"
             title="No employee record yet"
-            description="HR hasn't set up your employee record. Contact the HR office if you think this is a mistake."
+            description="HR hasn't set up your employee record. Contact the Human Resource Division if you think this is a mistake."
         />
     </Card>
 </template>

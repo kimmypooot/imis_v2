@@ -1,10 +1,11 @@
 <script setup>
 import { computed } from 'vue';
-import { Head, router, useForm } from '@inertiajs/vue3';
+import { Head, useForm, usePage } from '@inertiajs/vue3';
 import AuthLayout from '../../Layouts/AuthLayout.vue';
 import AuthHeading from '../../Components/UI/AuthHeading.vue';
 import Button from '@cscro8/ui/Components/UI/Button.vue';
 import Alert from '@cscro8/ui/Components/Feedback/Alert.vue';
+import { useSignOut } from '../../Composables/useSignOut';
 
 defineOptions({ layout: AuthLayout });
 
@@ -16,6 +17,8 @@ const props = defineProps({
 });
 
 const form = useForm({});
+const page = usePage();
+const { signOut } = useSignOut();
 
 const submit = () => {
     form.post('/email/verification-notification');
@@ -42,7 +45,7 @@ const verificationLinkSent = computed(() => props.status === 'verification-link-
     <button
         type="button"
         class="mt-4 text-sm font-medium text-text-muted hover:text-text"
-        @click="router.post('/logout')"
+        @click="signOut(page.props.auth.user)"
     >
         Log out
     </button>

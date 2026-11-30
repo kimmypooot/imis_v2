@@ -301,7 +301,7 @@ class PlantillaSheet
     }
 
     /**
-     * @template T of \BackedEnum
+     * @template T of EmploymentStatus|AppointmentNature
      *
      * @param  array<int, T>  $cases
      * @return T|null

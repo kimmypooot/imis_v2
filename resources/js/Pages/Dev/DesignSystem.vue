@@ -1,5 +1,5 @@
 <script setup>
-import { ref } from 'vue';
+import { onBeforeUnmount, ref } from 'vue';
 import { Head } from '@inertiajs/vue3';
 import { timeAgo } from '../../Utils/datetime';
 import AdminLayout from '../../Layouts/AdminLayout.vue';
@@ -15,6 +15,8 @@ import StatusBadge from '@cscro8/ui/Components/UI/StatusBadge.vue';
 import Skeleton from '@cscro8/ui/Components/UI/Skeleton.vue';
 import Spinner from '@cscro8/ui/Components/UI/Spinner.vue';
 import ProgressBar from '@cscro8/ui/Components/UI/ProgressBar.vue';
+import ProgressRing from '@cscro8/ui/Components/UI/ProgressRing.vue';
+import UploadProgress from '../../Components/Forms/UploadProgress.vue';
 import LoadingState from '@cscro8/ui/Components/UI/LoadingState.vue';
 import EmptyState from '@cscro8/ui/Components/UI/EmptyState.vue';
 import Icon from '@cscro8/ui/Components/UI/Icon.vue';
@@ -50,9 +52,17 @@ const modalOpen = ref(false);
 const confirmOpen = ref(false);
 const confirmProcessing = ref(false);
 
+const buttonSaved = ref(false);
+const buttonOpen = ref(false);
+
+/** Saving… for a moment, then Saved, then back: what a form's processing and recentlySuccessful do. */
 const toggleButtonLoading = () => {
     buttonLoading.value = true;
-    setTimeout(() => (buttonLoading.value = false), 1200);
+    setTimeout(() => {
+        buttonLoading.value = false;
+        buttonSaved.value = true;
+        setTimeout(() => (buttonSaved.value = false), 1600);
+    }, 1200);
 };
 
 const runConfirm = () => {
@@ -62,6 +72,35 @@ const runConfirm = () => {
         confirmOpen.value = false;
     }, 800);
 };
+
+/**
+ * A pretend upload for the progress ring: the percentage climbs, the server
+ * "reads" it for a moment, then it ends the way the button asked.
+ */
+const upload = ref({ progress: null, outcome: null, running: false });
+let uploadTimer = null;
+
+const simulateUpload = (outcome) => {
+    clearInterval(uploadTimer);
+    upload.value = { progress: { percentage: 0 }, outcome: null, running: true };
+
+    uploadTimer = setInterval(() => {
+        const percentage = Math.min(100, upload.value.progress.percentage + 4 + Math.random() * 8);
+        upload.value.progress = { percentage };
+
+        if (percentage >= 100) {
+            clearInterval(uploadTimer);
+            uploadTimer = setTimeout(() => {
+                upload.value = { progress: null, outcome, running: false };
+            }, 900);
+        }
+    }, 120);
+};
+
+onBeforeUnmount(() => {
+    clearInterval(uploadTimer);
+    clearTimeout(uploadTimer);
+});
 
 const demoTab = ref('one');
 const demoTabs = [
@@ -161,8 +200,14 @@ const showAllToasts = () => {
                 <Button variant="ghost">Ghost</Button>
                 <Button variant="link">Link</Button>
                 <Button disabled>Disabled</Button>
-                <Button :loading="buttonLoading" @click="toggleButtonLoading">
-                    {{ buttonLoading ? 'Loading…' : 'Click to load' }}
+                <Button icon="check" :loading="buttonLoading" loading-text="Saving…" :success="buttonSaved" success-text="Saved" @click="toggleButtonLoading">
+                    Save changes
+                </Button>
+                <Button variant="secondary" icon-right="chevronDown" :expanded="buttonOpen" @click="buttonOpen = !buttonOpen">
+                    {{ buttonOpen ? 'Hide' : 'Show' }} details
+                </Button>
+                <Button variant="secondary" size="sm" :icon="buttonOpen ? 'close' : 'funnel'" @click="buttonOpen = !buttonOpen">
+                    {{ buttonOpen ? 'Show everyone' : 'Filter' }}
                 </Button>
                 <Button variant="ghost" icon-only aria-label="Notifications">
                     <Icon name="info" />
@@ -275,7 +320,7 @@ const showAllToasts = () => {
         </Card>
 
         <Card title="Stat tiles">
-            <div class="grid gap-4 sm:grid-cols-3">
+            <div class="grid gap-3 sm:grid-cols-3">
                 <StatTile label="Employees" :value="412" icon="users" :progress="82">of 500 plantilla items</StatTile>
                 <StatTile label="Vacancies" :value="18" icon="clipboard" tone="warning" />
                 <StatTile label="On leave today" :value="9" icon="calendar" tone="success" />
@@ -394,6 +439,28 @@ toast.success('Saved.');   // also .info, .warning, .error</code></pre>
             <div class="mt-4 grid gap-4 sm:grid-cols-2">
                 <ProgressBar :value="64" label="Determinate" show-value />
                 <ProgressBar label="Indeterminate (length unknown)" />
+            </div>
+            <div class="mt-4 flex flex-wrap items-center gap-5">
+                <ProgressRing :value="64" size="lg" show-value label="Progress ring" />
+                <ProgressRing :value="30" show-value tone="success" label="Progress ring, medium" />
+                <ProgressRing :value="80" size="sm" label="Progress ring, small" />
+                <ProgressRing size="md" label="Indeterminate ring" />
+                <ProgressRing :value="100" size="md" status="success" label="Finished" />
+                <ProgressRing :value="100" size="md" status="error" label="Failed" />
+            </div>
+            <div class="mt-4 flex flex-wrap items-center gap-3 rounded-md border border-border bg-surface-muted p-4">
+                <ProgressRing
+                    size="lg"
+                    show-value
+                    :value="upload.progress && upload.progress.percentage < 100 ? upload.progress.percentage : upload.progress ? null : upload.outcome ? 100 : 0"
+                    :status="upload.progress ? null : upload.outcome"
+                    label="Sample upload"
+                />
+                <UploadProgress :progress="upload.progress" :outcome="upload.outcome" processing-label="Checking the file…" />
+                <div class="ml-auto flex flex-wrap gap-2">
+                    <Button size="sm" variant="success" icon="checkCircle" :disabled="upload.running" @click="simulateUpload('success')">Simulate success</Button>
+                    <Button size="sm" variant="danger" icon="close" :disabled="upload.running" @click="simulateUpload('error')">Simulate error</Button>
+                </div>
             </div>
             <div class="mt-4 flex flex-wrap items-center gap-3">
                 <Button icon="download">With a leading icon</Button>

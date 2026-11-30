@@ -44,13 +44,13 @@ const breadcrumbs = computed(() => [
 
     <PageHeader :title="`Personal Data Sheet — ${employee.name}`" :breadcrumbs="breadcrumbs" />
 
-    <Alert tone="info" class="mb-6">
+    <Alert tone="info" class="mb-3">
         Sensitive personal information under the Data Privacy Act. Your access to this PDS has been logged.
         <template v-if="canEdit"> Changes you make are saved on the employee's behalf and logged under your name.</template>
     </Alert>
 
-    <div class="space-y-6">
-        <div class="grid gap-6 lg:grid-cols-3">
+    <div class="space-y-3">
+        <div class="grid gap-3 lg:grid-cols-3">
             <PdsStatusCard :status="status" for-hr class="lg:col-span-2">
                 <a
                     :href="`${base}/print`"

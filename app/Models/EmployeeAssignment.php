@@ -47,6 +47,7 @@ class EmployeeAssignment extends Model
         ];
     }
 
+    /** @return HasMany<SupervisorHandover, $this> */
     public function handovers(): HasMany
     {
         return $this->hasMany(SupervisorHandover::class, 'assignment_id');
@@ -91,26 +92,31 @@ class EmployeeAssignment extends Model
             && $this->effective_date->lte(today()) && ($this->end_date === null || $this->end_date->gte(today()));
     }
 
+    /** @return BelongsTo<Employee, $this> */
     public function employee(): BelongsTo
     {
         return $this->belongsTo(Employee::class);
     }
 
+    /** @return BelongsTo<OrganizationalUnit, $this> */
     public function fromUnit(): BelongsTo
     {
         return $this->belongsTo(OrganizationalUnit::class, 'from_unit_id');
     }
 
+    /** @return BelongsTo<OrganizationalUnit, $this> */
     public function toUnit(): BelongsTo
     {
         return $this->belongsTo(OrganizationalUnit::class, 'to_unit_id');
     }
 
+    /** @return BelongsTo<EmployeeDocument, $this> */
     public function document(): BelongsTo
     {
         return $this->belongsTo(EmployeeDocument::class);
     }
 
+    /** @return BelongsTo<User, $this> */
     public function recorder(): BelongsTo
     {
         return $this->belongsTo(User::class, 'recorded_by');
@@ -126,9 +132,11 @@ class EmployeeAssignment extends Model
 
     /**
      * How audit entries name it ("Reassignment of Juan D. Cruz").
+     *
+     * @return Attribute<string, never>
      */
     protected function label(): Attribute
     {
-        return Attribute::get(fn () => $this->kind->label().($this->as_head ? ' as '.$this->capacity()->label() : '').' of '.$this->loadMissing('employee.user')->employee?->user?->name);
+        return Attribute::get(fn (): string => $this->kind->label().($this->as_head ? ' as '.$this->capacity()->label() : '').' of '.$this->loadMissing('employee.user')->employee?->user?->name);
     }
 }

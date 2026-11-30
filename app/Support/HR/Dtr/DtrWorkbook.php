@@ -63,13 +63,13 @@ class DtrWorkbook
     /** Edges as the template draws them: l, r, t, b; `T` is the heavy top edge above the certification. */
     private const ALL = 'lrtb';
 
-    /** @var list<array{name: string, cells: array<int, array<int, array{0: string|int, 1: int}>>, merges: list<string>, heights: array<int, float>}> */
+    /** @var list<array{name: string, cells: array<int, array<int, array{0: string|int, 1: int}>>, merges: list<string>, heights: array<int, float>, layout: string, columns: list<float>, last_row: int, qr: ?string}> */
     private array $sheets = [];
 
     /** @var array<string, int> */
     private array $styles = [];
 
-    /** @var list<array{size: float, bold: bool, italic: bool, h: string, v: string, wrap: bool, edges: string}> */
+    /** @var list<array{size: float, bold: bool, italic: bool, h: string, v: string, wrap: bool, edges: string, font: string}> */
     private array $styleList = [];
 
     /** @var array<string, int> */
@@ -471,7 +471,7 @@ class DtrWorkbook
     }
 
     /**
-     * @param  array{cells: array<int, array<int, array{0: string|int, 1: int}>>, merges: list<string>, heights: array<int, float>, layout: string, columns: list<float>, last_row: int}  $sheet
+     * @param  array{cells: array<int, array<int, array{0: string|int, 1: int}>>, merges: list<string>, heights: array<int, float>, layout: string, columns: list<float>, last_row: int, qr: ?string}  $sheet
      */
     private function sheetXml(array $sheet): string
     {

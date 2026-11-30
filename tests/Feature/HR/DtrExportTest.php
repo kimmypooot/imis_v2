@@ -37,7 +37,7 @@ class DtrExportTest extends TestCase
 
         $sheet = $this->sheetXml($response, 1);
         $this->assertStringContainsString('Civil Service Form No. 48', $sheet);
-        $this->assertStringContainsString(mb_strtoupper($employee->user->name), $sheet);
+        $this->assertStringContainsString($this->xmlText(mb_strtoupper($employee->user->name)), $sheet);
         $this->assertStringContainsString('7:51AM', $sheet);
         // The same 17-column grid, and no employee audit trail for your own record.
         $this->assertStringContainsString('<mergeCell ref="A1:E4"/>', $sheet);
@@ -92,10 +92,16 @@ class DtrExportTest extends TestCase
 
         $field = $this->workbook($this->actingAs($hrd)->get("/admin/hr/dtr/export?office={$samar->id}&month=2026-03"));
         $this->assertFalse($field->locateName('xl/worksheets/sheet2.xml'));
-        $this->assertStringContainsString(mb_strtoupper($inSamar->user->name), $field->getFromName('xl/worksheets/sheet1.xml'));
+        $this->assertStringContainsString($this->xmlText(mb_strtoupper($inSamar->user->name)), $field->getFromName('xl/worksheets/sheet1.xml'));
 
         $this->assertDatabaseHas('audit_logs', ['event' => 'dtr.exported', 'description' => "Exported the DTR of {$inSamar->user->name} to Excel"]);
         $this->actingAs($this->userWith([]))->get('/admin/hr/dtr/export?office=regional&month=2026-03')->assertForbidden();
+    }
+
+    /** Text as the sheet's XML holds it: a name like O'Connell is escaped there. */
+    private function xmlText(string $text): string
+    {
+        return htmlspecialchars($text, ENT_XML1 | ENT_QUOTES, 'UTF-8');
     }
 
     private function sheetXml(TestResponse $response, int $n): string

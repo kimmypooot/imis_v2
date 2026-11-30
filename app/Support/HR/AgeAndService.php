@@ -120,7 +120,7 @@ class AgeAndService
      * When each person's government service began: the original
      * appointment date, else their earliest complete plantilla period.
      *
-     * @param  Collection<int, Employee>  $staff
+     * @param  \Illuminate\Database\Eloquent\Collection<int, Employee>  $staff
      * @return Collection<int, Carbon> keyed by employee id
      */
     public function serviceStarts(Collection $staff): Collection

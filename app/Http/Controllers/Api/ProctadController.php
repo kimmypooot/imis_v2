@@ -61,7 +61,11 @@ class ProctadController extends Controller
         ]]);
     }
 
-    /** Everyone with access to the PROCTAD entry; empty when IMIS has none. */
+    /**
+     * Everyone with access to the PROCTAD entry; empty when IMIS has none.
+     *
+     * @return Builder<ApplicationAccess>
+     */
     private function accesses(): Builder
     {
         $application = Application::query()->where('short_name', config('proctad.application'))->first();

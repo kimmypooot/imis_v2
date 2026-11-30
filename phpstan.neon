@@ -1,0 +1,59 @@
+includes:
+    - vendor/larastan/larastan/extension.neon
+
+parameters:
+    paths:
+        - app
+        - routes
+        - config
+        - database
+
+    # Level 2: missing classes, methods, properties and variables (the kind of
+    # bug that hid the HR cutover readiness banner), checked through typed
+    # relations, casts and accessors. Next: level 3 (return types), a few
+    # files at a time.
+    level: 2
+
+    tmpDir: storage/framework/cache/phpstan
+
+    # Read each model's casts from what its casts() method returns. The methods
+    # are declared `: array`, so without this Larastan sees no casts at all and
+    # types every date and enum column as a string.
+    parseModelCastsMethod: true
+
+    # A worker can take longer than the default ten minutes on Windows.
+    parallel:
+        processTimeout: 1800.0
+
+    ignoreErrors:
+        # UserImport reuses the user form requests' rule traits but only calls
+        # profileRules() and usernameRules(); the request-only methods in those
+        # traits (input(), user(), merge()) never run there.
+        -
+            identifier: method.notFound
+            paths:
+                - app/Http/Requests/User/Concerns/ProfileRules.php
+                - app/Http/Requests/User/Concerns/UsernameRules.php
+
+        # The official form workbooks (CS Form 6 and 212) edit the CSC templates'
+        # XML through XPath, whose results PHPStan types as any node or false.
+        # In these fixed templates they are always elements, and a missing one
+        # should (and does) fail loudly; guarding each call would hide that.
+        -
+            message: '#DOM(NameSpace)?Node#'
+            paths:
+                - app/Support/HR/Leave/LeaveFormWorkbook.php
+                - app/Support/HR/Pds/PdsFormWorkbook.php
+
+        # An old migration chains after() onto the foreign key instead of the
+        # column, so that column was simply added last. It has run everywhere;
+        # rewriting it would only reorder a column.
+        -
+            identifier: method.notFound
+            path: database/migrations/2027_03_09_090000_add_columns_to_data_correction_requests_table.php
+
+        # The preview's tally closure writes every by-reference variable it
+        # captures; PHPStan doesn't see writes through `$person = &$people[...]`.
+        -
+            identifier: closure.unusedUse
+            path: app/Support/HR/Dtr/BiometricImporter.php

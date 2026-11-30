@@ -27,11 +27,13 @@ class EmployeePayItem extends Model
         ];
     }
 
+    /** @return BelongsTo<Employee, $this> */
     public function employee(): BelongsTo
     {
         return $this->belongsTo(Employee::class);
     }
 
+    /** @return BelongsTo<PayComponent, $this> */
     public function component(): BelongsTo
     {
         return $this->belongsTo(PayComponent::class, 'pay_component_id');
@@ -44,8 +46,9 @@ class EmployeePayItem extends Model
             ->where(fn (Builder $query) => $query->whereNull('effective_to')->orWhereDate('effective_to', '>=', $month->copy()->startOfMonth()));
     }
 
+    /** @return Attribute<string, never> */
     protected function label(): Attribute
     {
-        return Attribute::get(fn () => $this->loadMissing('component')->component?->name.' on the pay profile of '.$this->loadMissing('employee.user')->employee?->user?->name);
+        return Attribute::get(fn (): string => $this->loadMissing('component')->component?->name.' on the pay profile of '.$this->loadMissing('employee.user')->employee?->user?->name);
     }
 }

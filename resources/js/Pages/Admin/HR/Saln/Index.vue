@@ -85,7 +85,7 @@ const columns = [
         </template>
     </PageHeader>
 
-    <Card v-if="canManage" title="SALN settings" icon="cog" class="mb-6">
+    <Card v-if="canManage" title="SALN settings" icon="cog" class="mb-3">
         <Switch
             id="saln-multiple-marriages"
             :model-value="multipleMarriages"
@@ -95,14 +95,14 @@ const columns = [
         />
     </Card>
 
-    <div class="stagger mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
+    <div class="stagger mb-3 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatTile label="Required to file" :value="counts.required" icon="users" />
         <StatTile label="Filed" :value="counts.filed" icon="checkCircle" tone="success" :progress="counts.required ? Math.round((counts.filed / counts.required) * 100) : null" />
         <StatTile label="In progress" :value="counts.in_progress" icon="clock" tone="info" />
         <StatTile label="Not started or late" :value="counts.missing + counts.late" icon="exclamation" tone="warning" />
     </div>
 
-    <Card v-if="exempting" title="Exempt from filing" icon="shield" :description="`${exempting.name}, for ${exemption.year}. For example a laborer position or an honorary role.`" class="mb-6">
+    <Card v-if="exempting" title="Exempt from filing" icon="shield" :description="`${exempting.name}, for ${exemption.year}. For example a laborer position or an honorary role.`" class="mb-3">
         <form class="flex flex-wrap items-end gap-3" @submit.prevent="saveExempt">
             <TextInput id="exempt-reason" v-model="exemption.reason" label="Reason" required maxlength="255" class="min-w-64 flex-1" :error="exemption.errors.reason" />
             <Button type="submit" :loading="exemption.processing">Record exemption</Button>

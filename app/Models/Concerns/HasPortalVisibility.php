@@ -24,7 +24,7 @@ trait HasPortalVisibility
 
     public function scopeVisibleTo(Builder $query, ?User $user): Builder
     {
-        return $query->active()->where(function (Builder $query) use ($user) {
+        return $this->scopeActive($query)->where(function (Builder $query) use ($user) {
             $query->where('visibility', Visibility::PublicVisibility);
 
             if ($user) {

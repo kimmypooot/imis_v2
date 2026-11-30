@@ -92,7 +92,7 @@ class PayrollDemoSeeder extends Seeder
 
         // An HR adjustment on August: one day of absence for the sixth person.
         $absent = $runs['2026-08']->entries()->where('employee_id', $people->values()[5]->id)->sole();
-        $payrolls->addLine($absent, ['kind' => 'deduction', 'label' => 'Absences (1 day, Aug 14)', 'amount' => round((float) $absent->basic_salary / 22, 2)]);
+        $payrolls->addLine($absent, ['kind' => 'deduction', 'label' => 'Absences (1 day, Aug 14)', 'amount' => round((float) $absent->basic_salary / 22, 2)], $me);
 
         foreach ($runs as $run) {
             $payrolls->finalize($run, $me);

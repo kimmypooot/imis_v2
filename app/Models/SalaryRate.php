@@ -20,6 +20,7 @@ class SalaryRate extends Model
         return ['salary_grade' => 'integer', 'step' => 'integer', 'monthly_salary' => 'decimal:2'];
     }
 
+    /** @return BelongsTo<SalarySchedule, $this> */
     public function schedule(): BelongsTo
     {
         return $this->belongsTo(SalarySchedule::class, 'salary_schedule_id');

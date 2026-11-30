@@ -4,7 +4,7 @@ import { router, useForm } from '@inertiajs/vue3';
 import Card from '@cscro8/ui/Components/UI/Card.vue';
 import Button from '@cscro8/ui/Components/UI/Button.vue';
 import Icon from '@cscro8/ui/Components/UI/Icon.vue';
-import Spinner from '@cscro8/ui/Components/UI/Spinner.vue';
+import ProgressRing from '@cscro8/ui/Components/UI/ProgressRing.vue';
 import InputError from '@cscro8/ui/Components/Forms/InputError.vue';
 import { confirm } from '@cscro8/ui/Composables/useDialog.js';
 import PdsPhotoCropper from './PdsPhotoCropper.vue';
@@ -123,7 +123,7 @@ const remove = async () => {
                         {{ readonly ? 'No photo' : dragging ? 'Drop to upload' : 'Drop a photo here' }}
                     </span>
                     <span v-if="form.processing" class="absolute inset-0 flex items-center justify-center bg-surface/80">
-                        <Spinner label="Uploading photo…" />
+                        <ProgressRing size="lg" show-value :value="form.progress?.percentage < 100 ? form.progress.percentage : null" label="Uploading photo…" />
                     </span>
                 </div>
 

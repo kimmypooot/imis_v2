@@ -156,8 +156,11 @@ const inputClass =
             <InputError :message="form.errors.settings" />
 
             <div v-if="canUpdate && Object.keys(form.settings).length" class="flex items-center gap-3 border-t border-border pt-4">
-                <Button type="submit" :loading="form.processing" :disabled="!form.isDirty">Save {{ group.label }}</Button>
-                <p role="status" aria-live="polite" class="text-sm text-success-fg">
+                <Button type="submit" :loading="form.processing" loading-text="Saving…" :success="form.recentlySuccessful" success-text="Saved" :disabled="!form.isDirty && !form.recentlySuccessful">
+                    Save {{ group.label }}
+                </Button>
+                <!-- The button shows "Saved"; this tells screen readers. -->
+                <p role="status" aria-live="polite" class="sr-only">
                     <template v-if="form.recentlySuccessful">Saved.</template>
                 </p>
                 <p v-if="form.hasErrors && !form.processing" class="text-sm text-danger-fg">

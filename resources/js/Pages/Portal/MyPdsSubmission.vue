@@ -1,4 +1,5 @@
 <script setup>
+import UploadProgress from '../../Components/Forms/UploadProgress.vue';
 import { Head, useForm } from '@inertiajs/vue3';
 import PortalLayout from '../../Layouts/PortalLayout.vue';
 import PageHeader from '@cscro8/ui/Components/UI/PageHeader.vue';
@@ -46,7 +47,7 @@ const attach = () =>
         :breadcrumbs="[{ label: 'Home', href: '/dashboard' }, { label: 'My Personal Data Sheet', href: '/my/pds' }, { label: 'Submission' }]"
     />
 
-    <div class="space-y-6">
+    <div class="space-y-3">
         <Card>
             <div class="flex flex-wrap items-start justify-between gap-4">
                 <div class="flex items-start gap-4">
@@ -99,7 +100,8 @@ const attach = () =>
                         <FileInput id="pnpki-file" v-model="form.file" accept=".pdf,application/pdf" :max-size-mb="20" :invalid="!!form.errors.file" class="mt-1" />
                         <InputError :message="form.errors.file" />
                     </div>
-                    <div class="flex justify-end">
+                    <div class="flex items-center justify-end gap-3">
+                        <UploadProgress :form="form" processing-label="Checking the signature…" />
                         <Button type="submit" icon="check" :loading="form.processing" :disabled="!form.file">Check and file it</Button>
                     </div>
                 </form>

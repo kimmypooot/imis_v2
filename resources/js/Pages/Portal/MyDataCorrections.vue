@@ -62,7 +62,7 @@ const columns = [
         :breadcrumbs="[{ label: 'Home', href: '/dashboard' }, { label: 'My Employee Record', href: '/my/employee-record' }, { label: 'My Corrections' }]"
     />
 
-    <div class="grid gap-6 xl:grid-cols-3">
+    <div class="grid gap-3 xl:grid-cols-3">
         <Card title="Ask for a correction" icon="clipboard" class="xl:col-span-1">
             <form class="space-y-3" @submit.prevent="submit">
                 <div>

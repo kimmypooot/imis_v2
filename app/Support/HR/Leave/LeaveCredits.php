@@ -13,6 +13,7 @@ use App\Models\LeaveLedgerEntry;
 use App\Models\LeaveType;
 use App\Models\User;
 use App\Notifications\HrUpdate;
+use App\Support\Notifications\NotificationTemplates;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection as BaseCollection;
@@ -111,6 +112,35 @@ class LeaveCredits
     public function pdsSaysSoloParent(Employee $employee): bool
     {
         return ! $employee->is_solo_parent && ($employee->pdsProfile?->questions['q40c'] ?? null) === true;
+    }
+
+    /** A Solo Parent ID expiring within this many days is flagged for renewal. */
+    public const SOLO_PARENT_ID_NOTICE_DAYS = 30;
+
+    /**
+     * Where someone marked a solo parent stands with their ID, for HR's
+     * list of solo parents: `valid` (no expiry, or more than 30 days left),
+     * `expiring` (30 days or fewer), `expired`, or `no_id` (none on file).
+     * Null for anyone not marked one. The ID number itself is never included.
+     *
+     * @return ?array{status: string, valid_until: ?string}
+     */
+    public function soloParentStatus(Employee $employee): ?array
+    {
+        if (! $employee->is_solo_parent) {
+            return null;
+        }
+
+        $expiry = $employee->solo_parent_id_expiry;
+        $status = match (true) {
+            blank($employee->solo_parent_id_number) => 'no_id',
+            $expiry === null => 'valid',
+            $expiry->lt(today()) => 'expired',
+            $expiry->lte(today()->addDays(self::SOLO_PARENT_ID_NOTICE_DAYS)) => 'expiring',
+            default => 'valid',
+        };
+
+        return ['status' => $status, 'valid_until' => $expiry?->toDateString()];
     }
 
     /**
@@ -511,17 +541,14 @@ class LeaveCredits
         }
 
         $label = Carbon::create($year, $month, 1)->format('F Y');
-        $title = "Import the leave card for {$label}";
+        $notice = NotificationTemplates::render('leave_card_import_due', ['month' => $label, 'employees' => $people.($people === 1 ? ' employee has' : ' employees have')]);
+        $title = $notice['title'];
         $recipients = User::query()->where('status', 'active')
             ->whereHas('activeRoles.permissions', fn ($query) => $query->where('name', PermissionName::LeaveManage->value))
             ->get()
             ->reject(fn (User $user) => $user->notifications()->where('data->title', $title)->exists());
 
-        Notification::send($recipients, new HrUpdate(
-            $title,
-            "{$people} ".($people === 1 ? 'employee has' : 'employees have')." an imported leave card and were not accrued for {$label}. Import the latest leave card workbook so their credits are up to date.",
-            '/admin/hr/leave/sync',
-        ));
+        Notification::send($recipients, new HrUpdate(...$notice, url: '/admin/hr/leave/sync'));
 
         return $recipients->count();
     }

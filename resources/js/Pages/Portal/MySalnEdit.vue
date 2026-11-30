@@ -17,7 +17,7 @@ defineOptions({ layout: PortalLayout });
  * One of your SALNs: encode it, prepare the printout, and — once the SALN
  * Committee clears it and you've sworn to it — upload the signed copy.
  */
-const props = defineProps({
+defineProps({
     saln: { type: Object, required: true },
     options: { type: Object, required: true },
     canFile: { type: Boolean, required: true },
@@ -58,7 +58,7 @@ const NEXT = {
     </PageHeader>
 
     <!-- Where it is, and what to do next. -->
-    <Card class="mb-6" title="Where it is" icon="activity" :description="NEXT[saln.status]">
+    <Card class="mb-3" title="Where it is" icon="activity" :description="NEXT[saln.status]">
         <p v-if="saln.returned_remarks" class="mb-5 rounded-md border border-warning-border bg-warning-bg px-3 py-2 text-sm text-text">
             <strong>Committee's remarks:</strong> {{ saln.returned_remarks }}
         </p>
@@ -66,7 +66,7 @@ const NEXT = {
     </Card>
 
     <!-- The printouts and upload sit above; the form gets the full width. -->
-    <div class="mb-6 grid gap-6" :class="{ 'lg:grid-cols-2': canFile }">
+    <div class="mb-3 grid gap-3" :class="{ 'lg:grid-cols-2': canFile }">
         <SalnFileUpload v-if="canFile" :url="`/my/saln/${saln.id}/file`" :max-kilobytes="options.maxKilobytes" :reference="saln.reference" />
         <SalnHistory :saln="saln" :print-base="`/my/saln/${saln.id}/versions`" />
     </div>

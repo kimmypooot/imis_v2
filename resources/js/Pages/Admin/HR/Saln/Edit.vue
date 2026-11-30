@@ -34,6 +34,6 @@ defineProps({
         <p>You are encoding on the employee's behalf. They still sign and swear to the printout themselves.</p>
     </div>
 
-    <SalnHistory class="mb-6" :saln="saln" :print-base="`/admin/hr/saln/${saln.id}/versions`" />
+    <SalnHistory class="mb-3" :saln="saln" :print-base="`/admin/hr/saln/${saln.id}/versions`" />
     <SalnEditor :saln="saln" :options="options" :update-url="`/admin/hr/saln/${saln.id}`" :generate-url="`/admin/hr/saln/${saln.id}/generate`" />
 </template>

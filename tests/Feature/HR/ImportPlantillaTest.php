@@ -40,7 +40,7 @@ class ImportPlantillaTest extends TestCase
         $this->msd = OrganizationalUnit::factory()->create(['name' => 'Management Services Division', 'short_name' => 'MSD']);
         $this->hrd = OrganizationalUnit::factory()->create(['name' => 'Human Resource Division', 'short_name' => 'HRD']);
         Position::query()->create(['title' => 'Administrative Officer IV', 'salary_grade' => 15]);
-        Position::query()->create(['title' => 'Senior Human Resource Specialist', 'salary_grade' => 19]);
+        Position::query()->create(['title' => 'Senior Personnel Specialist (Senior Human Resource Specialist)', 'salary_grade' => 19]);
         $this->file = tempnam(sys_get_temp_dir(), 'plantilla').'.xlsx';
     }
 
@@ -53,7 +53,7 @@ class ImportPlantillaTest extends TestCase
 
     public function test_it_previews_without_saving_then_applies_items_appointments_and_staff_details(): void
     {
-        $holder = $this->holder('Santos', 'Atty. Maria', 'Senior Human Resource Specialist', $this->hrd);
+        $holder = $this->holder('Santos', 'Atty. Maria', 'Senior Personnel Specialist (Senior Human Resource Specialist)', $this->hrd);
         $holder->user->forceFill(['middle_name' => null, 'sex' => 'male', 'birthday' => '2000-01-01'])->save();
 
         $this->workbook([
@@ -73,7 +73,7 @@ class ImportPlantillaTest extends TestCase
         $this->artisan('imis:import-plantilla', ['file' => $this->file, '--apply' => true])->assertSuccessful();
 
         $item = PlantillaItem::query()->where('item_number', 'SRPS-1-2005')->firstOrFail();
-        $this->assertSame('Senior Human Resource Specialist', $item->position_title, 'IMIS keeps its own title');
+        $this->assertSame('Senior Personnel Specialist (Senior Human Resource Specialist)', $item->position_title, 'IMIS keeps its own title');
         $this->assertSame($this->msd->id, $item->organizational_unit_id);
 
         $period = $item->incumbency;
@@ -120,7 +120,7 @@ class ImportPlantillaTest extends TestCase
 
     public function test_unusable_values_are_left_as_is_and_a_different_position_gets_no_plantilla_changes(): void
     {
-        $promoted = $this->holder('Cruz', 'Ana', 'Senior Human Resource Specialist', $this->hrd);
+        $promoted = $this->holder('Cruz', 'Ana', 'Senior Personnel Specialist (Senior Human Resource Specialist)', $this->hrd);
         $future = $this->holder('Lim', 'Ben', 'Administrative Officer IV', $this->hrd);
 
         $this->workbook([
@@ -154,7 +154,7 @@ class ImportPlantillaTest extends TestCase
 
     public function test_a_duplicate_account_without_an_employee_record_is_passed_over_and_named(): void
     {
-        $holder = $this->holder('Uy', 'Rey', 'Senior Human Resource Specialist', $this->hrd);
+        $holder = $this->holder('Uy', 'Rey', 'Senior Personnel Specialist (Senior Human Resource Specialist)', $this->hrd);
         $duplicate = User::factory()->create(['first_name' => 'Rey', 'last_name' => 'Uy', 'username' => 'ruy2']);
 
         $this->workbook([
@@ -171,7 +171,7 @@ class ImportPlantillaTest extends TestCase
 
     public function test_the_tin_goes_to_the_pds_encrypted_without_being_shown_and_never_replaces_the_employees_own(): void
     {
-        $holder = $this->holder('Santos', 'Maria', 'Senior Human Resource Specialist', $this->hrd);
+        $holder = $this->holder('Santos', 'Maria', 'Senior Personnel Specialist (Senior Human Resource Specialist)', $this->hrd);
         $own = $this->holder('Reyes', 'Juan', 'Administrative Officer IV', $this->hrd);
         $own->pdsProfile()->create(['tin_no' => '111-222-333']);
 
@@ -195,7 +195,7 @@ class ImportPlantillaTest extends TestCase
 
     public function test_a_later_step_increment_is_kept_and_the_promotion_is_checked_on_the_period_it_began(): void
     {
-        $holder = $this->holder('Garcia', 'Eleonor', 'Senior Human Resource Specialist', $this->hrd);
+        $holder = $this->holder('Garcia', 'Eleonor', 'Senior Personnel Specialist (Senior Human Resource Specialist)', $this->hrd);
         $promotion = PlantillaAppointment::query()->where('employee_id', $holder->id)->sole();
         $promotion->forceFill(['step' => 7, 'status' => 'permanent', 'nature' => 'promotion', 'date_from' => '2005-01-01', 'date_to' => '2026-09-30'])->save();
         $increment = (new PlantillaAppointment)->forceFill(['plantilla_item_id' => $promotion->plantilla_item_id, 'employee_id' => $holder->id,
@@ -219,7 +219,7 @@ class ImportPlantillaTest extends TestCase
 
     public function test_a_promotion_already_recorded_on_an_earlier_item_is_not_moved_onto_the_current_one(): void
     {
-        $holder = $this->holder('Banal', 'Kim', 'Senior Human Resource Specialist', $this->hrd);
+        $holder = $this->holder('Banal', 'Kim', 'Senior Personnel Specialist (Senior Human Resource Specialist)', $this->hrd);
         $current = PlantillaAppointment::query()->where('employee_id', $holder->id)->sole();
         $current->forceFill(['step' => 1, 'status' => 'permanent', 'nature' => 'promotion', 'date_from' => '2026-09-01'])->save();
         $earlier = PlantillaItem::query()->create(['item_number' => 'ADAS2-1-2005', 'position_title' => 'Administrative Assistant II']);
@@ -240,7 +240,7 @@ class ImportPlantillaTest extends TestCase
 
     public function test_an_item_number_inside_a_note_is_read_and_contract_of_service_staff_are_not_missing(): void
     {
-        $holder = $this->holder('Cadiz', 'Marjorie', 'Senior Human Resource Specialist', $this->hrd);
+        $holder = $this->holder('Cadiz', 'Marjorie', 'Senior Personnel Specialist (Senior Human Resource Specialist)', $this->hrd);
         $contract = Employee::factory()->create(['employment_status' => EmploymentStatus::ContractOfService]);
 
         $this->workbook([

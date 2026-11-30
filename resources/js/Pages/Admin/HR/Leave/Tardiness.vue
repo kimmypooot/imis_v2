@@ -137,7 +137,7 @@ const columns = computed(() => [
         </template>
     </PageHeader>
 
-    <div class="space-y-6">
+    <div class="space-y-3">
         <Card title="How it is worked out" icon="info">
             <ul class="list-disc space-y-1 pl-5 text-sm text-text">
                 <li>Minutes late plus undertime minutes from the DTR for the month. Absences are not charged here.</li>
@@ -149,7 +149,7 @@ const columns = computed(() => [
 
         <Card title="CSC Table IV (reference)" icon="documentText">
             <template #actions>
-                <Button variant="secondary" :icon="showTable ? 'eyeSlash' : 'eye'" :aria-expanded="showTable" aria-controls="table-iv" @click="showTable = !showTable">
+                <Button variant="secondary" :icon="showTable ? 'eyeSlash' : 'eye'" :expanded="showTable" aria-controls="table-iv" @click="showTable = !showTable">
                     {{ showTable ? 'Hide the table' : 'Show the table' }}
                 </Button>
             </template>

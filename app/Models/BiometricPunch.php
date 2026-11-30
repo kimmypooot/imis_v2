@@ -13,6 +13,11 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * reason) or voids a wrong one (kept on file, so a re-import does not bring
  * it back, and not counted). The one deletion is HRD clearing IDs that
  * belong to no employee (`BiometricImporter::purgeUnmatched`).
+ *
+ * @property-read int $punches on per-ID summaries (BiometricImporter)
+ * @property-read string|null $first_at on per-ID summaries (BiometricImporter)
+ * @property-read string|null $last_at on per-ID summaries (BiometricImporter, UploadMonitor)
+ * @property-read int $days on per-ID summaries (UploadMonitor)
  */
 class BiometricPunch extends Model
 {
@@ -32,6 +37,7 @@ class BiometricPunch extends Model
         return $this->voided_at !== null;
     }
 
+    /** @return BelongsTo<BiometricImport, $this> */
     public function import(): BelongsTo
     {
         return $this->belongsTo(BiometricImport::class, 'biometric_import_id');

@@ -26,7 +26,7 @@ defineOptions({ layout: AdminLayout });
  * HR-6c: monetization and terminal leave for HR (legacy hrd/monetization.php).
  * Approving takes the days off the credits; once paid, mark it released.
  */
-const props = defineProps({
+defineProps({
     status: { type: String, required: true },
     requests: { type: Array, required: true },
     counts: { type: Object, required: true },

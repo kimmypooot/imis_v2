@@ -125,8 +125,8 @@ const toggleMembership = async (member) => {
         </template>
     </PageHeader>
 
-    <div class="space-y-6">
-        <div class="grid gap-4 lg:grid-cols-3">
+    <div class="space-y-3">
+        <div class="grid gap-3 lg:grid-cols-3">
             <Card title="About this committee" icon="info" class="lg:col-span-2">
                 <template #actions>
                     <div class="flex flex-wrap items-center gap-2">
@@ -159,7 +159,7 @@ const toggleMembership = async (member) => {
                 </dl>
             </Card>
 
-            <div class="stagger grid gap-4 sm:grid-cols-2 lg:grid-cols-1">
+            <div class="stagger grid gap-3 sm:grid-cols-2 lg:grid-cols-1">
                 <StatTile label="Current members" :value="current.length" icon="users" tone="primary">serving now</StatTile>
                 <StatTile label="Former members" :value="former.length" icon="archive" tone="info">kept on record</StatTile>
             </div>

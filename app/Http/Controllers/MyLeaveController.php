@@ -23,7 +23,7 @@ use Inertia\Response;
  */
 class MyLeaveController extends Controller
 {
-    public function show(Request $request, LeaveCredits $credits): Response
+    public function show(Request $request, LeaveCredits $credits, LeaveApplications $applications): Response
     {
         $employee = $request->user()->employee;
 
@@ -37,6 +37,8 @@ class MyLeaveController extends Controller
         return Inertia::render('Portal/MyLeave', [
             'hasRecord' => true,
             ...$credits->cardPage($employee, $year),
+            // Where the latest application under way stands (the rest are on My Leave Applications).
+            'inProgress' => $applications->inProgress($employee),
         ]);
     }
 

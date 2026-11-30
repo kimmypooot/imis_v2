@@ -8,6 +8,7 @@ use App\Models\DataCorrectionRequest;
 use App\Models\Employee;
 use App\Models\User;
 use App\Notifications\HrUpdate;
+use App\Support\Notifications\NotificationTemplates;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
@@ -94,11 +95,11 @@ class DataCorrections
 
         Notification::send(
             $this->reviewers()->reject(fn (User $user) => $user->id === $employee->user_id),
-            new HrUpdate(
-                'Record correction for review',
-                "{$employee->user->name} asks to change {$definition['label']} ({$request->reference_number}).",
-                '/admin/hr/corrections',
-            ),
+            new HrUpdate(...NotificationTemplates::render('correction_for_review', [
+                'employee_name' => $employee->user->name,
+                'field' => $definition['label'],
+                'reference_number' => $request->reference_number,
+            ]), url: '/admin/hr/corrections'),
         );
 
         return $request;
@@ -143,13 +144,11 @@ class DataCorrections
         });
 
         $label = self::fields()[$request->field]['label'];
-        $request->employee->user->notify(new HrUpdate(
-            $approve ? 'Record correction approved' : 'Record correction rejected',
-            $approve
-                ? "Your {$label} was updated ({$request->reference_number})."
-                : "Your request to change {$label} ({$request->reference_number}) was rejected.".($remarks ? " Remarks: {$remarks}" : ''),
-            '/my/corrections',
-        ));
+        $request->employee->user->notify(new HrUpdate(...NotificationTemplates::render($approve ? 'correction_approved' : 'correction_rejected', [
+            'field' => $label,
+            'reference_number' => $request->reference_number,
+            'remarks_note' => $remarks ? "Remarks: {$remarks}" : '',
+        ]), url: '/my/corrections'));
     }
 
     /**

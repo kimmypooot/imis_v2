@@ -5,6 +5,7 @@ namespace App\Console\Commands;
 use App\Enums\SalnType;
 use App\Notifications\HrUpdate;
 use App\Support\HR\Saln\SalnObligations;
+use App\Support\Notifications\NotificationTemplates;
 use Carbon\CarbonImmutable;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Cache;
@@ -43,7 +44,14 @@ class SendSalnReminders extends Command
                 continue;
             }
 
-            $user->notify(new HrUpdate('SALN reminder', $this->message($row['type'], $row['as_of'], $row['due'], $stage), url('/my/saln')));
+            $user->notify(new HrUpdate(...NotificationTemplates::render(match ($stage) {
+                'due' => 'saln_reminder_due',
+                'week' => 'saln_reminder_week',
+                default => 'saln_reminder',
+            }, [
+                'saln' => $this->what($row['type'], $row['as_of']),
+                'due_date' => $row['due']->format('F j, Y'),
+            ]), url: url('/my/saln')));
             $sent++;
         }
 
@@ -52,18 +60,13 @@ class SendSalnReminders extends Command
         return self::SUCCESS;
     }
 
-    private function message(SalnType $type, CarbonImmutable $asOf, CarbonImmutable $due, string $stage): string
+    /** Which SALN, for the reminder's `{saln}`. */
+    private function what(SalnType $type, CarbonImmutable $asOf): string
     {
-        $what = match ($type) {
+        return match ($type) {
             SalnType::Annual => "your annual SALN as of December 31, {$asOf->year}",
             SalnType::Entry => 'your SALN upon assumption of office as of '.$asOf->format('F j, Y'),
             SalnType::Exit => 'your exit SALN as of '.$asOf->format('F j, Y'),
-        };
-
-        return match ($stage) {
-            'due' => "Today is the last day to file {$what}.",
-            'week' => "One week left to file {$what} (due {$due->format('F j, Y')}).",
-            default => "Please file {$what} by {$due->format('F j, Y')}.",
         };
     }
 }

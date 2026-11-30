@@ -4,7 +4,6 @@ import { Head, Link } from '@inertiajs/vue3';
 import PortalLayout from '../../../Layouts/PortalLayout.vue';
 import PageHeader from '@cscro8/ui/Components/UI/PageHeader.vue';
 import Card from '@cscro8/ui/Components/UI/Card.vue';
-import Badge from '@cscro8/ui/Components/UI/Badge.vue';
 import Icon from '@cscro8/ui/Components/UI/Icon.vue';
 import Alert from '@cscro8/ui/Components/Feedback/Alert.vue';
 import OrbitCircles from '@cscro8/ui/Components/UI/OrbitCircles.vue';
@@ -26,7 +25,7 @@ defineProps({
         :breadcrumbs="[{ label: 'Home', href: '/dashboard' }, { label: 'Systems', href: '/applications' }, { label: application.name }]"
     />
 
-    <div class="max-w-4xl space-y-6">
+    <div class="max-w-4xl space-y-3">
         <!-- The system and the way in: icon, who you are in it, and the launch button. -->
         <section class="relative overflow-hidden rounded-lg bg-brand p-6 text-white md:p-8">
             <OrbitCircles />

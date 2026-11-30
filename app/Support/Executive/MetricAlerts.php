@@ -6,6 +6,7 @@ use App\Models\ExecutiveSnapshot;
 use App\Models\ExecutiveTarget;
 use App\Notifications\ExecutiveAlert;
 use App\Support\Executive\Sources\MetricSource;
+use App\Support\Notifications\NotificationTemplates;
 use App\Support\Settings\Settings;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Notification;
@@ -32,9 +33,9 @@ class MetricAlerts
         $alerts = [];
 
         if (! $current->succeeded() && ($previous === null || $previous->succeeded())) {
-            $alerts[] = ["{$source->label()}: figures not updating", "The last collection failed: {$current->error}"];
+            $alerts[] = NotificationTemplates::render('executive_not_updating', ['system' => $source->label(), 'error' => $current->error]);
         } elseif ($current->succeeded() && $previous && ! $previous->succeeded()) {
-            $alerts[] = ["{$source->label()}: figures updating again", 'The latest collection succeeded.'];
+            $alerts[] = NotificationTemplates::render('executive_updating_again', ['system' => $source->label()]);
         }
 
         if ($current->succeeded()) {
@@ -46,10 +47,12 @@ class MetricAlerts
                 $was = isset($before[$metric['key']]) ? TargetStatus::of($before[$metric['key']]['value'], $target) : null;
 
                 if ($now === TargetStatus::BEHIND && $was !== TargetStatus::BEHIND) {
-                    $alerts[] = [
-                        "{$source->label()}: {$metric['label']} is behind target",
-                        'Now '.MetricFormat::value($metric['value'], $metric['unit']).' against a target of '.MetricFormat::value($target->target, $metric['unit']).'.',
-                    ];
+                    $alerts[] = NotificationTemplates::render('executive_behind_target', [
+                        'system' => $source->label(),
+                        'figure' => $metric['label'],
+                        'value' => MetricFormat::value($metric['value'], $metric['unit']),
+                        'target' => MetricFormat::value($target->target, $metric['unit']),
+                    ]);
                 }
             }
         }
@@ -60,8 +63,8 @@ class MetricAlerts
 
         $audience = ExecutiveAudience::members();
 
-        foreach ($alerts as [$title, $message]) {
-            Notification::send($audience, new ExecutiveAlert($title, $message));
+        foreach ($alerts as $alert) {
+            Notification::send($audience, new ExecutiveAlert(...$alert));
         }
     }
 }

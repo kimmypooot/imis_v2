@@ -126,21 +126,3 @@ The same shape. Likely starter figures: open vacancies, applications
 received this month, and applications at each stage (as a breakdown).
 These need the recruitment repository's own status values, so the
 controller has to be written in that repository.
-
-### Legacy PHP systems (Exec-4)
-
-A plain PHP file can serve the same response: check
-`$_SERVER['HTTP_AUTHORIZATION']` against the key with `hash_equals`, run
-`COUNT(*)` queries, and `echo json_encode([...])` with
-`Content-Type: application/json`. This is a stopgap until each system is
-replaced.
-
-Apache drops the `Authorization` header before PHP sees it unless told
-otherwise. Laravel's `public/.htaccess` already passes it on; a plain PHP
-folder needs the same rule:
-
-```apache
-RewriteEngine On
-RewriteCond %{HTTP:Authorization} .
-RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
-```

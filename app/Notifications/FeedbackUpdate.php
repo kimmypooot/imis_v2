@@ -23,6 +23,8 @@ class FeedbackUpdate extends Notification implements ShouldQueueAfterCommit
         private readonly string $message,
         private readonly string $url,
         private readonly string $kind = self::KIND,
+        /** The message for the email, when it must leave out remarks (NotificationTemplates::emailMessage). */
+        private readonly ?string $emailMessage = null,
     ) {}
 
     /**

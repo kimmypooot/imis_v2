@@ -93,7 +93,7 @@ class PlantillaSheetTest extends TestCase
     {
         [$good] = $this->linked('Ana', 'Attorney V');
         [$badStatus] = $this->linked('Ben', 'Director II');
-        [$own] = $this->linked('Me', 'Chief Human Resource Specialist', $this->hr);
+        [$own] = $this->linked('Me', 'Chief Personnel Specialist (Chief Human Resource Specialist)', $this->hr);
         $vacant = PlantillaItem::query()->create(['position_title' => 'Clerk']);
         [$graded] = $this->linked('Cora', 'Attorney VI');
         Position::query()->where('title', 'Attorney VI')->update(['salary_grade' => 24]);

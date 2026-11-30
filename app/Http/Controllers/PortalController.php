@@ -9,6 +9,7 @@ use App\Models\Application;
 use App\Models\Changelog;
 use App\Support\Activities\UpcomingActivities;
 use App\Support\Portal\AtAGlance;
+use App\Support\Portal\DashboardTips;
 use App\Support\Portal\GettingStarted;
 use App\Support\Portal\NeedsAttention;
 use App\Support\Portal\QuickAccess;
@@ -27,7 +28,7 @@ use Inertia\Response;
  */
 class PortalController extends Controller
 {
-    public function index(Request $request, AtAGlance $glance, GettingStarted $gettingStarted, QuickAccess $quickAccess, UpcomingActivities $upcoming, NeedsAttention $attention): Response
+    public function index(Request $request, AtAGlance $glance, GettingStarted $gettingStarted, QuickAccess $quickAccess, UpcomingActivities $upcoming, NeedsAttention $attention, DashboardTips $tips): Response
     {
         $user = $request->user();
 
@@ -64,6 +65,8 @@ class PortalController extends Controller
                 : null),
             // One-time setup still to do (signature, PDS, fingerprint); null once done.
             'gettingStarted' => fn () => $gettingStarted->for($user),
+            // The Tip card: pointers to what this person may not know about, in today's order.
+            'tips' => Inertia::defer(fn () => $tips->for($user)),
             'whatsNew' => $whatsNew,
             'welcomeMessage' => Settings::get('portal_welcome_message'),
             // The legacy greeting's division badge (the user's fo_rsu).

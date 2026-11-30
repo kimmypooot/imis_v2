@@ -1,4 +1,5 @@
 <script setup>
+import UploadProgress from '../../../../Components/Forms/UploadProgress.vue';
 import { computed, ref } from 'vue';
 import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import AdminLayout from '../../../../Layouts/AdminLayout.vue';
@@ -251,7 +252,7 @@ const submitNosi = () => nosiForm.post('/admin/hr/salary-notices/nosi', { preser
                 </form>
             </Card>
 
-            <Card v-if="nosa" :title="`Ready (${nosa.ready.length})`" icon="checkCircle" class="mt-6">
+            <Card v-if="nosa" :title="`Ready (${nosa.ready.length})`" icon="checkCircle" class="mt-3">
                 <DataTable :columns="readyColumns" :rows="nosa.ready" row-key="appointment_id" caption="Ready for a notice" :exportable="false" empty-text="Nobody is ready under this schedule.">
                     <template #cell-name="{ row }"><PersonCell :name="row.name" :photo-url="row.photo_url" :subtitle="`${row.position}${row.item_number ? ' · ' + row.item_number : ''}`" /></template>
                     <template #cell-from_salary="{ row }">{{ formatPeso(row.from_salary) }}</template>
@@ -259,7 +260,7 @@ const submitNosi = () => nosiForm.post('/admin/hr/salary-notices/nosi', { preser
                 </DataTable>
             </Card>
 
-            <Card v-if="nosa?.skipped.length" :title="`No notice (${nosa.skipped.length})`" icon="exclamation" class="mt-6" description="Not in this batch. Fix the Plantilla or the schedule and come back, or prepare these by hand.">
+            <Card v-if="nosa?.skipped.length" :title="`No notice (${nosa.skipped.length})`" icon="exclamation" class="mt-3" description="Not in this batch. Fix the Plantilla or the schedule and come back, or prepare these by hand.">
                 <DataTable :columns="skippedColumns" :rows="nosa.skipped" row-key="appointment_id" caption="Left out of the batch" :exportable="false">
                     <template #cell-name="{ row }"><PersonCell :name="row.name" :photo-url="row.photo_url" :subtitle="row.position" /></template>
                 </DataTable>
@@ -289,7 +290,7 @@ const submitNosi = () => nosiForm.post('/admin/hr/salary-notices/nosi', { preser
                 </DataTable>
             </Card>
 
-            <Card title="Recorded without a notice" icon="documentText" class="mt-6" description="Step increments recorded on the Plantilla in the last year that have no NOSI yet.">
+            <Card title="Recorded without a notice" icon="documentText" class="mt-3" description="Step increments recorded on the Plantilla in the last year that have no NOSI yet.">
                 <DataTable :columns="recordedColumns" :rows="recorded" row-key="appointment_id" caption="Step increments without a notice" :exportable="false" empty-text="Every recent step increment has its notice.">
                     <template #cell-name="{ row }"><PersonCell :name="row.name" :photo-url="row.photo_url" :subtitle="row.position" /></template>
                     <template #cell-effective_date="{ row }"><span class="whitespace-nowrap">{{ formatCalendarDate(row.effective_date) }}</span></template>
@@ -348,6 +349,7 @@ const submitNosi = () => nosiForm.post('/admin/hr/salary-notices/nosi', { preser
             </div>
         </form>
         <template #footer>
+            <UploadProgress :form="fileForm" class="mr-auto" />
             <Button variant="ghost" @click="filing = null">Cancel</Button>
             <Button type="submit" form="file-form" icon="upload" :loading="fileForm.processing" :disabled="!fileForm.file">File in the 201 File</Button>
         </template>
@@ -380,6 +382,7 @@ const submitNosi = () => nosiForm.post('/admin/hr/salary-notices/nosi', { preser
             <p class="text-xs text-text-muted">Files that match no notice are listed afterwards, so you can file them one by one.</p>
         </form>
         <template #footer>
+            <UploadProgress :form="bulkForm" class="mr-auto" />
             <Button variant="ghost" @click="bulkOpen = false">Cancel</Button>
             <Button type="submit" form="bulk-form" icon="upload" :loading="bulkForm.processing" :disabled="!bulkForm.files.length">
                 {{ bulkForm.files.length ? `File ${bulkForm.files.length} ${bulkForm.files.length === 1 ? 'copy' : 'copies'}` : 'File copies' }}

@@ -36,6 +36,7 @@ class MyLeaveApplicationController extends Controller
                 ...$applications->present($application),
                 'waiting_for' => $waiting[$application->id] ?? null,
             ]),
+            'inProgress' => $applications->inProgress($employee),
         ]);
     }
 

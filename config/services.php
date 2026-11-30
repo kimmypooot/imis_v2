@@ -42,4 +42,10 @@ return [
         'secret_key' => env('TURNSTILE_SECRET_KEY'),
     ],
 
+    // Connected systems may still sign in with their never-expiring `.env`
+    // secret (e.g. TIMS_API_TOKEN) next to the expiring tokens issued on the
+    // Integration Tokens page. Turn off once every system uses an issued token
+    // (System Health lists the ones that don't).
+    'accept_env_api_tokens' => (bool) env('ACCEPT_ENV_API_TOKENS', true),
+
 ];

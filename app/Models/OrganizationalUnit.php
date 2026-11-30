@@ -67,11 +67,13 @@ class OrganizationalUnit extends Model
         return $query->whereNull('parent_id');
     }
 
+    /** @return BelongsTo<OrganizationalUnit, $this> */
     public function parent(): BelongsTo
     {
         return $this->belongsTo(self::class, 'parent_id');
     }
 
+    /** @return HasMany<OrganizationalUnit, $this> */
     public function children(): HasMany
     {
         return $this->hasMany(self::class, 'parent_id');
@@ -86,6 +88,7 @@ class OrganizationalUnit extends Model
         return $this->morphToMany(Application::class, 'listable', 'application_listings')->withTimestamps();
     }
 
+    /** @return HasMany<Application, $this> */
     public function applications(): HasMany
     {
         return $this->hasMany(Application::class);

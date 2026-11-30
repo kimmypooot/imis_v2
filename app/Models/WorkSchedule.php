@@ -27,6 +27,7 @@ class WorkSchedule extends Model
         ];
     }
 
+    /** @return HasMany<EmployeeWorkSchedule, $this> */
     public function assignments(): HasMany
     {
         return $this->hasMany(EmployeeWorkSchedule::class);

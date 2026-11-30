@@ -11,6 +11,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * HR-6: one entry in someone's leave-credit ledger — the leave card's
  * lines. Append-only: written only by App\Support\HR\Leave\LeaveCredits,
  * never edited or deleted; a mistake is cancelled by a reversing entry.
+ *
+ * @property int|null $legacy_id the legacy LMS row it was imported from (added in a loop Larastan can't follow)
  */
 class LeaveLedgerEntry extends Model
 {
@@ -27,28 +29,33 @@ class LeaveLedgerEntry extends Model
         ];
     }
 
+    /** @return BelongsTo<Employee, $this> */
     public function employee(): BelongsTo
     {
         return $this->belongsTo(Employee::class);
     }
 
+    /** @return BelongsTo<LeaveType, $this> */
     public function leaveType(): BelongsTo
     {
         return $this->belongsTo(LeaveType::class);
     }
 
+    /** @return BelongsTo<User, $this> */
     public function recorder(): BelongsTo
     {
         return $this->belongsTo(User::class, 'recorded_by');
     }
 
+    /** @return BelongsTo<LeaveLedgerEntry, $this> */
     public function reverses(): BelongsTo
     {
         return $this->belongsTo(self::class, 'reverses_id');
     }
 
+    /** @return Attribute<string, never> */
     protected function label(): Attribute
     {
-        return Attribute::get(fn () => 'leave credit entry for '.$this->loadMissing('employee.user')->employee?->user?->name);
+        return Attribute::get(fn (): string => 'leave credit entry for '.$this->loadMissing('employee.user')->employee?->user?->name);
     }
 }

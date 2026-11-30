@@ -1,4 +1,5 @@
 <script setup>
+import UploadProgress from '../../../../Components/Forms/UploadProgress.vue';
 import EmptyState from '@cscro8/ui/Components/UI/EmptyState.vue';
 import InputLabel from '@cscro8/ui/Components/Forms/InputLabel.vue';
 import { computed, ref } from 'vue';
@@ -11,6 +12,7 @@ import Button from '@cscro8/ui/Components/UI/Button.vue';
 import Icon from '@cscro8/ui/Components/UI/Icon.vue';
 import FileInput from '@cscro8/ui/Components/Forms/FileInput.vue';
 import InputError from '@cscro8/ui/Components/Forms/InputError.vue';
+import PositionTitle from '../../../../Components/HR/PositionTitle.vue';
 
 defineOptions({ layout: AdminLayout });
 
@@ -51,7 +53,7 @@ const discard = () => router.delete('/admin/hr/plantilla-sheet');
         :breadcrumbs="[{ label: 'Human Resources', href: '/admin/hr' }, { label: 'Plantilla', href: '/admin/hr/plantilla' }, { label: 'Spreadsheet' }]"
     />
 
-    <div class="space-y-6">
+    <div class="space-y-3">
         <Card title="1. Download, fill in, upload" icon="download">
             <ol class="list-decimal space-y-1 pl-5 text-sm text-text">
                 <li>
@@ -73,6 +75,7 @@ const discard = () => router.delete('/admin/hr/plantilla-sheet');
                     <InputError :message="form.errors.file" />
                 </div>
                 <Button type="submit" :loading="form.processing" :disabled="!form.file"><Icon name="checkCircle" size="sm" />Check the file</Button>
+                <UploadProgress :form="form" processing-label="Checking the file…" class="self-center" />
             </form>
         </Card>
 
@@ -103,7 +106,7 @@ const discard = () => router.delete('/admin/hr/plantilla-sheet');
                             <td class="align-top">
                                 <a v-if="row.item_id" :href="`/admin/hr/plantilla/${row.item_id}`" class="font-medium text-link hover:underline">{{ row.item }}</a>
                                 <span v-else>{{ row.item }}</span>
-                                <div v-if="row.position_title" class="text-xs text-text-muted">{{ row.position_title }}</div>
+                                <PositionTitle v-if="row.position_title" :title="row.position_title" class="block text-xs text-text-muted" />
                             </td>
                             <td class="align-top">{{ row.holder || 'Vacant' }}</td>
                             <td class="align-top">

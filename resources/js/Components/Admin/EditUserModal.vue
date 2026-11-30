@@ -1,4 +1,5 @@
 <script setup>
+import UploadProgress from '../Forms/UploadProgress.vue';
 import { computed, ref, watch } from 'vue';
 import { router, useForm } from '@inertiajs/vue3';
 import Modal from '@cscro8/ui/Components/Feedback/Modal.vue';
@@ -117,13 +118,24 @@ const grantingSuperAdmin = computed(
 );
 
 const photoError = ref(null);
+const photoProgress = ref(null);
+const photoOutcome = ref(null);
 const uploadPhoto = (file) => {
     photoError.value = null;
     router.post(`/users/${props.user.id}/photo`, { profile_photo: file }, {
         forceFormData: true,
         preserveScroll: true,
-        onSuccess: () => toast.success('Profile photo updated.'),
-        onError: (errors) => (photoError.value = errors.profile_photo),
+        onStart: () => (photoOutcome.value = null),
+        onProgress: (progress) => (photoProgress.value = progress),
+        onFinish: () => (photoProgress.value = null),
+        onSuccess: () => {
+            photoOutcome.value = 'success';
+            toast.success('Profile photo updated.');
+        },
+        onError: (errors) => {
+            photoError.value = errors.profile_photo;
+            photoOutcome.value = 'error';
+        },
     });
 };
 
@@ -216,6 +228,7 @@ const close = () => emit('close');
                                 >
                                     Remove photo
                                 </button>
+                                <UploadProgress :progress="photoProgress" :outcome="photoOutcome" />
                             </PhotoPicker>
 
                             <UserProfileFields
@@ -320,7 +333,7 @@ const close = () => emit('close');
                                     />
                                 </div>
                             </div>
-                            <PasswordRequirements v-if="!passwordForm.errors.password" id="set-password-helper" :requirements="passwordRequirements" />
+                            <PasswordRequirements id="set-password-helper" :requirements="passwordRequirements" :password="passwordForm.password" />
                             <Checkbox id="set-password-must-change" v-model="passwordForm.must_change_password" label="Require them to choose a new password at their next sign-in" />
                             <div>
                                 <PasswordInput
@@ -332,7 +345,7 @@ const close = () => emit('close');
                                     :error="passwordForm.errors.admin_password"
                                 />
                             </div>
-                            <Button type="submit" variant="danger":loading="passwordForm.processing">Set password</Button>
+                            <Button type="submit" variant="danger" :loading="passwordForm.processing">Set password</Button>
                         </form>
                         <dl class="grid gap-3 rounded-md border border-border p-4 text-sm sm:grid-cols-2">
                             <div>

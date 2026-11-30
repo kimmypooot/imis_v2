@@ -97,7 +97,7 @@ class HrSettingsTest extends TestCase
 
         $this->actingAs($hr)->get('/admin/hr/settings')->assertInertia(fn (Assert $page) => $page
             ->where('group.settings', fn ($settings) => collect($settings)->firstWhere('key', 'hr_certifying_officer_position')['options'] === [
-                'Chief Human Resource Specialist, Human Resource Division',
+                'Chief Personnel Specialist (Chief Human Resource Specialist), Human Resource Division',
                 'Director IV',
                 'Director III',
             ]));

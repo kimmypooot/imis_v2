@@ -2,7 +2,7 @@
 import EmptyState from '@cscro8/ui/Components/UI/EmptyState.vue';
 import Badge from '@cscro8/ui/Components/UI/Badge.vue';
 import { computed, ref, watch } from 'vue';
-import { Link, router } from '@inertiajs/vue3';
+import { Link } from '@inertiajs/vue3';
 import Modal from '@cscro8/ui/Components/Feedback/Modal.vue';
 import Button from '@cscro8/ui/Components/UI/Button.vue';
 import Icon from '@cscro8/ui/Components/UI/Icon.vue';

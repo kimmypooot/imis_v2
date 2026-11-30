@@ -25,6 +25,7 @@ class Position extends Model
         ];
     }
 
+    /** @return HasMany<PlantillaItem, $this> */
     public function items(): HasMany
     {
         return $this->hasMany(PlantillaItem::class);
@@ -40,8 +41,9 @@ class Position extends Model
         $query->whereRaw('LOWER(TRIM(title)) = ?', [mb_strtolower(trim($title))]);
     }
 
+    /** @return Attribute<string, never> */
     protected function label(): Attribute
     {
-        return Attribute::get(fn () => "position {$this->title}");
+        return Attribute::get(fn (): string => "position {$this->title}");
     }
 }

@@ -10,7 +10,6 @@ import Icon from '@cscro8/ui/Components/UI/Icon.vue';
 import Alert from '@cscro8/ui/Components/Feedback/Alert.vue';
 import Modal from '@cscro8/ui/Components/Feedback/Modal.vue';
 import PasswordInput from '@cscro8/ui/Components/Forms/PasswordInput.vue';
-import InputError from '@cscro8/ui/Components/Forms/InputError.vue';
 import { confirm, toast } from '@cscro8/ui/Composables/useDialog.js';
 import { formatDateTime } from '../../../Utils/datetime';
 
@@ -141,13 +140,13 @@ const columns = [
 
     <PageHeader title="Backup Database" :breadcrumbs="[{ label: 'Home', href: '/admin' }, { label: 'Backup Database' }]" />
 
-    <Alert tone="warning" class="mb-6">
+    <Alert tone="warning" class="mb-3">
         Encrypted PDS identity numbers, items 34–40 and signed submissions can only be read with this server's
         <code>APP_KEY</code>. Keep a copy of the key somewhere safe and separate from the backups: a backup restored
         without the same key loses that data.
     </Alert>
 
-    <div class="grid items-start gap-6 xl:grid-cols-12">
+    <div class="grid items-start gap-3 xl:grid-cols-12">
         <Card title="Download a Backup" icon="database" class="xl:col-span-5">
             <div class="space-y-4">
                 <p class="text-sm text-text-muted">

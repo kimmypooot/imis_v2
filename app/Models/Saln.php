@@ -15,6 +15,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 /**
  * A SALN filing (entry, annual or exit) and the statement being encoded.
  * Written only by App\Support\HR\Saln\SalnFilings.
+ *
+ * @property array<string, mixed>|null $statement
  */
 class Saln extends Model
 {
@@ -34,21 +36,25 @@ class Saln extends Model
         ];
     }
 
+    /** @return BelongsTo<Employee, $this> */
     public function employee(): BelongsTo
     {
         return $this->belongsTo(Employee::class);
     }
 
+    /** @return HasMany<SalnVersion, $this> */
     public function versions(): HasMany
     {
         return $this->hasMany(SalnVersion::class);
     }
 
+    /** @return HasMany<SalnEvent, $this> */
     public function events(): HasMany
     {
         return $this->hasMany(SalnEvent::class);
     }
 
+    /** @return BelongsTo<EmployeeDocument, $this> */
     public function document(): BelongsTo
     {
         return $this->belongsTo(EmployeeDocument::class, 'employee_document_id');
@@ -69,9 +75,11 @@ class Saln extends Model
 
     /**
      * How audit entries name it.
+     *
+     * @return Attribute<string, never>
      */
     protected function label(): Attribute
     {
-        return Attribute::get(fn () => $this->reference().' ('.$this->loadMissing('employee.user')->employee?->user?->name.')');
+        return Attribute::get(fn (): string => $this->reference().' ('.$this->loadMissing('employee.user')->employee?->user?->name.')');
     }
 }

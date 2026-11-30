@@ -210,7 +210,7 @@ const assignmentColumns = computed(() => [
 
     <Tabs v-model="tab" :tabs="tabs">
     <template #schedules>
-    <div class="space-y-6 pt-4">
+    <div class="space-y-3 pt-4">
         <Card title="Schedules" icon="clock">
             <DataTable :columns="scheduleColumns" :page-size-select="false" :rows="schedules" caption="Work schedules" export-name="imis-work-schedules" :numbered="false" :searchable="false" empty-text="No schedules yet.">
                 <template #cell-name="{ row }"><span class="font-medium text-text">{{ row.name }}</span></template>

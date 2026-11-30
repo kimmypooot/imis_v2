@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Notifications\HrUpdate;
 use App\Support\Audit\AuditLogger;
 use App\Support\HR\OfficeHeads;
+use App\Support\Notifications\NotificationTemplates;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 
@@ -111,10 +112,9 @@ class DtrEntryVerification
 
         collect([$employee->immediateSupervisor, $head])->filter()->unique('id')
             ->reject(fn (User $user) => $user->id === $employee->user_id)
-            ->each(fn (User $user) => $user->notify(new HrUpdate(
-                'DTR entries to verify',
-                "{$employee->user->name} entered times on ".($days === 1 ? '1 day' : "{$days} days").' of their DTR. Please verify them.',
-                '/dtr/entries',
-            )));
+            ->each(fn (User $user) => $user->notify(new HrUpdate(...NotificationTemplates::render('dtr_to_verify', [
+                'employee_name' => $employee->user->name,
+                'days' => $days === 1 ? '1 day' : "{$days} days",
+            ]), url: '/dtr/entries')));
     }
 }

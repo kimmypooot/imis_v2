@@ -18,7 +18,9 @@ use Illuminate\Support\Facades\Storage;
  *   whole plantilla (step increments included: they are real records,
  *   and a test one is removed on its item page), e-signatures, loans and
  *   pay items, and all setup (offices, positions, salary schedules, leave
- *   types, roles and permissions, systems, settings, What's New).
+ *   types, roles and permissions, systems, settings, What's New, PALD's
+ *   activity plan cut-offs). Credentials stay too: passkeys, the
+ *   connected systems' API tokens and password history.
  *
  * Rows are deleted children first with foreign keys on, in one
  * transaction; links from kept tables are SET NULL, so nothing is left
@@ -42,6 +44,12 @@ class TestDataReset
             'label' => 'NOSA & NOSI',
             'description' => 'Generated Notices of Salary Adjustment and of Step Increment.',
             'tables' => ['salary_notices'],
+        ],
+        'employment_certificates' => [
+            'label' => 'Certificates of Employment',
+            'description' => 'Issued Certificates of Employment and their e-signatures (the compensation items stay).',
+            'tables' => ['employment_certificates'],
+            'files' => ['employment_certificates' => ['signature_path']],
         ],
         'saln' => [
             'label' => 'SALN',
@@ -101,6 +109,11 @@ class TestDataReset
             'description' => 'Recorded selections for vacant items.',
             'tables' => ['plantilla_selections'],
         ],
+        'activities' => [
+            'label' => 'Calendar of Activities',
+            'description' => 'Posted activities, their repeating rules and date changes. PALD\'s plan cut-off stays.',
+            'tables' => ['activity_moves', 'activities', 'activity_series'],
+        ],
         'portal' => [
             'label' => 'Announcements, feedback and notifications',
             'description' => 'Portal announcements, feedback with replies, bell notifications and push subscriptions.',
@@ -108,8 +121,8 @@ class TestDataReset
         ],
         'logs' => [
             'label' => 'Logs and dashboard snapshots',
-            'description' => 'Audit trail, login history, system access logs and Executive Dashboard snapshots. The reset itself is logged afterwards.',
-            'tables' => ['audit_logs', 'login_histories', 'system_access_logs', 'executive_snapshots'],
+            'description' => 'Audit trail, login history, system access logs, Executive Dashboard snapshots and System Health\'s slow pages and slow queries. The reset itself is logged afterwards.',
+            'tables' => ['audit_logs', 'login_histories', 'system_access_logs', 'executive_snapshots', 'slow_requests', 'slow_queries'],
         ],
         'sessions' => [
             'label' => 'Sessions, tokens, cache and queue',

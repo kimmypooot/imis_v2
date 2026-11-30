@@ -42,8 +42,8 @@ class RolePermissionSeeder extends Seeder
 
         // Super Administrator bypasses checks via its role identity (see
         // AppServiceProvider::configureAuthorization), so it does not need
-        // every permission attached — but attaching the demo set keeps the
-        // authorization demo page's checks meaningful for this role too.
+        // every permission attached — but attaching them all keeps the
+        // permission preview meaningful for this role too.
         $superAdmin->permissions()->sync($permissions->pluck('id'));
     }
 }

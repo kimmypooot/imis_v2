@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Str;
 
 /**
  * A portal announcement. Visibility is decided here, server-side, and
@@ -42,6 +43,7 @@ class Announcement extends Model
         ];
     }
 
+    /** @return BelongsTo<User, $this> */
     public function author(): BelongsTo
     {
         return $this->belongsTo(User::class, 'author_id');
@@ -104,5 +106,25 @@ class Announcement extends Model
             $this->expires_at !== null && $this->expires_at->lessThanOrEqualTo($at) => 'expired',
             default => 'live',
         };
+    }
+
+    /**
+     * The body as running text, without the formatting marks the portal
+     * renders (resources/js/Utils/announcementMarkup.js): heading, quote and
+     * divider marks, **bold** / _italic_, and [label](url) links reduced to
+     * their label. For excerpts on listings and the home card.
+     */
+    public function plainBody(): string
+    {
+        $text = (string) $this->body;
+
+        $text = preg_replace('/^\s*(?:-{3,}|\*{3,}|_{3,})\s*$/m', '', $text);
+        $text = preg_replace('/^\s*(?:#{1,3}|>)\s?/m', '', $text);
+        $text = preg_replace('/\[([^\]\n]+)\]\((?:https?:\/\/|mailto:)[^\s)]+\)/', '$1', $text);
+        $text = preg_replace('/\*\*(?!\s)(.+?)(?<!\s)\*\*/', '$1', $text);
+        $text = preg_replace('/(?<![\w*])\*(?![\s*])([^*\n]+?)(?<!\s)\*(?![\w*])/', '$1', $text);
+        $text = preg_replace('/(?<![\w\/])_(?![\s_])([^_\n]+?)(?<!\s)_(?!\w)/', '$1', $text);
+
+        return Str::squish($text);
     }
 }

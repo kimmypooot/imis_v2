@@ -97,7 +97,7 @@ const removeAdjustment = async (row) => {
         </template>
     </PageHeader>
 
-    <div class="space-y-6">
+    <div class="space-y-3">
         <Card v-for="sheet in sheets" :key="sheet.from" :title="`${sheet.period}${sheet.unit ? ` · ${sheet.unit}` : ''}`" icon="clock">
             <template #actions>
                 <Button variant="secondary" icon="printer" @click="printing = sheet">Print CS Form 48</Button>

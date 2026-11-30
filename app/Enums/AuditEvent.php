@@ -251,6 +251,14 @@ enum AuditEvent: string
     case SalaryNoticeDeleted = 'salary_notice.deleted';
     case SalaryNoticeFiled = 'salary_notice.filed';
     case SalaryNoticePrinted = 'salary_notice.printed';
+    // Certificates of Employment and their compensation items.
+    case EmploymentCertificateIssued = 'employment_certificate.issued';
+    case EmploymentCertificateSigned = 'employment_certificate.signed';
+    case EmploymentCertificateDeleted = 'employment_certificate.deleted';
+    case EmploymentCertificateFiled = 'employment_certificate.filed';
+    case EmploymentCertificatePrinted = 'employment_certificate.printed';
+    case CompensationItemSaved = 'compensation_item.saved';
+    case CompensationItemDeleted = 'compensation_item.deleted';
     // Calendar of Activities.
     case ActivitySaved = 'activity.saved';
     case ActivityMoved = 'activity.moved';
@@ -294,6 +302,7 @@ enum AuditEvent: string
 
     case SettingUpdated = 'setting.updated';
     case EmailTemplateUpdated = 'setting.email_template_updated';
+    case DashboardTipUpdated = 'setting.dashboard_tip_updated';
     case BrandingUpdated = 'setting.branding_updated';
 
     case ChangelogCreated = 'changelog.created';
@@ -333,7 +342,7 @@ enum AuditEvent: string
         return [
             self::EmployeeViewed, self::ServiceRecordViewed, self::ServiceRecordPrinted,
             self::LeaveCardViewed, self::LeaveApplicationViewed, self::LeaveAttachmentViewed, self::DtrViewed, self::DtrPrinted, self::DtrExported,
-            self::PayslipViewed, self::PdsViewed, self::PdsPrinted, self::EmployeeDocumentViewed, self::SalnViewed, self::SalnPrinted, self::SalaryNoticePrinted,
+            self::PayslipViewed, self::PdsViewed, self::PdsPrinted, self::EmployeeDocumentViewed, self::SalnViewed, self::SalnPrinted, self::SalaryNoticePrinted, self::EmploymentCertificatePrinted,
             self::LdCertificateViewed, self::LdLogViewed, self::LdReportViewed,
             self::RecruitmentPdsRead, self::RecruitmentDocumentRead,
         ];

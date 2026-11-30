@@ -43,7 +43,8 @@ class DtrExportLayoutTest extends TestCase
 
     public function test_the_double_layout_puts_two_identical_forms_side_by_side(): void
     {
-        $employee = Employee::factory()->create(['biometric_id' => '55']);
+        // A fixed name: a random one with an apostrophe is escaped in the sheet's XML and wouldn't be counted.
+        $employee = Employee::factory()->for(User::factory()->state(['name' => 'Juan Dela Cruz']))->create(['biometric_id' => '55']);
         BiometricPunch::factory()->create(['biometric_id' => '55', 'punched_at' => '2026-03-02 07:51:00']);
 
         $response = $this->actingAs($employee->user)->get('/my/dtr/export?from=2026-03-01&to=2026-03-31&layout=double');

@@ -13,6 +13,7 @@ import { useInstallApp } from '../../Composables/useInstallApp';
 import PortalLayout from '../../Layouts/PortalLayout.vue';
 import WelcomeBanner from '../../Components/Portal/WelcomeBanner.vue';
 import GettingStartedCard from '../../Components/Portal/GettingStartedCard.vue';
+import DashboardTipCard from '../../Components/Portal/DashboardTipCard.vue';
 import SystemDirectory from '../../Components/Portal/SystemDirectory.vue';
 import MiniCalendar from '../../Components/Portal/MiniCalendar.vue';
 
@@ -33,6 +34,8 @@ const props = defineProps({
     shortcuts: { type: Array, default: () => [] },
     activities: { type: Object, default: null },
     gettingStarted: { type: Object, default: null },
+    // The Tip card (a deferred prop): [{ key, title, body, href, action }], in today's order.
+    tips: { type: Array, default: null },
     directory: { type: Object, required: true },
     division: { type: String, default: null },
     announcements: { type: Array, required: true },
@@ -139,7 +142,7 @@ const greeting = computed(() => {
 <template>
     <Head title="Portal" />
 
-    <div class="space-y-6">
+    <div class="space-y-3">
         <WelcomeBanner
             :greeting="greeting"
             :division="userDivision"
@@ -210,8 +213,8 @@ const greeting = computed(() => {
             </section>
         </Deferred>
 
-        <div class="grid items-start gap-6 lg:grid-cols-3">
-            <div class="min-w-0 space-y-6 lg:col-span-2">
+        <div class="grid items-start gap-3 lg:grid-cols-3">
+            <div class="min-w-0 space-y-3 lg:col-span-2">
                 <!-- One-time setup still to do (signature, PDS, fingerprint); gone once done. -->
                 <GettingStartedCard v-if="gettingStarted" :checklist="gettingStarted" />
 
@@ -285,7 +288,7 @@ const greeting = computed(() => {
                 <SystemDirectory :directory="directory" :division="division" framed />
             </div>
 
-            <aside class="min-w-0 space-y-6" aria-label="Coming up and notices">
+            <aside class="min-w-0 space-y-3" aria-label="Coming up and notices">
                 <!-- Coming up: the next 7 days from the Calendar of Activities (hidden without access). -->
                 <Deferred data="activities">
                     <template #fallback>
@@ -333,6 +336,19 @@ const greeting = computed(() => {
                     </section>
                 </Deferred>
 
+                <!-- Tip: one pointer at a time to something in IMIS this person may not know about. -->
+                <Deferred data="tips">
+                    <template #fallback>
+                        <div class="space-y-2 rounded-lg border border-border bg-surface p-5" role="status" aria-label="Loading a tip">
+                            <Skeleton class="h-5 w-16" />
+                            <Skeleton class="h-4 w-48 max-w-full" />
+                            <Skeleton class="h-3 w-full" />
+                        </div>
+                    </template>
+
+                    <DashboardTipCard v-if="tips?.length" :tips="tips" />
+                </Deferred>
+
                 <section aria-labelledby="announcements-heading" class="rounded-lg border border-border bg-surface p-5">
                     <div class="flex items-center justify-between gap-3">
                         <h2 id="announcements-heading" class="flex items-center gap-2 text-base font-semibold text-text">
@@ -360,10 +376,7 @@ const greeting = computed(() => {
                             </Link>
                         </li>
                     </ul>
-                    <div v-else class="mt-3 flex flex-col items-center rounded-lg border border-dashed border-border px-4 py-6 text-center">
-                        <Icon name="megaphone" class="text-text-muted" />
-                        <EmptyState inline icon="megaphone" title="No announcements right now" class="mt-2" />
-                    </div>
+                    <EmptyState v-else icon="megaphone" title="No announcements right now" />
                 </section>
 
                 <!-- System status: what's under maintenance, or that everything is running. -->

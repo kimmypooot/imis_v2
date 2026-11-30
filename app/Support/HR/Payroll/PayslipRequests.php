@@ -10,6 +10,7 @@ use App\Models\PayrollEntry;
 use App\Models\PayslipRequest;
 use App\Models\User;
 use App\Notifications\HrUpdate;
+use App\Support\Notifications\NotificationTemplates;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
@@ -74,11 +75,11 @@ class PayslipRequests
         });
 
         $approvers = $this->approvers->approvers()->reject(fn (User $user) => $user->id === $employee->user_id);
-        Notification::send($approvers, new HrUpdate(
-            'Payslip request for your approval',
-            "{$employee->user->name} asks for the payslip for {$entry->run->period} ({$request->reference_number}).",
-            '/payslips/approvals',
-        ));
+        Notification::send($approvers, new HrUpdate(...NotificationTemplates::render('payslip_for_approval', [
+            'employee_name' => $employee->user->name,
+            'period' => $entry->run->period,
+            'reference_number' => $request->reference_number,
+        ]), url: '/payslips/approvals'));
 
         return $request;
     }
@@ -114,13 +115,11 @@ class PayslipRequests
         ])->save();
 
         $period = $request->entry->run->period;
-        $request->employee->user->notify(new HrUpdate(
-            $approve ? 'Payslip request approved' : 'Payslip request rejected',
-            $approve
-                ? "Your payslip for {$period} ({$request->reference_number}) is ready to view and print."
-                : "Your request for the {$period} payslip ({$request->reference_number}) was rejected.".($remarks ? " Remarks: {$remarks}" : ''),
-            '/my/payslips',
-        ));
+        $request->employee->user->notify(new HrUpdate(...NotificationTemplates::render($approve ? 'payslip_approved' : 'payslip_rejected', [
+            'period' => $period,
+            'reference_number' => $request->reference_number,
+            'remarks_note' => $remarks ? "Remarks: {$remarks}" : '',
+        ]), url: '/my/payslips'));
     }
 
     /**

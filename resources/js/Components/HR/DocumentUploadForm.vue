@@ -1,7 +1,7 @@
 <script setup>
+import UploadProgress from '../Forms/UploadProgress.vue';
 import FileInput from '@cscro8/ui/Components/Forms/FileInput.vue';
 import InputLabel from '@cscro8/ui/Components/Forms/InputLabel.vue';
-import { ref } from 'vue';
 import { useForm } from '@inertiajs/vue3';
 import Button from '@cscro8/ui/Components/UI/Button.vue';
 import Select from '@cscro8/ui/Components/Forms/Select.vue';
@@ -65,7 +65,8 @@ const submit = () =>
             />
             <InputError :message="form.errors.file" />
         </div>
-        <div class="flex justify-end sm:col-span-2">
+        <div class="flex items-center justify-end gap-3 sm:col-span-2">
+            <UploadProgress :form="form" />
             <Button type="submit" variant="success" :loading="form.processing" :disabled="!form.file || !form.document_type" icon="plus">Add to 201 file</Button>
         </div>
     </form>

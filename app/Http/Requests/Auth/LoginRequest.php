@@ -123,6 +123,13 @@ class LoginRequest extends FormRequest
         Auth::login($user, $this->boolean('remember'));
         $user->recordLogin();
 
+        // The legacy IMIS default (12345) must be replaced before anything
+        // else: the dashboard opens with the required-change dialog until it is.
+        if (SecurityPolicy::isLegacyDefaultPassword($this->string('password')->value())) {
+            $user->forceFill(['must_change_password' => true])->save();
+            $this->session()->put(SecurityPolicy::CHANGE_REASON_SESSION_KEY, SecurityPolicy::LEGACY_PASSWORD);
+        }
+
         RateLimiter::clear($this->throttleKey());
         RateLimiter::clear($this->accountThrottleKey());
     }

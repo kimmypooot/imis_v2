@@ -1,4 +1,9 @@
 <x-mail::layout>
+{{-- Inbox preview line, when the email sets one --}}
+@isset($preheader)
+<x-slot:preheader>{!! $preheader !!}</x-slot:preheader>
+@endisset
+
 {{-- Header --}}
 <x-slot:header>
 <x-mail::header :url="config('app.url')">

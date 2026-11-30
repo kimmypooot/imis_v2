@@ -197,7 +197,7 @@ const submit = () => form.post('/my/dtr/sign', { preserveScroll: true, onSuccess
         <EmptyState icon="clock" title="No employee record yet" description="Your Daily Time Record appears here once HR has set up your employee record and matched your biometric ID." />
     </Card>
 
-    <div v-else class="space-y-6">
+    <div v-else class="space-y-3">
         <Card v-for="sheet in sheets" :key="sheet.from" :title="`${sheet.period}${sheet.unit ? ` · ${sheet.unit}` : ''}`" icon="clock">
             <template #actions>
                 <template v-if="editingFrom === sheet.from">

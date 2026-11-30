@@ -11,6 +11,7 @@ import PortalSearch from '../Components/Portal/PortalSearch.vue';
 import AboutDialog from '../Components/Portal/AboutDialog.vue';
 import FeedbackDialog from '../Components/Portal/FeedbackDialog.vue';
 import SessionTimeoutDialog from '../Components/Feedback/SessionTimeoutDialog.vue';
+import RequiredPasswordChangeDialog from '../Components/Account/RequiredPasswordChangeDialog.vue';
 import CommandPalette from '@cscro8/ui/Components/Navigation/CommandPalette.vue';
 import { focusFirstErrorAfterInvalidSubmits } from '@cscro8/ui/Utils/focusFirstError.js';
 import { accountNavItems, adminAccessPermissions, adminNavItems, flattenNav, hrAccessPermissions, hrNavItems, portalNavItems } from '../Utils/navigation';
@@ -184,5 +185,7 @@ onBeforeUnmount(() => removeErrorFocus?.());
         </template>
 
         <slot />
+
+        <RequiredPasswordChangeDialog />
     </KitAppShell>
 </template>

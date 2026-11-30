@@ -51,7 +51,7 @@ const reset = () => form.reset();
         :breadcrumbs="[{ label: 'Home', href: '/dashboard' }, { label: 'Notification Settings' }]"
     />
 
-    <div class="max-w-3xl space-y-6">
+    <div class="max-w-3xl space-y-3">
         <!-- Where emails go. -->
         <div
             class="flex items-center gap-4 rounded-lg border p-5"
@@ -146,16 +146,24 @@ const reset = () => form.reset();
                 </p>
 
                 <div class="mt-6 flex flex-wrap items-center gap-4 border-t border-border pt-5">
-                    <Button type="submit" :loading="form.processing" :disabled="!form.isDirty || !email" icon="check">Save changes</Button>
+                    <Button
+                        type="submit"
+                        :loading="form.processing"
+                        loading-text="Saving…"
+                        :success="form.recentlySuccessful"
+                        success-text="Saved"
+                        :disabled="(!form.isDirty && !form.recentlySuccessful) || !email"
+                        icon="check"
+                    >
+                        Save changes
+                    </Button>
                     <Button v-if="form.isDirty" type="button" variant="secondary" @click="reset" icon="close">Discard</Button>
                     <p v-if="form.isDirty" class="flex items-center gap-1.5 text-xs text-warning-fg" role="status">
                         <span class="h-1.5 w-1.5 rounded-full bg-warning" aria-hidden="true" />
                         Unsaved changes
                     </p>
-                    <p v-else-if="form.recentlySuccessful" class="flex items-center gap-1.5 text-xs text-success-fg" role="status">
-                        <Icon name="check" size="xs" />
-                        Saved
-                    </p>
+                    <!-- The button shows "Saved"; this tells screen readers. -->
+                    <p v-else-if="form.recentlySuccessful" class="sr-only" role="status">Saved</p>
                 </div>
             </form>
         </Card>

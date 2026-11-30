@@ -72,12 +72,12 @@ const days = (value) => Number(value ?? 0).toLocaleString(undefined, { maximumFr
     </PageHeader>
 
     <!-- Where it is now: filed, each approver in turn, the decision. -->
-    <Card class="mb-6" title="Where it is" icon="activity">
+    <Card class="mb-3" title="Where it is" icon="activity">
         <ApprovalTrail :trail="trail" label="Approval progress" />
     </Card>
 
-    <div class="grid gap-6 xl:grid-cols-3">
-        <div class="space-y-6 xl:col-span-2">
+    <div class="grid gap-3 xl:grid-cols-3">
+        <div class="space-y-3 xl:col-span-2">
             <p v-if="application.deemed_approved" class="rounded-md border border-warning-border bg-warning-bg px-3 py-2 text-sm text-text">
                 <strong>Deemed approved:</strong> this application has waited {{ application.waiting_working_days }} working days without action. Under Sec. 49, Rule XVI of the
                 Omnibus Rules on Leave, an application not acted on within 5 working days is deemed approved. Act on it now.

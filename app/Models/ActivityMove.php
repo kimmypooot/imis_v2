@@ -30,11 +30,13 @@ class ActivityMove extends Model
         ];
     }
 
+    /** @return BelongsTo<Activity, $this> */
     public function activity(): BelongsTo
     {
         return $this->belongsTo(Activity::class)->withTrashed();
     }
 
+    /** @return BelongsTo<User, $this> */
     public function mover(): BelongsTo
     {
         return $this->belongsTo(User::class, 'moved_by');

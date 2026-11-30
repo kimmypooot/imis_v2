@@ -128,7 +128,7 @@ const columns = [
         :breadcrumbs="[{ label: 'Home', href: '/admin' }, { label: 'Changelog' }]"
     />
 
-    <div class="grid items-start gap-6 xl:grid-cols-12">
+    <div class="grid items-start gap-3 xl:grid-cols-12">
         <Card v-if="can('changelogs.manage')" :title="isEditing ? `Edit Release ${current.version}` : 'New Release'" :icon="isEditing ? 'pencil' : 'plus'" class="xl:sticky xl:top-20 xl:col-span-5">
             <template #actions>
                 <Badge pill :tone="isEditing ? 'warning' : 'success'">

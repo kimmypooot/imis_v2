@@ -53,7 +53,7 @@ const initial = (name) => (name || '?').trim().charAt(0).toUpperCase();
         :breadcrumbs="[{ label: 'Home', href: '/dashboard' }, { label: 'My Feedback' }]"
     />
 
-    <div v-if="feedback.length" class="space-y-6">
+    <div v-if="feedback.length" class="space-y-3">
         <!-- Summary tiles double as filters. -->
         <FilterTiles v-model="filter" label="Filter feedback" :options="stats.map((stat) => ({ value: stat.key, label: stat.label, count: stat.value, icon: stat.icon, tone: stat.tone }))" />
 

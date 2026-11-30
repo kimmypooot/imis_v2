@@ -26,7 +26,7 @@ return [
     |
     */
 
-    'version' => env('IMIS_VERSION', '3.0.0-beta.1'),
+    'version' => env('IMIS_VERSION', '3.0.0-beta.2'),
 
     /*
     |--------------------------------------------------------------------------
@@ -78,6 +78,14 @@ return [
     | other names the app is reached by, comma-separated (TRUSTED_HOSTS).
     |
     */
+
+    /*
+    | Content-Security-Policy (App\Support\Security\ContentSecurityPolicy):
+    | "report-only" reports what the policy would block to /csp-report and
+    | the log; "enforce" blocks it; "off" keeps only the framing rule.
+    | Run report-only first and enforce once the log stays quiet.
+    */
+    'csp_mode' => env('CSP_MODE', 'report-only'),
 
     'trusted_hosts' => array_values(array_filter(array_map(
         fn (string $host) => '^'.preg_quote(trim($host), '/').'$',

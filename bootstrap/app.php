@@ -5,6 +5,7 @@ use App\Http\Middleware\EnsurePasswordIsCurrent;
 use App\Http\Middleware\EnsureUserHasPermission;
 use App\Http\Middleware\EnsureUserHasRole;
 use App\Http\Middleware\HandleInertiaRequests;
+use App\Http\Middleware\RecordSlowRequests;
 use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\ThrottleRequestsPerRoute;
 use Illuminate\Foundation\Application;
@@ -23,6 +24,9 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        // First, so its timing covers the whole request (System Health → Slow pages).
+        $middleware->web(prepend: [RecordSlowRequests::class]);
+
         $middleware->web(append: [
             SecurityHeaders::class,
             EnforceSessionLimits::class,

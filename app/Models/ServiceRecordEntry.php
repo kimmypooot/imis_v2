@@ -34,19 +34,25 @@ class ServiceRecordEntry extends Model
         ];
     }
 
+    /** @return BelongsTo<Employee, $this> */
     public function employee(): BelongsTo
     {
         return $this->belongsTo(Employee::class);
     }
 
+    /** @return BelongsTo<User, $this> */
     public function recorder(): BelongsTo
     {
         return $this->belongsTo(User::class, 'recorded_by');
     }
 
-    /** How audit entries name it. */
+    /**
+     * How audit entries name it.
+     *
+     * @return Attribute<string, never>
+     */
     protected function label(): Attribute
     {
-        return Attribute::get(fn () => "service line {$this->designation}, {$this->agency} ({$this->date_from?->toDateString()} to {$this->date_to?->toDateString()})");
+        return Attribute::get(fn (): string => "service line {$this->designation}, {$this->agency} ({$this->date_from?->toDateString()} to {$this->date_to?->toDateString()})");
     }
 }

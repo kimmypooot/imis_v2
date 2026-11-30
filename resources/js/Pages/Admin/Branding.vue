@@ -1,4 +1,5 @@
 <script setup>
+import UploadProgress from '../../Components/Forms/UploadProgress.vue';
 import { reactive } from 'vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import AdminLayout from '../../Layouts/AdminLayout.vue';
@@ -25,18 +26,29 @@ defineProps({
 const files = reactive({});
 const errors = reactive({});
 const busy = reactive({});
+const progress = reactive({});
+const outcome = reactive({});
 
 const upload = (asset) => {
     busy[asset.key] = true;
     router.post(`/admin/branding/${asset.key}`, { image: files[asset.key] }, {
         forceFormData: true,
         preserveScroll: true,
+        onStart: () => (outcome[asset.key] = null),
         onSuccess: () => {
             files[asset.key] = null;
             errors[asset.key] = null;
+            outcome[asset.key] = 'success';
         },
-        onError: (result) => (errors[asset.key] = result.image),
-        onFinish: () => (busy[asset.key] = false),
+        onError: (result) => {
+            errors[asset.key] = result.image;
+            outcome[asset.key] = 'error';
+        },
+        onProgress: (event) => (progress[asset.key] = event),
+        onFinish: () => {
+            busy[asset.key] = false;
+            progress[asset.key] = null;
+        },
     });
 };
 
@@ -61,7 +73,7 @@ const reset = async (asset) => {
         <Link href="/admin/settings" class="text-link hover:underline">System Settings → General</Link>.
     </p>
 
-    <div class="grid gap-6 lg:grid-cols-3">
+    <div class="grid gap-3 lg:grid-cols-3">
         <Card v-for="asset in assets" :key="asset.key" :title="asset.label" :description="asset.description">
             <template #actions>
                 <Badge :tone="asset.custom ? 'info' : 'neutral'">{{ asset.custom ? 'Uploaded' : 'Built-in' }}</Badge>
@@ -80,6 +92,7 @@ const reset = async (asset) => {
                 <div class="flex flex-wrap gap-2">
                     <Button type="submit" size="sm" :loading="busy[asset.key]" :disabled="!files[asset.key]" icon="upload">Upload</Button>
                     <Button v-if="asset.custom" size="sm" variant="ghost" @click="reset(asset)">Put back built-in</Button>
+                    <UploadProgress :progress="progress[asset.key]" :outcome="outcome[asset.key]" />
                 </div>
             </form>
         </Card>

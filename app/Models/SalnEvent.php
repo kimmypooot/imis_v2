@@ -20,6 +20,7 @@ class SalnEvent extends Model
         return ['override' => 'boolean'];
     }
 
+    /** @return BelongsTo<User, $this> */
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);

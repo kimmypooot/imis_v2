@@ -44,9 +44,9 @@ const bothCharts = computed(() => Boolean(props.dashboard.loginTrend && props.da
 </script>
 
 <template>
-    <div class="space-y-4">
+    <div class="space-y-3">
         <!-- Metric tiles -->
-        <div class="stagger grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <div class="stagger grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
             <StatTile v-if="metrics.users" label="Total Users" :value="metrics.users.total" icon="users" tone="primary">
                 <span class="font-semibold text-success-fg">{{ metrics.users.active }}</span> active ·
                 {{ metrics.users.inactive }} inactive
@@ -129,7 +129,7 @@ const bothCharts = computed(() => Boolean(props.dashboard.loginTrend && props.da
         </section>
 
         <!-- Login trend + access by system, one height -->
-        <div v-if="dashboard.loginTrend || dashboard.accessBySystem" class="grid gap-4" :class="{ 'xl:grid-cols-2': bothCharts }">
+        <div v-if="dashboard.loginTrend || dashboard.accessBySystem" class="grid gap-3" :class="{ 'xl:grid-cols-2': bothCharts }">
             <Card v-if="dashboard.loginTrend" title="Login Trend" description="Sign-ins per day, last 14 days" icon="activity" class="min-w-0">
                 <SimpleChart
                     type="line"

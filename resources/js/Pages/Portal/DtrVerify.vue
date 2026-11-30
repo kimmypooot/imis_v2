@@ -17,7 +17,7 @@ defineOptions({ layout: PortalLayout });
  * (CS Form 48 asks the supervisor or office head to verify the office hours).
  * Verify the ones you can vouch for; leave the rest, and tell the employee.
  */
-const props = defineProps({
+defineProps({
     entries: { type: Array, required: true },
 });
 
