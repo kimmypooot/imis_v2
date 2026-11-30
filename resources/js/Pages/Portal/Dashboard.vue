@@ -376,7 +376,7 @@ const greeting = computed(() => {
                             </Link>
                         </li>
                     </ul>
-                    <EmptyState v-else compact icon="megaphone" title="No announcements right now" class="mt-3 rounded-lg border border-dashed border-border" />
+                    <EmptyState v-else icon="megaphone" title="No announcements right now" />
                 </section>
 
                 <!-- System status: what's under maintenance, or that everything is running. -->
