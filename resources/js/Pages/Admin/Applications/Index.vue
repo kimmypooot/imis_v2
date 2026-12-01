@@ -28,6 +28,7 @@ const props = defineProps({
     visibilityOptions: { type: Array, required: true },
     organizationalUnitOptions: { type: Array, required: true },
     committeeOptions: { type: Array, required: true },
+    canStartFeed: { type: Boolean, default: false },
 });
 
 const { can } = useAuthorization();
@@ -37,6 +38,7 @@ const options = computed(() => ({
     visibilityOptions: props.visibilityOptions,
     organizationalUnitOptions: props.organizationalUnitOptions,
     committeeOptions: props.committeeOptions,
+    canStartFeed: props.canStartFeed,
 }));
 
 const statusTab = ref(props.filters.status === 'inactive' ? 'inactive' : 'active');

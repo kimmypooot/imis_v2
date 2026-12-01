@@ -2800,9 +2800,19 @@ database and deployment, listed here as an `Application`. The same token
 mechanism signs people in to them (the earlier "no SSO" notes in Phases
 4 and 18 predate this).
 
-- **Registering:** list the system's `host[:port]` in `SSO_HUB_HOSTS`
-  (`legacy.sso.hub_hosts`). A launch to such a host gets `sso_token=`,
-  with no legacy id needed; tokens are never added to other hosts.
+- **Registering:** Manage Systems → the system → **Hub connection**
+  (`applications.update`, `Support/Hub/HubConnection`). Connect sets
+  `applications.hub_connected_at`; launches to the `host[:port]` of the
+  system's URL then get `sso_token=`, with no legacy id needed; tokens are
+  never added to other hosts. Connecting also clears role launch URLs on
+  other hosts (legacy leftovers) and, for people with `executive.manage`,
+  can start the summary feed (`<origin>/api/imis/summary` and a new key,
+  shown once). The tab shows the system's `.env` block (`IMIS_SSO_URL`,
+  `IMIS_SSO_AUDIENCE`, `IMIS_PORTAL_URL`, `IMIS_ASSET_ORIGIN`,
+  `IMIS_FEED_KEY`), built from IMIS's `APP_URL`. Hosts listed in
+  `SSO_HUB_HOSTS` (`legacy.sso.hub_hosts`) still work alongside; the
+  migration marked the systems on those hosts connected. Directory tokens
+  (`ETTS_API_TOKEN` and the like) are still set by hand.
 - **Audience:** the token is bound to `host:<host[:port]>`. The system
   redeems it at `POST /api/v1/sso/validate` with `token` and its own
   `audience`; a wrong audience, a legacy-style call (no audience), or a

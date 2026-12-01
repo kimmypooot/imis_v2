@@ -7,6 +7,7 @@ use App\Models\Application;
 use App\Models\EmployeeAssignment;
 use App\Models\OrganizationalUnit;
 use App\Models\User;
+use App\Support\Hub\HubConnection;
 use App\Support\IctSrts\ItgCommittee;
 use App\Support\Ipcrs\PmtCommittee;
 use Illuminate\Support\Facades\DB;
@@ -28,7 +29,7 @@ class LegacySso
     /** Marks a token as issued for a Laravel system rather than a legacy page. */
     private const HUB_PREFIX = 'host:';
 
-    public function __construct(private readonly LegacyBridge $bridge, private readonly SsoLogout $logout) {}
+    public function __construct(private readonly LegacyBridge $bridge, private readonly SsoLogout $logout, private readonly HubConnection $hub) {}
 
     /** Whether launches to this URL get a sign-in token. */
     public function handles(string $url): bool
@@ -38,12 +39,10 @@ class LegacySso
         return $host !== '' && in_array($host, array_map(Str::lower(...), config('legacy.sso.hosts')), true);
     }
 
-    /** Whether this URL is a Laravel system under IMIS (config `hub_hosts`). */
+    /** Whether this URL is a Laravel system under IMIS (config `hub_hosts`, or connected in Manage Systems). */
     public function handlesHub(string $url): bool
     {
-        $authority = $this->authority($url);
-
-        return $authority !== '' && in_array($authority, array_map(Str::lower(...), config('legacy.sso.hub_hosts')), true);
+        return $this->hub->handles($url);
     }
 
     /**

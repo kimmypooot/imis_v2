@@ -51,6 +51,7 @@ const tabs = computed(() => [
     { key: 'details', label: 'Details', icon: 'grid' },
     { key: 'listing', label: 'Dashboard listing', icon: 'building' },
     ...(isNew.value ? [] : [{ key: 'roles', label: 'Roles', icon: 'key', badge: props.system.roles.length || null }]),
+    ...(isNew.value || !can('applications.update') ? [] : [{ key: 'hub', label: 'Hub connection', icon: 'globe' }]),
     ...(isNew.value || !can('applications.maintenance') ? [] : [{ key: 'maintenance', label: 'Maintenance', icon: 'exclamation' }]),
 ]);
 
@@ -80,6 +81,8 @@ const form = useForm(fields(props.system));
 const maintenanceForm = useForm({ under_maintenance: true, maintenance_message: '' });
 const roleForm = useForm({ name: '', code: '', description: '', launch_url: '', sort_order: 0 });
 const editingRoleId = ref(null);
+const hubForm = useForm({ feed: false });
+const copied = ref(false);
 
 watch(
     () => [props.open, props.system?.id],
@@ -90,6 +93,9 @@ watch(
         form.clearErrors();
         maintenanceForm.maintenance_message = props.system?.maintenance_message ?? '';
         cancelRoleEdit();
+        hubForm.reset();
+        hubForm.clearErrors();
+        copied.value = false;
         tab.value = 'details';
     },
     { immediate: true },
@@ -159,6 +165,33 @@ const toggleRole = async (role) => {
     if (confirmed) {
         router.patch(`/admin/applications/${props.system.id}/roles/${role.id}/status`, { status: deactivating ? 'inactive' : 'active' }, { preserveScroll: true });
     }
+};
+
+// ── Hub connection ───────────────────────────────────────────────────
+const hub = computed(() => props.system?.hub ?? null);
+const hubEnvironment = computed(() => (hub.value?.environment ?? []).map((line) => `# ${line.note}\n${line.key}=${line.value}`).join('\n'));
+const hubAudience = computed(() => hub.value?.environment.find((line) => line.key === 'IMIS_SSO_AUDIENCE')?.value ?? '');
+const newFeedKey = computed(() => hub.value?.environment.some((line) => line.key === 'IMIS_FEED_KEY' && line.value) ?? false);
+
+const connectHub = () => {
+    hubForm.transform((data) => ({ feed: data.feed && props.options.canStartFeed && !hub.value?.has_feed }));
+    hubForm.post(`/admin/applications/${props.system.id}/hub`, { preserveScroll: true, onSuccess: () => hubForm.reset() });
+};
+
+const disconnectHub = async () => {
+    const confirmed = await confirm({
+        title: `Disconnect ${props.system.name}?`,
+        text: 'Launching it from IMIS will no longer sign people in. Its roles, access and summary feed are kept.',
+        tone: 'danger',
+        confirmText: 'Disconnect',
+    });
+
+    if (confirmed) router.delete(`/admin/applications/${props.system.id}/hub`, { preserveScroll: true });
+};
+
+const copyEnvironment = async () => {
+    await navigator.clipboard.writeText(hubEnvironment.value);
+    copied.value = true;
 };
 
 // ── Maintenance ──────────────────────────────────────────────────────
@@ -352,6 +385,63 @@ const canSaveDetails = computed(() => (isNew.value ? can('applications.create') 
                             <Button v-if="editingRoleId" variant="secondary" @click="cancelRoleEdit" icon="close">Cancel</Button>
                         </div>
                     </form>
+                </div>
+            </template>
+
+            <!-- Hub connection -->
+            <template v-if="!isNew" #hub>
+                <div class="space-y-4">
+                    <p class="text-sm text-text-muted">
+                        A Laravel system under IMIS signs people in with a one-time token IMIS adds when they launch it.
+                        Connect it here, then copy the settings below into the system's <code>.env</code>.
+                    </p>
+
+                    <Alert v-if="hub.connected_at" tone="success">
+                        Connected since {{ formatDateTime(hub.connected_at) }}. Launches to <strong>{{ hubAudience }}</strong> sign people in.
+                    </Alert>
+                    <Alert v-else-if="hub.in_config" tone="info">
+                        Its host is listed in <code>SSO_HUB_HOSTS</code>, so launches already sign people in. Connect it to manage it from here.
+                    </Alert>
+                    <Alert v-if="hubForm.errors.url" tone="danger">{{ hubForm.errors.url }}</Alert>
+
+                    <div v-if="!hub.connected_at || (options.canStartFeed && !hub.has_feed)" class="space-y-3 rounded-md border border-dashed border-border p-4">
+                        <p class="text-sm text-text">
+                            <template v-if="!hub.connected_at">Connecting also clears role launch URLs that point to other hosts (left over from a legacy subsystem).</template>
+                            <template v-else>Start the summary feed IMIS collects for the Executive Dashboard.</template>
+                        </p>
+                        <Checkbox
+                            v-if="options.canStartFeed && !hub.has_feed"
+                            id="hub-feed"
+                            v-model="hubForm.feed"
+                            label="Start its Executive Dashboard summary feed (makes a feed key, shown once)"
+                        />
+                        <p v-if="hubForm.errors.feed" class="text-sm text-danger-fg">{{ hubForm.errors.feed }}</p>
+                        <Button
+                            variant="success"
+                            :loading="hubForm.processing"
+                            :disabled="hub.connected_at && !hubForm.feed"
+                            @click="connectHub"
+                        >
+                            {{ hub.connected_at ? 'Start summary feed' : 'Connect to the hub' }}
+                        </Button>
+                    </div>
+
+                    <div v-if="hub.connected_at || hub.in_config" class="space-y-2">
+                        <div class="flex items-center justify-between gap-2">
+                            <h3 class="text-sm font-semibold text-text">Settings for the system's .env</h3>
+                            <Button variant="secondary" size="sm" icon="copy" @click="copyEnvironment">{{ copied ? 'Copied' : 'Copy' }}</Button>
+                        </div>
+                        <Alert v-if="newFeedKey" tone="warning">The feed key is shown only now. Copy it before closing this window.</Alert>
+                        <pre class="overflow-x-auto rounded-md bg-surface-muted p-3 font-mono text-xs text-text">{{ hubEnvironment }}</pre>
+                        <p class="text-xs text-text-muted">
+                            The system also needs its <code>/sso</code> sign-in page and <code>/sso/logout</code>; see
+                            <code>docs/architecture.md</code> (Laravel systems under IMIS).
+                        </p>
+                    </div>
+
+                    <div v-if="hub.connected_at" class="border-t border-border pt-4">
+                        <Button variant="danger" icon="power" @click="disconnectHub">Disconnect</Button>
+                    </div>
                 </div>
             </template>
 

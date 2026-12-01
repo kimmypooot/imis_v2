@@ -70,6 +70,8 @@ enum AuditEvent: string
     case ApplicationMaintenanceStarted = 'application.maintenance_started';
     case ApplicationMaintenanceUpdated = 'application.maintenance_updated';
     case ApplicationMaintenanceEnded = 'application.maintenance_ended';
+    case ApplicationHubConnected = 'application.hub_connected';
+    case ApplicationHubDisconnected = 'application.hub_disconnected';
     case ApplicationRoleCreated = 'application.role_created';
     case ApplicationRoleUpdated = 'application.role_updated';
     case ApplicationRoleStatusChanged = 'application.role_status_changed';
