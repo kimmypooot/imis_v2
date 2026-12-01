@@ -14,6 +14,7 @@ use App\Http\Requests\Application\UpdateApplicationStatusRequest;
 use App\Models\Application;
 use App\Models\Committee;
 use App\Models\OrganizationalUnit;
+use App\Support\Hub\HubConnection;
 use App\Support\SystemAccess\OfficeAdminAccess;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -34,6 +35,9 @@ class ApplicationController extends Controller
     {
         $this->authorize('viewAny', Application::class);
         $showDatabase = $request->user()->hasPermission(PermissionName::HubLinksSync->value);
+        $hub = app(HubConnection::class);
+        // A feed key made by Connect, shown on this one page load only.
+        $newFeedKey = $request->session()->get('hub_feed_key');
 
         $applications = Application::query()
             ->with([
@@ -78,6 +82,15 @@ class ApplicationController extends Controller
                     'database_username' => $application->database_username,
                     'has_database_password' => filled($application->getRawOriginal('database_password')),
                 ] : []),
+                'hub' => [
+                    'connected_at' => $application->hub_connected_at?->toIso8601String(),
+                    'in_config' => $hub->listedInConfig($application),
+                    'has_feed' => filled($application->feed_url),
+                    'environment' => $hub->environment(
+                        $application,
+                        ($newFeedKey['application_id'] ?? null) === $application->id ? $newFeedKey['key'] : null,
+                    ),
+                ],
                 'roles' => $application->roles->map(fn ($role) => [
                     ...$role->only(['id', 'name', 'code', 'description', 'launch_url', 'sort_order']),
                     'status' => $role->status->value,
@@ -85,6 +98,7 @@ class ApplicationController extends Controller
                 ]),
             ]),
             'filters' => $request->only(['search', 'status', 'organizational_unit_id']),
+            'canStartFeed' => $request->user()->hasPermission(PermissionName::ExecutiveManage->value),
             ...$this->formOptions(),
         ]);
     }

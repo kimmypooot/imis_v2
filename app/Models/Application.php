@@ -55,6 +55,7 @@ class Application extends Model
             'requires_access' => 'boolean',
             'under_maintenance' => 'boolean',
             'maintenance_started_at' => 'datetime',
+            'hub_connected_at' => 'datetime',
         ];
     }
 

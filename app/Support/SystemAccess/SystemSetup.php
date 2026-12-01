@@ -83,6 +83,7 @@ class SystemSetup
             'systems' => $systems->map(fn (Application $system) => [
                 'id' => $system->id,
                 ...collect([...self::SYSTEM_FIELDS, ...self::DATABASE_FIELDS])->mapWithKeys(fn (string $field) => [$field => $system->getAttribute($field)])->all(),
+                'hub_connected' => $system->hub_connected_at !== null,
                 'office' => $this->office($system->organizationalUnit),
                 'listed_offices' => $system->listedUnits->map(fn (OrganizationalUnit $unit) => $this->office($unit))->values()->all(),
                 'listed_committees' => $system->listedCommittees->pluck('name')->values()->all(),
@@ -295,6 +296,9 @@ class SystemSetup
         $system = Application::query()->find($entry['id']) ?? new Application;
         $system->forceFill(['id' => $entry['id'], 'organizational_unit_id' => $this->findOffice($entry['office'] ?? null, $entry['short_name'])?->id]
             + collect($entry)->only(self::SYSTEM_FIELDS)->all());
+        if (array_key_exists('hub_connected', $entry)) {
+            $system->forceFill(['hub_connected_at' => $entry['hub_connected'] ? ($system->hub_connected_at ?? now()) : null]);
+        }
         foreach (self::DATABASE_FIELDS as $field) {
             if (blank($system->getAttribute($field)) && filled($entry[$field] ?? null)) {
                 $system->setAttribute($field, $entry[$field]);

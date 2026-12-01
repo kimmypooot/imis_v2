@@ -37,6 +37,7 @@ use App\Http\Controllers\Admin\HolidayController;
 use App\Http\Controllers\Admin\HrDashboardController;
 use App\Http\Controllers\Admin\HrReadinessController;
 use App\Http\Controllers\Admin\HrSettingController;
+use App\Http\Controllers\Admin\HubConnectionController;
 use App\Http\Controllers\Admin\HubLinkSyncController;
 use App\Http\Controllers\Admin\LdReportController;
 use App\Http\Controllers\Admin\LdReviewController;
@@ -231,6 +232,12 @@ Route::middleware('auth')->group(function () {
             ->name('admin.applications.roles.update');
         Route::patch('admin/applications/{application}/roles/{applicationRole}/status', [ApplicationRoleController::class, 'updateStatus'])
             ->name('admin.applications.roles.update-status');
+
+        // Connecting a system to the IMIS hub (sign-in tokens, its .env settings).
+        Route::post('admin/applications/{application}/hub', [HubConnectionController::class, 'store'])
+            ->middleware('throttle:20,1')->name('admin.applications.hub.connect');
+        Route::delete('admin/applications/{application}/hub', [HubConnectionController::class, 'destroy'])
+            ->name('admin.applications.hub.disconnect');
     });
 
     // Legacy "Manage Dashboard": which systems appear under each division.
