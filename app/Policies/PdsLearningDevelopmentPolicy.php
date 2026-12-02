@@ -30,8 +30,7 @@ class PdsLearningDevelopmentPolicy
     }
 
     /**
-     * HR-3b bulk add. Each person must also pass EmployeePolicy::manageLd
-     * (so never yourself).
+     * HR-3b bulk add. Each person must also pass EmployeePolicy::bulkLd.
      */
     public function createMany(User $user): bool
     {

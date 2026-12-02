@@ -95,6 +95,15 @@ class EmployeePolicy
     }
 
     /**
+     * Bulk add: HRD may include themselves (the one place they can add to
+     * their own log, approved at once).
+     */
+    public function bulkLd(User $user, Employee $employee): bool
+    {
+        return $user->hasPermission(PermissionName::LdManage->value);
+    }
+
+    /**
      * HR-1b: recording someone's reassignments, details and designations —
      * HR, never their own (separation of duties). Reading the history
      * follows view().
