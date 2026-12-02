@@ -48,7 +48,7 @@ class DtrSelfEntryTest extends TestCase
 
         $this->actingAs($employee->user)->get('/my/dtr?month=2026-11')->assertInertia(fn (Assert $page) => $page
             ->where('sheets.0.rows.9.in', '07:50')
-            ->where('sheets.0.rows.9.remark', 'Employee-entered: Fingerprint reader was down')
+            ->where('sheets.0.rows.9.remark', 'Fingerprint reader was down')
             ->where('sheets.0.rows.9.adjustment.by_employee', true));
 
         $audit = AuditLog::query()->where('event', 'dtr_adjustment.saved')->sole();

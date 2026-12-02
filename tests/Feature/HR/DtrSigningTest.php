@@ -46,6 +46,19 @@ class DtrSigningTest extends TestCase
         $this->assertSame(1, AuditLog::query()->where('event', 'dtr.signed')->count());
     }
 
+    public function test_a_sheet_can_be_generated_without_the_e_signature(): void
+    {
+        $this->employee->user->forceFill(['signature_path' => null])->save();
+
+        $this->actingAs($this->employee->user)
+            ->post('/my/dtr/sign', ['from' => '2026-10-01', 'to' => '2026-10-31', 'password' => 'password', 'use_signature' => false])
+            ->assertSessionHasNoErrors();
+
+        $signature = DtrSignature::query()->sole();
+        $this->assertNotEmpty($signature->code);
+        $this->assertNull($signature->signature_path);
+    }
+
     public function test_a_wrong_password_signs_nothing(): void
     {
         $this->actingAs($this->employee->user)

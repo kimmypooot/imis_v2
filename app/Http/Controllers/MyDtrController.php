@@ -162,8 +162,9 @@ class MyDtrController extends Controller
     }
 
     /**
-     * Signs a finished sheet with your saved e-signature. Re-checks your
-     * password, like the other e-signatures.
+     * Generates a finished sheet's validation code and QR, with your saved
+     * e-signature on the form if you choose. Re-checks your password, like
+     * the other e-signatures.
      */
     public function sign(Request $request, DtrSignatures $signatures): RedirectResponse
     {
@@ -173,9 +174,10 @@ class MyDtrController extends Controller
         $data = $request->validate([
             ...DtrSheets::rangeRules($request->input('from')),
             'password' => ['required', 'current_password'],
+            'use_signature' => ['boolean'],
         ], ['password.current_password' => 'That password is incorrect.']);
 
-        $signature = $signatures->sign($employee, $request->user(), Carbon::parse($data['from']), Carbon::parse($data['to']));
+        $signature = $signatures->sign($employee, $request->user(), Carbon::parse($data['from']), Carbon::parse($data['to']), $request->boolean('use_signature', true));
 
         $this->audit()->record(AuditEvent::DtrSigned, 'Signed their DTR for '.$signature->period_from->format('M j').' to '.$signature->period_to->format('M j, Y'), $employee, [
             'from' => $signature->period_from->toDateString(),
@@ -183,7 +185,7 @@ class MyDtrController extends Controller
             'code' => $signature->code,
         ]);
 
-        return back()->with('status', 'Your DTR is signed. The printed form carries your signature and a code to validate it.');
+        return back()->with('status', $signature->signature_path ? 'Your DTR is generated. The printed form carries your signature and a code to validate it.' : 'Your DTR is generated. The printed form carries a code to validate it, without your e-signature.');
     }
 
     /**

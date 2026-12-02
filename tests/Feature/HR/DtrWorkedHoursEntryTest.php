@@ -55,7 +55,7 @@ class DtrWorkedHoursEntryTest extends TestCase
             ->where('sheets.0.rows.9.late_minutes', 0)
             ->where('sheets.0.rows.9.undertime_minutes', 0)
             ->where('sheets.0.rows.9.status', 'present')
-            ->where('sheets.0.rows.9.remark', 'Employee-entered: Office Order No. 123, field validation')
+            ->where('sheets.0.rows.9.remark', 'Office Order No. 123, field validation')
             ->where('sheets.0.rows.9.adjustment.hours', 8)
             ->where('sheets.0.rows.9.adjustment.by_employee', true));
 

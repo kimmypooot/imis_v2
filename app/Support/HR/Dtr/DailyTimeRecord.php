@@ -212,7 +212,7 @@ class DailyTimeRecord
         if ($adjustment?->kind === 'hours') {
             $counted = min((int) $adjustment->worked_minutes, $required);
 
-            return $row($counted < $required ? 'undertime' : 'present', $counted, 'Employee-entered: '.$adjustment->remark, 0, $required - $counted);
+            return $row($counted < $required ? 'undertime' : 'present', $counted, $adjustment->remark, 0, $required - $counted);
         }
 
         $result = $this->calculator->forWorkingDay($schedule, $day, $in, $out, $count, $leave && ! $adjustment ? $leave['fraction'] : 0.0);
@@ -228,7 +228,7 @@ class DailyTimeRecord
 
         // HRD's reason shows instead of the usual remark, so a correction is never mistaken for a punch.
         $remark = $adjustment?->kind === 'times'
-            ? ($adjustment->entered_by_employee ? 'Employee-entered: ' : '').$adjustment->remark
+            ? $adjustment->remark
             : $this->remark($result['status']);
 
         return $row($result['status'], $result['minutes'], $remark, $result['late_minutes'], $result['undertime_minutes']);
@@ -251,7 +251,7 @@ class DailyTimeRecord
 
     private function restLabel(?WorkSchedule $schedule): string
     {
-        return $schedule && str_contains(strtolower($schedule->name), 'compressed') ? 'Compressed Work Week' : 'Rest day';
+        return $schedule && str_contains(strtolower($schedule->name), 'compressed') ? 'CWW' : 'Rest day';
     }
 
     /**

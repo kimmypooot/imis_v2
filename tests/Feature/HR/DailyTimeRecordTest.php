@@ -56,7 +56,7 @@ class DailyTimeRecordTest extends TestCase
         $this->assertSame(['late', 589], [$rows['2026-10-06']['status'], $rows['2026-10-06']['minutes']]);
         $this->assertSame(['absent', 0], [$rows['2026-10-07']['status'], $rows['2026-10-07']['minutes']]);
         $this->assertSame(['late', 599], [$rows['2026-10-08']['status'], $rows['2026-10-08']['minutes']]);
-        $this->assertSame(['rest_day', 'Compressed Work Week'], [$rows['2026-10-09']['status'], $rows['2026-10-09']['remark']]);
+        $this->assertSame(['rest_day', 'CWW'], [$rows['2026-10-09']['status'], $rows['2026-10-09']['remark']]);
         $this->assertSame(['weekend', 'Weekend'], [$rows['2026-10-10']['status'], $rows['2026-10-10']['remark']]);
         $this->assertSame(1, $record['totals']['absences']);
         $this->assertSame(2, $record['totals']['late_count']);

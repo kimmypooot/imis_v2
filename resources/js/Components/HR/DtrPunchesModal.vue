@@ -5,8 +5,6 @@ import { router, useForm } from '@inertiajs/vue3';
 import Modal from '@cscro8/ui/Components/Feedback/Modal.vue';
 import Button from '@cscro8/ui/Components/UI/Button.vue';
 import TextInput from '@cscro8/ui/Components/Forms/TextInput.vue';
-import InputLabel from '@cscro8/ui/Components/Forms/InputLabel.vue';
-import InputError from '@cscro8/ui/Components/Forms/InputError.vue';
 import { formatCalendarDate } from '../../Utils/datetime';
 
 /**
@@ -84,7 +82,7 @@ const clock = (time) => time.slice(0, 5);
 </script>
 
 <template>
-    <Modal :open="date !== null" :title="date ? `Punches on ${formatCalendarDate(date)}` : 'Punches'" icon="clock" tone="primary" @close="emit('close')">
+    <Modal :open="date !== null" :title="date ? `Punches on ${formatCalendarDate(date)}` : 'Punches'" icon="clock" tone="primary" size="lg" @close="emit('close')">
         <div class="space-y-4">
             <p class="text-sm text-text-muted">
                 The biometric punches of this DTR day (4:00 AM to 4:00 AM). Punches within two minutes of each other count once. A voided punch stays on file and is not counted.
@@ -122,13 +120,9 @@ const clock = (time) => time.slice(0, 5);
 
             <form v-if="canManage && biometricId" class="space-y-3 border-t border-border pt-4" @submit.prevent="add">
                 <p class="text-sm font-medium text-text">Add a missing punch</p>
-                <div class="grid gap-3 sm:grid-cols-[10rem_1fr]">
-                    <div>
-                        <InputLabel for="punch-time" required>Time</InputLabel>
-                        <input id="punch-time" v-model="form.time" type="time" class="filter-control mt-1 w-full" required />
-                        <InputError :message="form.errors.time" />
-                    </div>
-                    <TextInput id="punch-reason" v-model="form.reason" label="Reason (for example forgot to punch out)" required maxlength="255" :error="form.errors.reason" />
+                <div class="grid items-start gap-3 sm:grid-cols-[10rem_1fr]">
+                    <TextInput id="punch-time" v-model="form.time" type="time" label="Time" required :error="form.errors.time" />
+                    <TextInput id="punch-reason" v-model="form.reason" label="Reason" placeholder="For example, forgot to punch out" required maxlength="255" :error="form.errors.reason" />
                 </div>
                 <div class="flex justify-end">
                     <Button type="submit" :loading="form.processing" :disabled="!form.time || !form.reason.trim()" icon="plus">Add punch</Button>
