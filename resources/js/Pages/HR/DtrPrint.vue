@@ -66,6 +66,20 @@ const columnWidths = computed(() => {
 const logo = computed(() => usePage().props.branding?.logo);
 const upper = (value) => String(value ?? '').toUpperCase();
 
+/** The remark as printed: blank for incomplete punches on the double form. */
+const remarkText = (row) => {
+    if (!row?.remark || (isDouble.value && row.status === 'incomplete')) return '';
+
+    return row.remark;
+};
+
+/*
+ * The double form's Remarks cell is about 1.9 cm wide, and 7.5 pt fits about 14 characters. A longer
+ * remark breaks onto a second line in smaller type, which still fits the fixed row height; past two
+ * lines it ends in "…".
+ */
+const remarkWraps = (row) => isDouble.value && remarkText(row).length > 14;
+
 /** 7:51AM, as the form prints times. */
 const clock = (value) => {
     if (!value) return '';
@@ -205,7 +219,7 @@ onMounted(async () => {
                                 <td :colspan="g.breakIn" class="c f9">{{ clock(item.row?.break_in) }}</td>
                                 <td :colspan="g.timeOut" class="c f9">{{ clock(item.row?.out) }}</td>
                                 <td :colspan="g.worked" class="c f9">{{ worked(item.row?.minutes) }}</td>
-                                <td :colspan="g.remarks" class="c f7-5 remark" :title="item.row?.remark ?? undefined">{{ item.row?.remark ?? '' }}</td>
+                                <td :colspan="g.remarks" class="c f7-5 remark" :title="remarkText(item.row) || undefined"><span v-if="remarkWraps(item.row)" class="remark-wrap">{{ remarkText(item.row) }}</span><template v-else>{{ remarkText(item.row) }}</template></td>
                             </tr>
         
                             <!-- Totals -->
@@ -343,6 +357,10 @@ onMounted(async () => {
 .agency-text { vertical-align: middle !important; padding-top: 0.3cm !important; }
 .agency-text p { margin: 0; line-height: 1.25; }
 .remark { text-overflow: ellipsis; }
+.remark-wrap {
+    display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
+    white-space: normal; overflow-wrap: anywhere; font-size: 5.5pt; line-height: 1;
+}
 .qr { padding: 0 !important; text-align: center; vertical-align: middle; }
 .qr-code { width: 2.3cm; height: 2.3cm; margin: 0 auto; }
 .qr-code :deep(svg) { width: 100%; height: 100%; display: block; }

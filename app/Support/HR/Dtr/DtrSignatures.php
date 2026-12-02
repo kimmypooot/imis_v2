@@ -83,7 +83,7 @@ class DtrSignatures
         return preg_match('/^[A-Z0-9]{12}$/', $code) ? DtrSignature::query()->where('code', $code)->first() : null;
     }
 
-    public function sign(Employee $employee, User $user, Carbon $from, Carbon $to): DtrSignature
+    public function sign(Employee $employee, User $user, Carbon $from, Carbon $to, bool $withSignature = true): DtrSignature
     {
         $from = $from->copy()->startOfDay();
         $to = $to->copy()->startOfDay();
@@ -97,11 +97,11 @@ class DtrSignatures
         if (! $to->lt(today())) {
             throw ValidationException::withMessages(['to' => 'A sheet can be signed once its last day has passed.']);
         }
-        if (! Signatures::exists($user->signature_path)) {
+        if ($withSignature && ! Signatures::exists($user->signature_path)) {
             throw ValidationException::withMessages(['signature' => 'Save your e-signature first (My Employee Record).']);
         }
 
-        return DB::transaction(function () use ($employee, $user, $from, $to) {
+        return DB::transaction(function () use ($employee, $user, $from, $to, $withSignature) {
             // One signing at a time per employee, so two tabs cannot both leave a valid copy.
             Employee::query()->whereKey($employee->id)->lockForUpdate()->first();
 
@@ -120,6 +120,11 @@ class DtrSignatures
                 'signed_by' => $user->id,
                 'signed_at' => now(),
             ]);
+
+            // Without the e-signature the sheet still has its code and QR, just no image on the form.
+            if (! $withSignature) {
+                return $signature;
+            }
 
             // The image copy comes last, so a failure above leaves no stray file behind.
             $path = app(Signatures::class)->snapshot($user->signature_path);

@@ -9,6 +9,7 @@ import EmptyState from '@cscro8/ui/Components/UI/EmptyState.vue';
 import Modal from '@cscro8/ui/Components/Feedback/Modal.vue';
 import Tooltip from '@cscro8/ui/Components/UI/Tooltip.vue';
 import TextInput from '@cscro8/ui/Components/Forms/TextInput.vue';
+import Checkbox from '@cscro8/ui/Components/Forms/Checkbox.vue';
 import InputError from '@cscro8/ui/Components/Forms/InputError.vue';
 import DtrSheetTable from '../../Components/HR/DtrSheetTable.vue';
 import DtrPrintChoice from '../../Components/HR/DtrPrintChoice.vue';
@@ -79,13 +80,14 @@ const openPick = (sheet) => {
 const savePick = () => pickForm.post('/my/dtr/signatory', { preserveScroll: true, onSuccess: () => (picking.value = null) });
 
 const signing = ref(null);
-const form = useForm({ from: '', to: '', password: '' });
+const form = useForm({ from: '', to: '', password: '', use_signature: true });
 const openSign = (sheet) => {
     signing.value = sheet;
     form.reset();
     form.clearErrors();
     form.from = sheet.from;
     form.to = sheet.to;
+    form.use_signature = props.hasSignature;
 };
 // Entering your own times: edit the rows, then certify them as true and correct before they are saved.
 const editingFrom = ref(null);
@@ -227,7 +229,7 @@ const submit = () => form.post('/my/dtr/sign', { preserveScroll: true, onSuccess
                     <Button v-else icon="check" @click="askToConfirm">Save {{ changes.length }} {{ changes.length === 1 ? 'change' : 'changes' }}</Button>
                 </template>
                 <Button v-else-if="!editingFrom" variant="secondary" icon="pencil" @click="startEdit(sheet)">Edit my entries</Button>
-                <Button v-if="needsSigning(sheet) && hasSignature && !editingFrom" variant="success" icon="pencil" @click="openSign(sheet)">{{ sheet.signature ? 'Sign again' : 'Sign this DTR' }}</Button>
+                <Button v-if="needsSigning(sheet) && !editingFrom" variant="success" icon="pencil" @click="openSign(sheet)">{{ sheet.signature ? 'Generate again' : 'Generate DTR' }}</Button>
                 <Tooltip v-if="lock(sheet)" :label="lock(sheet)">
                     <Button variant="secondary" icon="printer" disabled>Print CS Form 48</Button>
                 </Tooltip>
@@ -261,16 +263,16 @@ const submit = () => form.post('/my/dtr/sign', { preserveScroll: true, onSuccess
                     class="inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold"
                     :class="sheet.signature.status === 'valid' ? 'bg-success-bg text-success-fg' : 'bg-warning-bg text-warning-fg'"
                 >
-                    {{ sheet.signature.status === 'valid' ? 'Signed' : 'Changed since signed' }}
+                    {{ sheet.signature.status === 'valid' ? 'Generated' : 'Changed since generated' }}
                 </span>
                 <span class="ml-2 text-text-muted">{{ formatDateTime(sheet.signature.signed_at) }} · code {{ sheet.signature.code }}</span>
-                <span v-if="sheet.signature.status !== 'valid'" class="ml-2 text-warning-fg">This sheet changed after you signed it (an HRD adjustment, or a different person to verify it). Review it and sign again.</span>
+                <span v-if="sheet.signature.status !== 'valid'" class="ml-2 text-warning-fg">This sheet changed after you generated it (an HRD adjustment, or a different person to verify it). Review it and generate it again.</span>
             </p>
             <p v-else-if="finished(sheet) && !hasSignature" class="mb-3 text-sm text-text-muted">
-                To sign this sheet, first <Link href="/my/employee-record" class="text-link hover:underline">save your e-signature</Link>.
+                To put your e-signature on this sheet, first <Link href="/my/employee-record" class="text-link hover:underline">save your e-signature</Link>. You can still generate it without one.
             </p>
             <p v-if="editingFrom === sheet.from" class="mb-3 rounded-md border border-info-border bg-info-bg px-3 py-2 text-sm text-text">
-                Enter your actual time in and out for a day where a punch is missing or wrong, with a reason. For a day on an Office Order, enter the hours you worked instead of times: it counts up to the hours your schedule requires that day, and any shortfall is undertime. Your fingerprint punches are never changed: what you enter is kept beside them, shown as "Employee-entered" on the printed form, and HRD can see it. Days HRD adjusted, and months already charged to leave credits, are locked. Your supervisor or office head verifies what you enter. Clear both times to take back an entry of yours.
+                Enter your actual time in and out for a day where a punch is missing or wrong, with a reason. For a day on an Office Order, enter the hours you worked instead of times: it counts up to the hours your schedule requires that day, and any shortfall is undertime. Your fingerprint punches are never changed: what you enter is kept beside them and HRD can see it. Days HRD adjusted, and months already charged to leave credits, are locked. Your supervisor or office head verifies what you enter. Keep reasons short (about 35 characters): a longer one is cut off on the double DTR. Clear both times to take back an entry of yours.
             </p>
             <p v-if="editingFrom === sheet.from && reasonOnly.length" class="mb-3 rounded-md border border-warning-border bg-warning-bg px-3 py-2 text-sm text-text" role="status">{{ saveHint }}</p>
             <DtrSheetTable :rows="sheet.rows" :totals="sheet.totals" :editing="editingFrom === sheet.from" :drafts="drafts" :previews="previews" :earliest="earliestEntry" file-leave />
@@ -318,17 +320,19 @@ const submit = () => form.post('/my/dtr/sign', { preserveScroll: true, onSuccess
     <DtrPrintChoice :url="printing ? printUrl(printing) : null" :period="printing?.period ?? ''" @close="printing = null" />
     <DtrPrintChoice action="export" acknowledge :url="exporting ? exportUrl(exporting) : null" :period="exporting?.period ?? ''" @close="exporting = null" />
 
-    <Modal :open="signing !== null" title="Sign your DTR" icon="pencil" tone="success" @close="signing = null">
+    <Modal :open="signing !== null" title="Generate your DTR" icon="pencil" tone="success" @close="signing = null">
         <form id="dtr-sign-form" class="space-y-3" @submit.prevent="submit">
             <p v-if="signing" class="text-sm text-text">
-                You are certifying on your honor that the {{ signing.period }} record above is a true and correct report of the hours of work you performed. Your saved e-signature and a validation code go on the printed form. If HRD changes the sheet afterwards, the printed copy says it has changed.
+                You are certifying on your honor that the {{ signing.period }} record above is a true and correct report of the hours of work you performed. A validation code and QR go on the printed form, with your saved e-signature if you choose. If HRD changes the sheet afterwards, the printed copy says it has changed.
             </p>
+            <Checkbox v-if="hasSignature" id="dtr-use-signature" v-model="form.use_signature" label="Put my e-signature on the printed form" />
+            <p v-else class="text-xs text-text-muted">You have no saved e-signature, so the form prints without it. You can sign it by hand.</p>
             <TextInput id="dtr-sign-password" v-model="form.password" type="password" label="Your password" required autocomplete="current-password" :error="form.errors.password" />
             <InputError :message="form.errors.to || form.errors.from || form.errors.signature" />
         </form>
         <template #footer>
             <Button variant="secondary" icon="close" @click="signing = null">Cancel</Button>
-            <Button type="submit" form="dtr-sign-form" variant="success" :loading="form.processing">Sign</Button>
+            <Button type="submit" form="dtr-sign-form" variant="success" :loading="form.processing">Generate</Button>
         </template>
     </Modal>
 </template>
