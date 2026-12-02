@@ -21,7 +21,8 @@ use Illuminate\Support\Collection;
  *
  * Per day, in this order:
  * 1. An HRD adjustment: `credit` and `travel` credit a full day; `times`
- *    replaces the punches.
+ *    replaces the punches. (An employee's own entry is `times` too, or
+ *    `hours`: the hours worked, counted at step 6.)
  * 2. A rest day (weekend, or the schedule's rest weekday): nothing is
  *    required or credited; a punch is shown and flagged `worked_day_off`.
  * 3. No schedule assigned: the punches are shown and nothing is calculated.
@@ -31,6 +32,8 @@ use Illuminate\Support\Collection;
  *    the other half.
  * 6. A working day, by Rule B (DayCalculator). A day that has not happened
  *    yet, or today before anyone has punched, is `upcoming`, not absent.
+ *    Entered hours (`hours`) count up to the schedule's requirement for the
+ *    day, never more; the rest is undertime, and nothing is late.
  */
 class DailyTimeRecord
 {
@@ -157,6 +160,8 @@ class DailyTimeRecord
                     'kind' => $adjustment->kind,
                     'time_in' => $adjustment->time_in ? substr($adjustment->time_in, 0, 5) : null,
                     'time_out' => $adjustment->time_out ? substr($adjustment->time_out, 0, 5) : null,
+                    // The hours worked an employee entered instead of times: 8, or 7.5.
+                    'hours' => $adjustment->hours(),
                     'remark' => $adjustment->remark,
                     'by_employee' => (bool) $adjustment->entered_by_employee,
                     'verified' => $adjustment->verified_at !== null,
@@ -202,6 +207,12 @@ class DailyTimeRecord
 
         if ($day->gt(today()) || ($day->isToday() && ! $punch && ! $adjustment)) {
             return $row('upcoming');
+        }
+
+        if ($adjustment?->kind === 'hours') {
+            $counted = min((int) $adjustment->worked_minutes, $required);
+
+            return $row($counted < $required ? 'undertime' : 'present', $counted, 'Employee-entered: '.$adjustment->remark, 0, $required - $counted);
         }
 
         $result = $this->calculator->forWorkingDay($schedule, $day, $in, $out, $count, $leave && ! $adjustment ? $leave['fraction'] : 0.0);

@@ -33,10 +33,13 @@ const verify = (ids) => {
     form.post('/dtr/entries', { preserveScroll: true, onSuccess: () => (picked.value = []) });
 };
 
+/** What was entered: the times, or the hours worked when the day was entered as hours. */
+const entered = (row) => (row.hours ? `${row.hours} ${row.hours === 1 ? 'hour' : 'hours'} worked` : `${clock(row.time_in)} to ${clock(row.time_out)}`);
+
 const columns = [
     { key: 'employee', label: 'Employee' },
     { key: 'date', label: 'Day', value: (row) => row.date },
-    { key: 'times', label: 'Entered', value: (row) => `${clock(row.time_in)} to ${clock(row.time_out)}` },
+    { key: 'times', label: 'Entered', value: (row) => entered(row) },
     { key: 'remark', label: 'Reason' },
     { key: 'actions', label: '', sortable: false, export: false, align: 'right' },
 ];
@@ -67,7 +70,7 @@ const columns = [
                 <PersonCell :name="row.employee" :photo-url="row.photo_url" />
             </template>
             <template #cell-date="{ row }"><span class="whitespace-nowrap font-medium">{{ formatCalendarDate(row.date) }}</span></template>
-            <template #cell-times="{ row }"><span class="whitespace-nowrap tabular-nums">{{ clock(row.time_in) }} to {{ clock(row.time_out) }}</span></template>
+            <template #cell-times="{ row }"><span class="whitespace-nowrap tabular-nums">{{ entered(row) }}</span></template>
             <template #cell-actions="{ row }">
                 <Button size="sm" variant="secondary" :loading="form.processing" @click="verify([row.id])">Verify</Button>
             </template>

@@ -135,7 +135,7 @@ class EmployeeDtrTest extends TestCase
             ->assertInertia(fn (Assert $page) => $page
                 ->component('HR/DtrPrint')
                 ->where('employee.id', $employee->id)
-                ->where('sheet.period', 'October 19-31')
+                ->where('sheet.period', 'October 19-31, 2026')
                 ->has('sheet.rows', 13)
                 ->has('generated_at'));
 

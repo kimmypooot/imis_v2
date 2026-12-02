@@ -35,14 +35,14 @@ class DtrSheets
     ) {}
 
     /**
-     * The first day of the month in a `YYYY-MM` query value, or this month
-     * when it is missing or not a month.
+     * The first day of the month in a `YYYY-MM` query value, or `$default`
+     * (this month) when it is missing or not a month.
      */
-    public static function parseMonth(mixed $value): Carbon
+    public static function parseMonth(mixed $value, ?Carbon $default = null): Carbon
     {
         return is_string($value) && preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $value)
             ? Carbon::createFromFormat('!Y-m', $value)
-            : now()->startOfMonth();
+            : ($default ?? now()->startOfMonth());
     }
 
     /**
@@ -158,17 +158,22 @@ class DtrSheets
     }
 
     /**
-     * "October 1-18", "October 5" or "October 25 - November 3".
+     * "October 1-18, 2026", "October 5, 2026" or "October 25 - November 3,
+     * 2026"; a period across New Year names both years.
      */
     public static function periodLabel(Carbon $from, Carbon $to): string
     {
         if ($from->isSameDay($to)) {
-            return $from->format('F j');
+            return $from->format('F j, Y');
         }
 
-        return $from->isSameMonth($to)
-            ? $from->format('F j').'-'.$to->format('j')
-            : $from->format('F j').' - '.$to->format('F j');
+        if ($from->isSameMonth($to)) {
+            return $from->format('F j').'-'.$to->format('j, Y');
+        }
+
+        return $from->year === $to->year
+            ? $from->format('F j').' - '.$to->format('F j, Y')
+            : $from->format('F j, Y').' - '.$to->format('F j, Y');
     }
 
     private function head(?int $unitId, Carbon $date): ?User

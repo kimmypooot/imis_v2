@@ -41,6 +41,10 @@ const dayName = (date) => new Date(`${date}T00:00:00`).toLocaleDateString(undefi
 const lockedByHrd = (row) => !!row.adjustment && !row.adjustment.by_employee;
 const editable = (row) => props.editing && row.date <= localToday && (!props.earliest || row.date >= props.earliest) && !lockedByHrd(row) && !!props.drafts[row.date];
 
+// A day takes either times or the hours worked (an Office Order day): typing one switches the other off.
+const hasHours = (row) => props.drafts[row.date]?.hours !== '' && props.drafts[row.date]?.hours != null;
+const hasTimes = (row) => !!(props.drafts[row.date]?.in || props.drafts[row.date]?.out);
+
 const statuses = {
     present: 'bg-success-bg text-success-fg',
     credit: 'bg-success-bg text-success-fg',
@@ -87,6 +91,7 @@ const summary = [
                         <th scope="col" class="px-3 py-2 font-medium">Break out</th>
                         <th scope="col" class="px-3 py-2 font-medium">Break in</th>
                         <th scope="col" class="px-3 py-2 font-medium">Time out</th>
+                        <th v-if="editing" scope="col" class="px-3 py-2 font-medium">Or hours worked</th>
                         <th scope="col" class="px-3 py-2 text-right font-medium">Worked hrs</th>
                         <th scope="col" class="px-3 py-2 font-medium">Remarks</th>
                         <th v-if="canAdjust || canSeePunches" scope="col" class="py-2 pl-3 text-right font-medium"><span class="sr-only">Actions</span></th>
@@ -99,14 +104,29 @@ const summary = [
                             <span class="ml-1 text-xs text-text-muted">{{ dayName(row.date) }}</span>
                         </td>
                         <td class="px-3 py-1.5 tabular-nums">
-                            <input v-if="editable(row)" v-model="drafts[row.date].in" type="time" class="filter-control w-36" :aria-label="`Time in for ${formatCalendarDate(row.date)}`" />
+                            <input v-if="editable(row)" v-model="drafts[row.date].in" type="time" :disabled="hasHours(row)" class="filter-control w-36 disabled:opacity-50" :aria-label="`Time in for ${formatCalendarDate(row.date)}`" />
                             <template v-else>{{ time(row.in) }}</template>
                         </td>
                         <td class="px-3 py-1.5 tabular-nums">{{ time(row.break_out) }}</td>
                         <td class="px-3 py-1.5 tabular-nums">{{ time(row.break_in) }}</td>
                         <td class="px-3 py-1.5 tabular-nums">
-                            <input v-if="editable(row)" v-model="drafts[row.date].out" type="time" class="filter-control w-36" :aria-label="`Time out for ${formatCalendarDate(row.date)}`" />
+                            <input v-if="editable(row)" v-model="drafts[row.date].out" type="time" :disabled="hasHours(row)" class="filter-control w-36 disabled:opacity-50" :aria-label="`Time out for ${formatCalendarDate(row.date)}`" />
                             <template v-else>{{ time(row.out) }}</template>
+                        </td>
+                        <td v-if="editing" class="px-3 py-1.5">
+                            <input
+                                v-if="editable(row)"
+                                v-model="drafts[row.date].hours"
+                                type="number"
+                                min="0.25"
+                                max="24"
+                                step="0.25"
+                                inputmode="decimal"
+                                placeholder="e.g. 8"
+                                :disabled="hasTimes(row)"
+                                class="filter-control w-24 disabled:opacity-50"
+                                :aria-label="`Hours worked on ${formatCalendarDate(row.date)}, instead of times`"
+                            />
                         </td>
                         <td class="px-3 py-1.5 text-right tabular-nums">{{ shown(row).minutes ? hm(shown(row).minutes) : '' }}</td>
                         <td class="px-3 py-1.5">

@@ -23,6 +23,16 @@ class DtrAdjustment extends Model
         return ['date' => 'date:Y-m-d', 'entered_by_employee' => 'boolean', 'verified_at' => 'datetime'];
     }
 
+    /** The hours worked an employee entered instead of times, as 8 or 7.5; null when there are none. */
+    public function hours(): int|float|null
+    {
+        if ($this->worked_minutes === null) {
+            return null;
+        }
+
+        return $this->worked_minutes % 60 === 0 ? intdiv($this->worked_minutes, 60) : round($this->worked_minutes / 60, 2);
+    }
+
     /** @return BelongsTo<Employee, $this> */
     public function employee(): BelongsTo
     {

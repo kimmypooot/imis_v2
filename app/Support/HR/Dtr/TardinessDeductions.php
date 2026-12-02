@@ -117,6 +117,7 @@ class TardinessDeductions
                         'date' => $day['date'],
                         'time_in' => $day['adjustment']['time_in'],
                         'time_out' => $day['adjustment']['time_out'],
+                        'hours' => $day['adjustment']['hours'],
                         'remark' => $day['adjustment']['remark'],
                         'minutes' => $day['late_minutes'] + $day['undertime_minutes'],
                         'verified' => $day['adjustment']['verified'],

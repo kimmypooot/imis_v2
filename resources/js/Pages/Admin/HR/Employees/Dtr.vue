@@ -61,7 +61,8 @@ const adjust = (row) => {
     form.date = row.date;
     // An adjustment already on the day comes back for editing; otherwise start from the punches.
     if (row.adjustment) {
-        form.kind = row.adjustment.kind;
+        // Hours an employee entered have no kind of their own here: HRD starts from a credit and changes it if needed.
+        form.kind = row.adjustment.kind === 'hours' ? 'credit' : row.adjustment.kind;
         form.time_in = row.adjustment.time_in ?? '';
         form.time_out = row.adjustment.time_out ?? '';
         form.remark = row.adjustment.remark;
