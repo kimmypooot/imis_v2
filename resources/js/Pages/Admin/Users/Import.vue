@@ -75,6 +75,10 @@ const rows = computed(() => (props.preview ? props.preview.rows.filter((row) => 
                     <li><strong class="text-text">Required:</strong> first_name, last_name and email.</li>
                     <li><strong class="text-text">sex:</strong> male or female · <strong class="text-text">birthday:</strong> YYYY-MM-DD.</li>
                     <li><strong class="text-text">office:</strong> the office's code, short name or name, as in Organizational Units.</li>
+                    <li>
+                        <strong class="text-text">position:</strong> the title, in words. <strong class="text-text">employment_status:</strong> Permanent, Temporary, Coterminous, Casual, Contractual, Job Order or Contract of Service (needs the plantilla.manage permission); leave blank to set it later.
+                        Casual, contractual, Job Order and Contract of Service staff hold no plantilla item: their position is their designation.
+                    </li>
                     <li><strong class="text-text">username:</strong> leave blank to make one the usual way (initials and surname).</li>
                     <li><strong class="text-text">roles:</strong> role names separated by semicolons. Super Administrator and office designations can't be imported.</li>
                 </ul>
@@ -112,6 +116,7 @@ const rows = computed(() => (props.preview ? props.preview.rows.filter((row) => 
                         <th>Email</th>
                         <th>Username</th>
                         <th>Office</th>
+                        <th>Status</th>
                         <th>Roles</th>
                         <th>Check</th>
                     </tr>
@@ -126,6 +131,7 @@ const rows = computed(() => (props.preview ? props.preview.rows.filter((row) => 
                             <span v-if="row.username_generated" class="block text-xs text-text-muted">made from the name</span>
                         </td>
                         <td>{{ row.office ?? '—' }}</td>
+                        <td>{{ row.employment_status ?? '—' }}</td>
                         <td>{{ row.roles.join(', ') || '—' }}</td>
                         <td>
                             <span v-if="!row.errors.length" class="inline-flex items-center gap-1 text-success-fg">

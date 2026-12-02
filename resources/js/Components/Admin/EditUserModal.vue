@@ -34,6 +34,7 @@ const props = defineProps({
     designationOptions: { type: Array, default: () => [] },
     honorificOptions: { type: Array, default: () => [] },
     plantillaItemOptions: { type: Array, default: () => [] },
+    employmentStatusOptions: { type: Array, default: () => [] },
     canAppoint: { type: Boolean, default: false },
     passwordRequirements: { type: Array, default: () => [] },
 });
@@ -56,6 +57,9 @@ const profileFields = (user) => ({
     email: user?.email ?? '',
     position: user?.position ?? '',
     plantilla_item_id: user?.plantilla_item_id ?? '',
+    // Shown only: the status lives on the employee record, and a non-plantilla person's designation is their position.
+    employment_status: user?.employment_status ?? '',
+    designation: props.employmentStatusOptions.find((option) => option.value === user?.employment_status)?.plantilla === false ? (user?.position ?? '') : '',
     sex: user?.sex ?? '',
     birthday: user?.birthday ?? '',
     organizational_unit_id: user?.organizational_unit_id ?? '',
@@ -237,6 +241,8 @@ const close = () => emit('close');
                                 :designation-options="designationOptions"
                                 :honorific-options="honorificOptions"
                                 :plantilla-item-options="plantillaItemOptions"
+                                :employment-status-options="employmentStatusOptions"
+                                status-locked
                                 :can-appoint="canAppoint"
                                 :can-designate="user.can.designation"
                                 id-prefix="edit"

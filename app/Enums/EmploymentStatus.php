@@ -40,6 +40,12 @@ enum EmploymentStatus: string
         return [self::Permanent, self::Temporary, self::Coterminous];
     }
 
+    /** Permanent, temporary and coterminous staff hold a plantilla item; the rest hold none. */
+    public function holdsPlantillaItem(): bool
+    {
+        return in_array($this, self::onPlantilla(), true);
+    }
+
     /**
      * The statuses that hold no plantilla item: casual and contractual
      * appointments, and Job Order / Contract of Service workers. They're

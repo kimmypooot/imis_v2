@@ -23,6 +23,7 @@ const props = defineProps({
     designationOptions: { type: Array, default: () => [] },
     honorificOptions: { type: Array, default: () => [] },
     plantillaItemOptions: { type: Array, default: () => [] },
+    employmentStatusOptions: { type: Array, default: () => [] },
     canAppoint: { type: Boolean, default: false },
     canDesignate: { type: Boolean, default: false },
 });
@@ -39,6 +40,8 @@ const blank = () => ({
     email: '',
     position: '',
     plantilla_item_id: '',
+    employment_status: '',
+    designation: '',
     sex: '',
     birthday: '',
     organizational_unit_id: '',
@@ -72,6 +75,8 @@ const submit = () => {
         ...data,
         organizational_unit_id: data.organizational_unit_id || null,
         plantilla_item_id: data.plantilla_item_id || null,
+        employment_status: data.employment_status || null,
+        designation: data.designation || null,
         office_designation: data.office_designation || null,
         sex: data.sex || null,
         birthday: data.birthday || null,
@@ -99,6 +104,7 @@ const submit = () => {
                 :designation-options="designationOptions"
                 :honorific-options="honorificOptions"
                 :plantilla-item-options="plantillaItemOptions"
+                :employment-status-options="employmentStatusOptions"
                 :can-appoint="canAppoint"
                 :can-designate="canDesignate"
                 id-prefix="add"
