@@ -118,10 +118,11 @@ class LearningDevelopmentManagementTest extends TestCase
         $this->actingAs($hrd)->post("/admin/hr/learning-development/reviews/{$record->id}/approve")->assertForbidden();
         $this->actingAs($hrd)->post("/admin/hr/employees/{$own->id}/learning-development", $this->training())->assertForbidden();
         $this->actingAs($hrd)->delete("/admin/hr/employees/{$own->id}/learning-development/{$record->id}")->assertForbidden();
+        // The bulk add is the one place HRD may include themselves.
         $this->actingAs($hrd)->post('/admin/hr/learning-development/bulk', [...$this->training(), 'employee_ids' => [$own->id]])
-            ->assertSessionHasErrors('employee_ids');
+            ->assertSessionHasNoErrors();
 
-        $this->assertSame(1, PdsLearningDevelopment::query()->count());
+        $this->assertSame(2, PdsLearningDevelopment::query()->count());
     }
 
     public function test_hrd_adds_edits_and_removes_on_someones_behalf(): void

@@ -59,13 +59,13 @@ const peopleError = computed(() => form.errors.employee_ids ?? Object.entries(fo
 
 <template>
     <Modal :open="open" title="Add a training for several employees" icon="users" tone="success" size="xl" @close="emit('close')">
-        <form id="ld-bulk-form" class="grid gap-6 lg:grid-cols-2" @submit.prevent="submit">
-            <fieldset class="grid content-start gap-4 sm:grid-cols-2">
+        <form id="ld-bulk-form" class="grid gap-6 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]" @submit.prevent="submit">
+            <fieldset class="grid min-w-0 content-start gap-4 sm:grid-cols-2">
                 <legend class="mb-2 text-sm font-semibold text-text sm:col-span-2">Training</legend>
                 <LdTrainingFields :form="form" :type-options="typeOptions" :modality-options="modalityOptions" id-prefix="ld-bulk" />
             </fieldset>
 
-            <fieldset>
+            <fieldset class="min-w-0">
                 <legend class="mb-2 text-sm font-semibold text-text">Who attended</legend>
                 <div class="flex flex-wrap items-center justify-between gap-3">
                     <label class="flex items-center gap-2 text-sm font-medium text-text">
@@ -83,7 +83,7 @@ const peopleError = computed(() => form.errors.employee_ids ?? Object.entries(fo
                         v-model="search"
                         type="search"
                         placeholder="Search name, office, position…"
-                        class="form-control w-full px-3 py-1.5 sm:w-64"
+                        class="form-control w-full px-3 py-1.5 sm:w-56"
                     />
                 </div>
 
