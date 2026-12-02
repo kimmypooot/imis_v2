@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Enums\AuditEvent;
+use App\Enums\EmploymentStatus;
 use App\Enums\LdApprovalStatus;
 use App\Enums\LdModality;
 use App\Enums\LdType;
@@ -49,6 +50,11 @@ class LearningDevelopmentController extends Controller
         return Inertia::render('Admin/HR/LearningDevelopment/Index', [
             'year' => $year,
             'years' => $years,
+            // One tab per employment status, in the usual order; the page shows those that have people.
+            'statusTabs' => [
+                ...array_map(fn (EmploymentStatus $status) => ['key' => $status->value, 'label' => $status->label()], EmploymentStatus::cases()),
+                ['key' => 'not_set', 'label' => 'Not set'],
+            ],
             'employees' => $employees->map(function (Employee $employee) use ($records, $viewer) {
                 $own = $records->get($employee->id, collect());
                 $approved = $own->where('approval_status', LdApprovalStatus::Approved);
@@ -61,6 +67,9 @@ class LearningDevelopmentController extends Controller
                     'unit' => $employee->user->organizationalUnit?->short_name ?: $employee->user->organizationalUnit?->name,
                     'separated' => $employee->isSeparated(),
                     'active' => $employee->user->isActive(),
+                    // The page keeps each employment status in a tab of its own.
+                    'status_key' => $employee->employment_status?->value ?? 'not_set',
+                    'status' => $employee->employment_status?->label() ?? 'Not set',
                     'trainings' => $approved->count(),
                     'hours' => (float) $approved->sum('hours'),
                     'pending' => $own->count() - $approved->count(),
