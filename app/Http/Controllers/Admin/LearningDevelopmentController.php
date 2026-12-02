@@ -64,7 +64,7 @@ class LearningDevelopmentController extends Controller
                     'trainings' => $approved->count(),
                     'hours' => (float) $approved->sum('hours'),
                     'pending' => $own->count() - $approved->count(),
-                    'can_manage' => $viewer->can('manageLd', $employee),
+                    'can_manage' => $viewer->can('bulkLd', $employee),
                 ];
             }),
             'pendingTotal' => $viewer->can('viewQueue', PdsLearningDevelopment::class)
@@ -89,8 +89,8 @@ class LearningDevelopmentController extends Controller
 
         // Every id must be a record this person may manage (never their own).
         if ($employees->count() !== count($validated['employee_ids'])
-            || $employees->contains(fn (Employee $employee) => ! $employee->user->isActive() || $request->user()->cannot('manageLd', $employee))) {
-            throw ValidationException::withMessages(['employee_ids' => 'Pick employees from the list (you cannot add to your own log).']);
+            || $employees->contains(fn (Employee $employee) => ! $employee->user->isActive() || $request->user()->cannot('bulkLd', $employee))) {
+            throw ValidationException::withMessages(['employee_ids' => 'Pick employees from the list.']);
         }
 
         ['created' => $created, 'skipped' => $skipped] = $records->createMany($employees, $validated, $request->user());
