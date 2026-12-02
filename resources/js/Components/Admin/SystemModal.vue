@@ -477,10 +477,7 @@ const canSaveDetails = computed(() => (isNew.value ? can('applications.create') 
                 form="system-form"
                 :variant="isNew ? 'success' : 'primary'"
                 :loading="form.processing"
-                :loading-text="isNew ? 'Adding…' : 'Saving…'"
-                :success="!isNew && form.recentlySuccessful && !form.isDirty"
-                success-text="Saved"
-                :disabled="!isNew && !form.isDirty && !form.recentlySuccessful"
+                :disabled="!isNew && !form.isDirty"
             >
                 {{ isNew ? 'Add System' : 'Save changes' }}
             </Button>

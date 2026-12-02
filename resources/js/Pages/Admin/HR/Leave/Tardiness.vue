@@ -149,7 +149,7 @@ const columns = computed(() => [
 
         <Card title="CSC Table IV (reference)" icon="documentText">
             <template #actions>
-                <Button variant="secondary" :icon="showTable ? 'eyeSlash' : 'eye'" :expanded="showTable" aria-controls="table-iv" @click="showTable = !showTable">
+                <Button variant="secondary" :icon="showTable ? 'eyeSlash' : 'eye'" :aria-expanded="showTable" aria-controls="table-iv" @click="showTable = !showTable">
                     {{ showTable ? 'Hide the table' : 'Show the table' }}
                 </Button>
             </template>
@@ -216,7 +216,7 @@ const columns = computed(() => [
                             </button>
                             <ul v-if="opened.includes(row.employee_id)" class="mt-1 space-y-0.5 text-text-muted">
                                 <li v-for="day in row.entered_days" :key="day.date">
-                                    {{ day.date }} · {{ day.time_in || '—' }} to {{ day.time_out || '—' }}{{ day.minutes ? ` (${day.minutes} min)` : '' }} · {{ day.remark }}
+                                    {{ day.date }} · {{ day.hours ? `${day.hours} ${day.hours === 1 ? 'hour' : 'hours'} worked` : `${day.time_in || '—'} to ${day.time_out || '—'}` }}{{ day.minutes ? ` (${day.minutes} min)` : '' }} · {{ day.remark }}
                                     <span :class="day.verified ? 'text-success-fg' : 'text-warning-fg'">{{ day.verified ? 'Verified' : 'Not verified' }}</span>
                                 </li>
                             </ul>

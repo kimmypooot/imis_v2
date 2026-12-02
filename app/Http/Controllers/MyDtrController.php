@@ -75,6 +75,7 @@ class MyDtrController extends Controller
             'entries.*.date' => ['required', 'date_format:Y-m-d', 'distinct'],
             'entries.*.time_in' => ['nullable', 'date_format:H:i'],
             'entries.*.time_out' => ['nullable', 'date_format:H:i'],
+            'entries.*.hours' => ['nullable', 'numeric', 'gt:0', 'max:24'],
         ]);
 
         $locked = DtrAdjustment::query()->where('employee_id', $employee->id)->where('entered_by_employee', false)
@@ -84,7 +85,16 @@ class MyDtrController extends Controller
         foreach ($data['entries'] as $entry) {
             $in = $entry['time_in'] ?? null;
             $out = $entry['time_out'] ?? null;
-            if (($in === null && $out === null) || $locked->contains($entry['date']) || ($in !== null && $out !== null && $out <= $in)) {
+            $hours = $entry['hours'] ?? null;
+            if ($locked->contains($entry['date']) || ($hours !== null && ($in !== null || $out !== null))) {
+                continue;
+            }
+            if ($hours !== null) {
+                $overrides[$entry['date']] = new DtrAdjustment(['employee_id' => $employee->id, 'date' => $entry['date'], 'kind' => 'hours', 'worked_minutes' => (int) round((float) $hours * 60), 'remark' => '', 'entered_by_employee' => true]);
+
+                continue;
+            }
+            if (($in === null && $out === null) || ($in !== null && $out !== null && $out <= $in)) {
                 continue;
             }
             $overrides[$entry['date']] = new DtrAdjustment(['employee_id' => $employee->id, 'date' => $entry['date'], 'kind' => 'times', 'time_in' => $in, 'time_out' => $out, 'remark' => '', 'entered_by_employee' => true]);
@@ -119,6 +129,7 @@ class MyDtrController extends Controller
             'entries.*.date' => ['required', 'date_format:Y-m-d', 'distinct'],
             'entries.*.time_in' => ['nullable', 'string', 'max:5'],
             'entries.*.time_out' => ['nullable', 'string', 'max:5'],
+            'entries.*.hours' => ['nullable', 'numeric', 'gt:0', 'max:24'],
             'entries.*.remark' => ['nullable', 'string', 'max:255'],
             'certify' => ['accepted'],
         ], ['certify.accepted' => 'Confirm that what you entered is true and correct.']);
@@ -126,14 +137,15 @@ class MyDtrController extends Controller
         $before = DtrAdjustment::query()->where('employee_id', $employee->id)->whereIn('date', array_column($data['entries'], 'date'))->get()->keyBy(fn (DtrAdjustment $row) => $row->date->toDateString());
         $result = $adjustments->saveByEmployee($employee, $data['entries'], $request->user());
 
-        $this->audit()->record(AuditEvent::DtrAdjustmentSaved, 'Entered their own DTR times and certified them as true and correct', $employee, [
+        $this->audit()->record(AuditEvent::DtrAdjustmentSaved, 'Entered their own DTR times or hours and certified them as true and correct', $employee, [
             'by_employee' => true,
             'entries' => collect($data['entries'])->map(fn (array $entry) => [
                 'date' => $entry['date'],
                 'time_in' => $entry['time_in'] ?? null,
                 'time_out' => $entry['time_out'] ?? null,
+                'hours' => $entry['hours'] ?? null,
                 'remark' => $entry['remark'] ?? null,
-                'replaced' => $before->has($entry['date']) ? ['time_in' => $before[$entry['date']]->time_in, 'time_out' => $before[$entry['date']]->time_out, 'remark' => $before[$entry['date']]->remark] : null,
+                'replaced' => $before->has($entry['date']) ? ['time_in' => $before[$entry['date']]->time_in, 'time_out' => $before[$entry['date']]->time_out, 'worked_minutes' => $before[$entry['date']]->worked_minutes, 'remark' => $before[$entry['date']]->remark] : null,
             ])->values()->all(),
         ]);
 
@@ -210,7 +222,8 @@ class MyDtrController extends Controller
 
     public function show(Request $request, DtrSheets $sheets, DtrSignatories $signatories): Response
     {
-        $month = DtrSheets::parseMonth($request->query('month'));
+        // Opens on last month: this month's DTR isn't generated until it ends.
+        $month = DtrSheets::parseMonth($request->query('month'), now()->startOfMonth()->subMonth());
         $employee = $request->user()->employee;
 
         return Inertia::render('Portal/MyDtr', $employee

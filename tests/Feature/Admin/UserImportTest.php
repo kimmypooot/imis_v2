@@ -107,6 +107,54 @@ class UserImportTest extends TestCase
         $this->assertSame('Engr. Juan Cruz', User::query()->where('email', 'juan@example.test')->value('name'));
     }
 
+    public function test_an_employment_status_column_sets_the_status_for_staff_with_no_plantilla_item(): void
+    {
+        Notification::fake();
+        $admin = $this->admin();
+        $admin->roles->first()->permissions()->attach(Permission::query()->firstOrCreate(['name' => 'plantilla.manage'], ['display_name' => 'Plantilla Manage']));
+        $header = 'First Name,Last Name,Email,Position,Employment Status
+';
+
+        $this->actingAs($admin)->post('/users/import/preview', ['file' => UploadedFile::fake()->createWithContent('people.csv', $header
+            .'Dan,Reyes,dan@example.test,Driver,Contract of Service
+'
+            .'Eve,Cruz,eve@example.test,Clerk,job_order
+'
+            .'Fay,Lim,fay@example.test,,Permanent
+'
+            .'Gus,Tan,gus@example.test,Aide,Volunteer
+'
+            .'Hal,Uy,hal@example.test,Aide,
+')]);
+        $preview = session('import_preview');
+        $rows = collect($preview['rows'])->keyBy('line');
+
+        $this->assertSame([[], [], [], 1, []], [$rows[2]['errors'], $rows[3]['errors'], $rows[4]['errors'], count($rows[5]['errors']), $rows[6]['errors']]);
+        $this->assertSame('Contract of Service', $rows[2]['employment_status']);
+
+        $this->actingAs($admin)->post('/users/import', ['token' => $preview['token']]);
+
+        $this->assertSame('contract_of_service', User::query()->where('email', 'dan@example.test')->sole()->employee->employment_status->value);
+        $this->assertSame('Driver', User::query()->where('email', 'dan@example.test')->value('position'));
+        $this->assertSame('job_order', User::query()->where('email', 'eve@example.test')->sole()->employee->employment_status->value);
+        $this->assertSame('permanent', User::query()->where('email', 'fay@example.test')->sole()->employee->employment_status->value);
+        $this->assertNull(User::query()->where('email', 'hal@example.test')->sole()->employee->employment_status);
+        $this->assertSame(0, User::query()->where('email', 'gus@example.test')->count());
+    }
+
+    public function test_setting_a_status_in_the_file_needs_plantilla_manage(): void
+    {
+        $file = UploadedFile::fake()->createWithContent('people.csv', 'First Name,Last Name,Email,Employment Status
+Dan,Reyes,dan@example.test,Casual
+');
+
+        $this->actingAs($this->admin())->post('/users/import/preview', ['file' => $file]);
+
+        $row = session('import_preview')['rows'][0];
+        $this->assertNotEmpty($row['errors']);
+        $this->assertStringContainsString('plantilla.manage', implode(' ', $row['errors']));
+    }
+
     public function test_files_without_the_required_columns_are_refused(): void
     {
         $file = UploadedFile::fake()->createWithContent('people.csv', "name,email\nJuan,juan@example.test\n");

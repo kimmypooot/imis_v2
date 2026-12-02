@@ -51,7 +51,7 @@ class UserImportController extends Controller
         }
 
         // Only what the page shows; the full rows stay in the cache for the import.
-        $preview['rows'] = array_map(fn (array $row) => array_intersect_key($row, array_flip(['line', 'name', 'email', 'office', 'roles', 'username', 'username_generated', 'errors'])), $preview['rows']);
+        $preview['rows'] = array_map(fn (array $row) => array_intersect_key($row, array_flip(['line', 'name', 'email', 'office', 'employment_status', 'roles', 'username', 'username_generated', 'errors'])), $preview['rows']);
 
         return back()->with('import_preview', $preview);
     }

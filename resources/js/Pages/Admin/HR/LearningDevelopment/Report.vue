@@ -46,6 +46,7 @@ const people = computed(() => new Set(props.rows.map((row) => row.employee_id)).
 // into the person, training and details cells.
 const columns = [
     { key: 'name', label: 'Employee' },
+    { key: 'status', label: 'Employment status' },
     { key: 'sex', label: 'Sex', value: (row) => row.sex ?? '', hidden: true },
     { key: 'position', label: 'Position', value: (row) => row.position ?? '', hidden: true },
     { key: 'office', label: 'Office', value: (row) => row.office ?? '', hidden: true },

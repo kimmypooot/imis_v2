@@ -121,6 +121,7 @@ class LdReports
                 'photo_url' => $record->employee->user->profile_photo_url,
                 'sex' => Sex::labelFor($record->employee->user->sex),
                 'position' => $record->employee->user->position,
+                'status' => $record->employee->employment_status?->label() ?? 'Not set',
                 'office' => $this->office($record->employee->user),
                 'title' => $record->title,
                 'sponsor' => $record->sponsor,

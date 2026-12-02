@@ -2,6 +2,8 @@
 
 namespace App\Support\Users;
 
+use App\Enums\EmploymentStatus;
+use App\Enums\PermissionName;
 use App\Enums\RoleName;
 use App\Http\Requests\User\Concerns\ProfileRules;
 use App\Http\Requests\User\Concerns\UsernameRules;
@@ -34,7 +36,7 @@ class UserImport
 
     public const MAX_ROWS = 500;
 
-    public const COLUMNS = ['honorific', 'first_name', 'middle_name', 'last_name', 'name_extension', 'sex', 'birthday', 'position', 'office', 'email', 'username', 'roles'];
+    public const COLUMNS = ['honorific', 'first_name', 'middle_name', 'last_name', 'name_extension', 'sex', 'birthday', 'position', 'employment_status', 'office', 'email', 'username', 'roles'];
 
     private const CACHE_MINUTES = 30;
 
@@ -46,7 +48,7 @@ class UserImport
     public static function template(): string
     {
         return implode(',', self::COLUMNS)."\r\n"
-            .",Juan,Santos,Dela Cruz,,male,1990-05-14,Administrative Officer II,HRD,juan.delacruz@example.gov.ph,,Supervisor\r\n";
+            .",Juan,Santos,Dela Cruz,,male,1990-05-14,Administrative Officer II,Permanent,HRD,juan.delacruz@example.gov.ph,,Supervisor\r\n";
     }
 
     /**
@@ -56,7 +58,7 @@ class UserImport
      */
     public function preview(UploadedFile $file, User $actor): array
     {
-        $rows = $this->checked($this->read($file));
+        $rows = $this->checked($this->read($file), $actor);
         $token = Str::random(32);
 
         Cache::put($this->cacheKey($actor, $token), $rows, now()->addMinutes(self::CACHE_MINUTES));
@@ -88,7 +90,7 @@ class UserImport
         $skipped = [];
 
         foreach (collect($rows)->where('errors', []) as $row) {
-            $recheck = $this->checked([$row['input']])[0];
+            $recheck = $this->checked([$row['input']], $actor)[0];
 
             if ($recheck['errors'] !== []) {
                 $skipped[] = ['line' => $row['line'], 'errors' => $recheck['errors']];
@@ -96,7 +98,14 @@ class UserImport
                 continue;
             }
 
-            ['user' => $user] = $this->accounts->create($recheck['profile'], $recheck['input']['username'] ?: null, $recheck['role_ids'], $sendPasswordLinks, ['source' => 'bulk import']);
+            ['user' => $user] = $this->accounts->create(
+                $recheck['profile'],
+                $recheck['input']['username'] ?: null,
+                $recheck['role_ids'],
+                $sendPasswordLinks,
+                array_filter(['source' => 'bulk import', 'employment_status' => $recheck['employment']['employment_status'] ?? null]),
+                $recheck['employment'],
+            );
             $created[] = ['line' => $row['line'], 'name' => $user->name, 'username' => $user->username];
         }
 
@@ -160,15 +169,23 @@ class UserImport
      * @param  array<int, array<string, string>>  $rows
      * @return array<int, array<string, mixed>>
      */
-    private function checked(array $rows): array
+    private function checked(array $rows, ?User $actor = null): array
     {
         $offices = OrganizationalUnit::query()->active()->workingOffices()->get(['id', 'code', 'short_name', 'name']);
         $roles = Role::query()->active()->where('name', '!=', RoleName::SuperAdmin->value)->get(['id', 'name', 'display_name']);
         $emails = collect($rows)->countBy(fn ($row) => Str::lower($row['email']));
         $usernames = collect($rows)->filter(fn ($row) => $row['username'] !== '')->countBy(fn ($row) => Usernames::normalize($row['username']));
 
-        return array_map(function (array $row) use ($offices, $roles, $emails, $usernames) {
+        return array_map(function (array $row) use ($offices, $roles, $emails, $usernames, $actor) {
             $errors = [];
+
+            // Setting a status is part of the appointment, like the position on the Add User form.
+            $status = $this->status($row['employment_status']);
+            if ($row['employment_status'] !== '' && $status === null) {
+                $errors[] = "Employment status \"{$row['employment_status']}\" not recognised (use ".implode(', ', array_map(fn (EmploymentStatus $case) => $case->label(), EmploymentStatus::cases())).').';
+            } elseif ($status !== null && ! $actor?->hasPermission(PermissionName::PlantillaManage->value)) {
+                $errors[] = 'You may not set the employment status: it is part of the appointment (needs plantilla.manage).';
+            }
 
             $office = $this->office($row['office'], $offices);
             if ($row['office'] !== '' && $office === null) {
@@ -221,6 +238,8 @@ class UserImport
                 'name' => User::composeName($profile['first_name'], null, $row['last_name'], null, $profile['honorific']),
                 'email' => $profile['email'],
                 'office' => $office ? ($office->short_name ?: $office->name) : null,
+                'employment_status' => $status?->label(),
+                'employment' => $status ? ['employment_status' => $status->value] : [],
                 'roles' => $roles->whereIn('id', $roleIds)->pluck('display_name')->values()->all(),
                 'username' => $row['username'] !== ''
                     ? Usernames::normalize($row['username'])
@@ -231,6 +250,14 @@ class UserImport
                 'errors' => array_values(array_unique($errors)),
             ];
         }, $rows);
+    }
+
+    /** A status by its value ("contract_of_service") or its label ("Contract of Service"), in any case. */
+    private function status(string $value): ?EmploymentStatus
+    {
+        $value = Str::lower(trim($value));
+
+        return collect(EmploymentStatus::cases())->first(fn (EmploymentStatus $case) => $value !== '' && in_array($value, [$case->value, Str::lower($case->label())], true));
     }
 
     /**

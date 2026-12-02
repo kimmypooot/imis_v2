@@ -40,6 +40,12 @@ enum EmploymentStatus: string
         return [self::Permanent, self::Temporary, self::Coterminous];
     }
 
+    /** Permanent, temporary and coterminous staff hold a plantilla item; the rest hold none. */
+    public function holdsPlantillaItem(): bool
+    {
+        return in_array($this, self::onPlantilla(), true);
+    }
+
     /**
      * The statuses that hold no plantilla item: casual and contractual
      * appointments, and Job Order / Contract of Service workers. They're
@@ -77,5 +83,24 @@ enum EmploymentStatus: string
             fn (self $case) => ['value' => $case->value, 'label' => $case->label()],
             self::cases(),
         );
+    }
+
+    /** The key of a record whose status hasn't been set yet, in lists filtered by status. */
+    public const NOT_SET = 'not_set';
+
+    /**
+     * Every status, then "Not set": what a list's status filter offers.
+     *
+     * @return array<int, array{value: string, label: string}>
+     */
+    public static function filterOptions(): array
+    {
+        return [...self::options(), ['value' => self::NOT_SET, 'label' => 'Not set']];
+    }
+
+    /** The status filter's key for an employee: the status value, or "not_set". */
+    public static function filterKey(?self $status): string
+    {
+        return $status?->value ?? self::NOT_SET;
     }
 }

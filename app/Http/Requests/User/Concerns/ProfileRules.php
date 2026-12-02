@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\User\Concerns;
 
+use App\Enums\EmploymentStatus;
 use App\Enums\OfficeDesignation;
 use App\Enums\PermissionName;
 use App\Enums\UserStatus;
@@ -46,6 +47,36 @@ trait ProfileRules
     private function plantillaItemRules(): array
     {
         return ['nullable', 'integer', Rule::exists('plantilla_items', 'id')->whereNull('abolished_at')];
+    }
+
+    /**
+     * The employment status chosen when adding someone: part of the
+     * appointment, so it needs plantilla.manage; and only plantilla staff
+     * hold a plantilla item (the others get a designation instead).
+     *
+     * @return array<int, mixed>
+     */
+    private function employmentStatusRules(): array
+    {
+        return ['nullable', Rule::enum(EmploymentStatus::class)];
+    }
+
+    private function validateEmploymentStatus(Validator $validator): void
+    {
+        $status = EmploymentStatus::tryFrom((string) $this->input('employment_status'));
+        if (! $status || $validator->errors()->has('employment_status')) {
+            return;
+        }
+
+        if (! $this->user()->hasPermission(PermissionName::PlantillaManage->value)) {
+            $validator->errors()->add('employment_status', 'You may not set the employment status: it is part of the appointment (needs plantilla.manage).');
+
+            return;
+        }
+
+        if (! $status->holdsPlantillaItem() && $this->filled('plantilla_item_id')) {
+            $validator->errors()->add('plantilla_item_id', "{$status->label()} staff hold no plantilla item. Give a designation instead.");
+        }
     }
 
     private function validatePlantillaItem(Validator $validator, ?User $target): void

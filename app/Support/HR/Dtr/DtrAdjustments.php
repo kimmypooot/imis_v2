@@ -48,7 +48,7 @@ class DtrAdjustments
 
         return DtrAdjustment::query()->updateOrCreate(
             ['employee_id' => $employee->id, 'date' => $date->toDateString()],
-            ['kind' => $kind, 'time_in' => $timeIn, 'time_out' => $timeOut, 'remark' => $remark, 'entered_by_employee' => false, 'verified_by' => null, 'verified_at' => null, 'created_by' => $actor->id],
+            ['kind' => $kind, 'time_in' => $timeIn, 'time_out' => $timeOut, 'worked_minutes' => null, 'remark' => $remark, 'entered_by_employee' => false, 'verified_by' => null, 'verified_at' => null, 'created_by' => $actor->id],
         );
     }
 
@@ -67,12 +67,14 @@ class DtrAdjustments
     }
 
     /**
-     * An employee's own in and out times for days on their sheet, certified
-     * by them as true and correct. Only `times`, never a credit or a travel
-     * day; a day HRD adjusted stays HRD's; a row with both times empty
-     * takes back the employee's earlier entry. All or none are saved.
+     * An employee's own entries for days on their sheet, certified by them as
+     * true and correct: in and out times (`times`), or the hours they worked
+     * (`hours`, for a day on an Office Order), never both on one day and never
+     * a credit or a travel day. A day HRD adjusted stays HRD's; a row with no
+     * times and no hours takes back the employee's earlier entry. All or none
+     * are saved.
      *
-     * @param  list<array{date: string, time_in: ?string, time_out: ?string, remark: ?string}>  $entries
+     * @param  list<array{date: string, time_in?: ?string, time_out?: ?string, hours?: int|float|string|null, remark?: ?string}>  $entries
      * @return array{saved: list<DtrAdjustment>, removed: int}
      */
     public function saveByEmployee(Employee $employee, array $entries, User $actor): array
@@ -104,15 +106,21 @@ class DtrAdjustments
                     continue;
                 }
                 $remark = trim((string) ($entry['remark'] ?? ''));
+                $hours = $entry['hours'] ?? null;
+                $hasHours = $hours !== null && trim((string) $hours) !== '';
 
-                if ($timeIn === null && $timeOut === null) {
+                if ($timeIn === null && $timeOut === null && ! $hasHours) {
                     $plan[] = ['remove', $existing];
+                } elseif ($hasHours && ($timeIn !== null || $timeOut !== null)) {
+                    $errors[] = "{$day}: give either the times or the hours worked, not both.";
+                } elseif ($hasHours && (! is_numeric($hours) || $hours <= 0 || $hours > 24)) {
+                    $errors[] = "{$day}: the hours worked must be more than 0 and at most 24.";
                 } elseif ($timeIn !== null && $timeOut !== null && $timeOut <= $timeIn) {
                     $errors[] = "{$day}: the time out must be after the time in.";
                 } elseif ($remark === '' || mb_strlen($remark) > 255) {
                     $errors[] = "{$day}: give a reason in 255 characters or less.";
                 } else {
-                    $plan[] = ['save', $date, $timeIn, $timeOut, $remark];
+                    $plan[] = $hasHours ? ['save', $date, null, null, $remark, (int) round((float) $hours * 60)] : ['save', $date, $timeIn, $timeOut, $remark, null];
                 }
             }
         }
@@ -137,7 +145,7 @@ class DtrAdjustments
 
                 $saved[] = DtrAdjustment::query()->updateOrCreate(
                     ['employee_id' => $employee->id, 'date' => $step[1]->toDateString()],
-                    ['kind' => 'times', 'time_in' => $step[2], 'time_out' => $step[3], 'remark' => $step[4], 'entered_by_employee' => true, 'verified_by' => null, 'verified_at' => null, 'created_by' => $actor->id],
+                    ['kind' => $step[5] === null ? 'times' : 'hours', 'time_in' => $step[2], 'time_out' => $step[3], 'worked_minutes' => $step[5], 'remark' => $step[4], 'entered_by_employee' => true, 'verified_by' => null, 'verified_at' => null, 'created_by' => $actor->id],
                 );
             }
 

@@ -37,7 +37,7 @@ class DtrSheetsTest extends TestCase
         $this->assertSame($employee->user->name, $sheets['employee']['name']);
         $this->assertCount(1, $sheets['sheets']);
         $sheet = $sheets['sheets'][0];
-        $this->assertSame(['October 1-31', 'SFO', $cww->name, 'Eleonor Garcia', 31], [$sheet['period'], $sheet['unit'], $sheet['schedule'], $sheet['head'], count($sheet['rows'])]);
+        $this->assertSame(['October 1-31, 2026', 'SFO', $cww->name, 'Eleonor Garcia', 31], [$sheet['period'], $sheet['unit'], $sheet['schedule'], $sheet['head'], count($sheet['rows'])]);
         $this->assertSame(['2026-10-01', '2026-10-31'], [$sheet['from'], $sheet['to']]);
     }
 
@@ -54,8 +54,8 @@ class DtrSheetsTest extends TestCase
         $sheets = (new DtrSheets)->forMonth($employee, Carbon::parse('2026-10-01'))['sheets'];
 
         $this->assertCount(2, $sheets);
-        $this->assertSame(['October 1-18', 'MSD', 'Acting MSD Head'], [$sheets[0]['period'], $sheets[0]['unit'], $sheets[0]['head']]);
-        $this->assertSame(['October 19-31', 'PSED', 'Banello Gabon'], [$sheets[1]['period'], $sheets[1]['unit'], $sheets[1]['head']]);
+        $this->assertSame(['October 1-18, 2026', 'MSD', 'Acting MSD Head'], [$sheets[0]['period'], $sheets[0]['unit'], $sheets[0]['head']]);
+        $this->assertSame(['October 19-31, 2026', 'PSED', 'Banello Gabon'], [$sheets[1]['period'], $sheets[1]['unit'], $sheets[1]['head']]);
     }
 
     public function test_a_past_sheet_gets_the_regular_head_not_todays_officer_in_charge(): void
@@ -107,7 +107,7 @@ class DtrSheetsTest extends TestCase
 
         $sheet = (new DtrSheets)->forRange($employee, Carbon::parse('2026-10-19'), Carbon::parse('2026-10-31'));
 
-        $this->assertSame(['October 19-31', 13, 'MSD'], [$sheet['period'], count($sheet['rows']), $sheet['unit']]);
+        $this->assertSame(['October 19-31, 2026', 13, 'MSD'], [$sheet['period'], count($sheet['rows']), $sheet['unit']]);
     }
 
     private function employee(OrganizationalUnit $unit): Employee

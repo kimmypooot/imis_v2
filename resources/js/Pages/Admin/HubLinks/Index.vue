@@ -104,7 +104,7 @@ const removeOverride = async (override) => {
         :breadcrumbs="[{ label: 'Home', href: '/admin' }, { label: 'Hub Links Sync' }]"
     >
         <template #actions>
-            <Button variant="primary" icon="refresh" :loading="busy === 'all'" loading-text="Checking…" @click="checkAll">Check all</Button>
+            <Button variant="primary" icon="refresh" :loading="busy === 'all'" @click="checkAll">Check all</Button>
         </template>
     </PageHeader>
 
@@ -142,7 +142,7 @@ const removeOverride = async (override) => {
                         <ActionButton icon="database" :label="row.database_name ? 'Edit database' : 'Set a database'" @click="editDatabase(row)" />
                         <ActionButton v-if="row.report" icon="eye" label="Details" @click="openId = row.id" />
                         <ActionButton v-if="row.database_name" icon="refresh" label="Check" :disabled="busy !== null" @click="check(row)" />
-                        <Button v-if="row.status === 'to_change'" variant="primary" class="!px-3 !py-1 text-xs" :loading="busy === `sync-${row.id}`" loading-text="Syncing…" @click="sync(row)">
+                        <Button v-if="row.status === 'to_change'" variant="primary" class="!px-3 !py-1 text-xs" :loading="busy === `sync-${row.id}`" @click="sync(row)">
                             Sync
                         </Button>
                     </div>
@@ -231,7 +231,7 @@ const removeOverride = async (override) => {
         </form>
         <template #footer>
             <Button variant="secondary" @click="databaseSystem = null">Cancel</Button>
-            <Button type="submit" form="hub-database-form" variant="primary" :loading="databaseForm.processing" loading-text="Saving…">Save</Button>
+            <Button type="submit" form="hub-database-form" variant="primary" :loading="databaseForm.processing">Save</Button>
         </template>
     </Modal>
 </template>

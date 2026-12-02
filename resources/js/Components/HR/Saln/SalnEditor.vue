@@ -533,9 +533,7 @@ const printNew = () => save(() => form.post(props.generateUrl, { preserveScroll:
             <p class="mr-auto text-sm" :class="form.isDirty ? 'text-warning-fg' : 'text-text-muted'" aria-live="polite">
                 {{ form.isDirty ? 'Unsaved changes' : form.recentlySuccessful ? 'Saved' : 'All changes saved' }}
             </p>
-            <Button type="submit" variant="outline" icon="check" :loading="form.processing" :success="form.recentlySuccessful" success-text="Saved" :disabled="!form.isDirty && !form.recentlySuccessful">
-                Save draft
-            </Button>
+            <Button type="submit" variant="outline" icon="check" :loading="form.processing" :disabled="!form.isDirty">Save draft</Button>
             <Button variant="primary" icon="printer" :loading="form.processing" @click="printNew">Save and prepare printout</Button>
         </div>
     </form>

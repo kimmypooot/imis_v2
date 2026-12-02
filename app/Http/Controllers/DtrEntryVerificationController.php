@@ -25,6 +25,7 @@ class DtrEntryVerificationController extends Controller
                 'date' => $row->date->toDateString(),
                 'time_in' => $row->time_in ? substr($row->time_in, 0, 5) : null,
                 'time_out' => $row->time_out ? substr($row->time_out, 0, 5) : null,
+                'hours' => $row->hours(),
                 'remark' => $row->remark,
                 'entered_at' => $row->updated_at?->toIso8601String(),
             ])->values()->all(),

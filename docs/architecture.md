@@ -5402,6 +5402,25 @@ Seven independent features; none has a legacy counterpart.
 - Not importable: office designations and the Super Administrator role.
   `users.create`. Audited per account (`source: bulk import`) and as
   `user.imported`.
+- **Employment status** (optional `employment_status` column, value or
+  label; needs `plantilla.manage` since it is part of the appointment): the
+  employee record starts with it instead of "Not set". `position` stays the
+  title in words, which is the designation of casual, contractual, Job
+  Order and Contract of Service staff.
+
+### Employment status on Add User (`StoreUserRequest`, `UserProfileFields`)
+- The form asks for the employment status (needs `plantilla.manage`).
+  Permanent, temporary and coterminous staff pick the plantilla item they
+  hold, as before. Casual, contractual, Job Order and Contract of Service
+  staff hold no item (`EmploymentStatus::holdsPlantillaItem()`): the form
+  asks for a **designation** instead, saved as the account's position, and
+  the server refuses a plantilla item for them.
+- The status goes to the new employee record (`AccountCreator`'s
+  `$employment`); with none, it stays "Not set" as before. HR records the
+  contract dates later on the Non-Plantilla page, whose saved contract then
+  keeps the status and position in step.
+- Edit User shows the status and a non-plantilla designation read-only: the
+  status is kept on the employee record.
 
 ### Notification settings (`/account/notifications`, `Support/Notifications/NotificationPreferences`)
 - Everything shows under the bell; per kind (leave, HR requests, and for

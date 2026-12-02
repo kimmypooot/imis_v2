@@ -4,7 +4,7 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Notes the buttons showing what they are doing in 3.0.0-beta.3's What's New (the December draft).
+ * Notes the employment status tabs on Learning & Development in 3.0.0-beta.3's What's New (the December draft).
  * Nothing is added twice, and a published release keeps its notes.
  */
 return new class extends Migration
@@ -51,7 +51,7 @@ return new class extends Migration
     private static function items(): array
     {
         return [
-            ['improvement', 'Buttons show what they are doing: Save turns to Saving… with a spinner, then briefly to a check and Saved; show and hide buttons turn their arrow, and a filter button turns to a close icon while the filter is on.'],
+            ['improvement', 'Learning & Development lists employees in a tab for each employment status (Permanent, Contract of Service and so on), each with its own totals. Adding a training for several employees has the same tabs, and people ticked in any of them are added together.'],
         ];
     }
 };

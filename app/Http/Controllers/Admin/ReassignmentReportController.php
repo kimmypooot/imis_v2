@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Enums\AssignmentKind;
+use App\Enums\EmploymentStatus;
 use App\Http\Controllers\Controller;
 use App\Models\Employee;
 use App\Models\EmployeeAssignment;
@@ -33,6 +34,7 @@ class ReassignmentReportController extends Controller
             'to' => ['nullable', 'date', 'after_or_equal:from'],
             'kind' => ['nullable', Rule::enum(AssignmentKind::class)],
             'office' => ['nullable', 'integer', 'exists:organizational_units,id'],
+            'status' => ['nullable', Rule::in(array_column(EmploymentStatus::filterOptions(), 'value'))],
         ]);
 
         $asOf = Carbon::parse($filters['as_of'] ?? today())->startOfDay();
@@ -40,10 +42,14 @@ class ReassignmentReportController extends Controller
         $to = Carbon::parse($filters['to'] ?? today()->endOfYear())->startOfDay();
         $office = isset($filters['office']) ? (int) $filters['office'] : null;
 
-        $employees = Employee::query()->visibleTo($request->user())->with('user.organizationalUnit')->get();
+        $status = $filters['status'] ?? null;
+        $employees = Employee::query()->visibleTo($request->user())->with('user.organizationalUnit')->get()
+            ->when($status, fn ($employees) => $employees->filter(fn (Employee $employee) => EmploymentStatus::filterKey($employee->employment_status) === $status)->values());
+        $statusOf = $employees->mapWithKeys(fn (Employee $employee) => [$employee->id => $employee->employment_status?->label() ?? 'Not set']);
 
         $stations = $assignments->stationsOn($employees, $asOf)
             ->reject(fn (array $row) => $row['separated'])
+            ->map(fn (array $row) => [...$row, 'status' => $statusOf[$row['employee_id']] ?? 'Not set'])
             ->when($office, fn ($rows) => $rows->where('office_id', $office))
             ->sortBy('name', SORT_NATURAL | SORT_FLAG_CASE)
             ->values();
@@ -61,6 +67,7 @@ class ReassignmentReportController extends Controller
                 ...$assignments->present($entry, $request->user()),
                 'employee_id' => $entry->employee_id,
                 'name' => $entry->employee->user->name,
+                'status' => $entry->employee->employment_status?->label() ?? 'Not set',
                 'photo_url' => $entry->employee->user->profile_photo_url,
             ]);
 
@@ -71,10 +78,12 @@ class ReassignmentReportController extends Controller
                 'to' => $to->toDateString(),
                 'kind' => $filters['kind'] ?? null,
                 'office' => $office,
+                'status' => $status,
             ],
             'stations' => $stations,
             'movements' => $movements,
             'kindOptions' => AssignmentKind::options(),
+            'statusOptions' => EmploymentStatus::filterOptions(),
             'officeOptions' => OrganizationalUnit::query()->workingOffices()->inOrder()->get()
                 ->map(fn (OrganizationalUnit $unit) => ['value' => $unit->id, 'label' => $unit->name]),
         ]);

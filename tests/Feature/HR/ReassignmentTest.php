@@ -234,6 +234,26 @@ class ReassignmentTest extends TestCase
             ->assertInertia(fn (Assert $page) => $page->has('stations', 0)->has('movements', 0));
     }
 
+    public function test_the_report_shows_employment_status_and_filters_by_it(): void
+    {
+        $hr = $this->hr();
+        $this->employee->forceFill(['employment_status' => 'permanent'])->save();
+        $this->actingAs($hr)->post($this->url(), $this->movement(['effective_date' => '2026-02-01']));
+        $viewer = $this->userWith(['employees.view']);
+
+        $this->actingAs($viewer)->get('/admin/hr/reassignments?as_of=2026-05-10&from=2026-01-01&to=2026-12-31')
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('stations.0.status', 'Permanent')
+                ->where('movements.0.status', 'Permanent')
+                ->where('statusOptions', fn ($options) => collect($options)->pluck('value')->first() === 'permanent' && collect($options)->pluck('value')->last() === 'not_set'));
+
+        $this->actingAs($viewer)->get('/admin/hr/reassignments?as_of=2026-05-10&from=2026-01-01&to=2026-12-31&status=permanent')
+            ->assertInertia(fn (Assert $page) => $page->where('filters.status', 'permanent')->has('stations', 1)->has('movements', 1));
+        $this->actingAs($viewer)->get('/admin/hr/reassignments?as_of=2026-05-10&from=2026-01-01&to=2026-12-31&status=contract_of_service')
+            ->assertInertia(fn (Assert $page) => $page->has('stations', 0)->has('movements', 0));
+        $this->actingAs($viewer)->get('/admin/hr/reassignments?status=nonsense')->assertSessionHasErrors('status');
+    }
+
     private function url(): string
     {
         return "/admin/hr/employees/{$this->employee->id}/assignments";

@@ -227,6 +227,39 @@ class LearningDevelopmentManagementTest extends TestCase
                 ->where('pendingTotal', null));
     }
 
+    public function test_each_person_carries_their_actual_employment_status_for_the_tabs(): void
+    {
+        $people = collect(['permanent', 'temporary', 'coterminous', 'casual', 'contractual', 'job_order', 'contract_of_service', null])
+            ->mapWithKeys(fn (?string $status) => [($status ?? 'not_set') => Employee::factory()->create(['employment_status' => $status])]);
+
+        $this->actingAs($this->userWith(['ld.view']))->get('/admin/hr/learning-development')
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('statusTabs', [
+                    ['key' => 'permanent', 'label' => 'Permanent'],
+                    ['key' => 'temporary', 'label' => 'Temporary'],
+                    ['key' => 'coterminous', 'label' => 'Coterminous'],
+                    ['key' => 'casual', 'label' => 'Casual'],
+                    ['key' => 'contractual', 'label' => 'Contractual'],
+                    ['key' => 'job_order', 'label' => 'Job Order'],
+                    ['key' => 'contract_of_service', 'label' => 'Contract of Service'],
+                    ['key' => 'not_set', 'label' => 'Not set'],
+                ])
+                ->where('employees', fn ($employees) => $people->every(fn (Employee $employee, string $key) => collect($employees)->firstWhere('id', $employee->id)['status_key'] === $key)
+                    && collect($employees)->firstWhere('id', $people['contract_of_service']->id)['status'] === 'Contract of Service'));
+    }
+
+    public function test_a_bulk_add_can_include_staff_of_different_statuses_together(): void
+    {
+        $hrd = $this->userWith(['ld.manage']);
+        $permanent = Employee::factory()->create(['employment_status' => 'permanent']);
+        $cos = Employee::factory()->create(['employment_status' => 'contract_of_service']);
+
+        $this->actingAs($hrd)->post('/admin/hr/learning-development/bulk', [...$this->training(), 'employee_ids' => [$permanent->id, $cos->id]])
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame(2, PdsLearningDevelopment::query()->count());
+    }
+
     public function test_the_employee_page_links_to_the_log_and_reviewers_open_certificates(): void
     {
         $employee = Employee::factory()->create();

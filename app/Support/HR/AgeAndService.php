@@ -2,6 +2,7 @@
 
 namespace App\Support\HR;
 
+use App\Enums\EmploymentStatus;
 use App\Models\Employee;
 use App\Models\PlantillaAppointment;
 use Illuminate\Support\Carbon;
@@ -44,17 +45,22 @@ class AgeAndService
         $loyalty = app(LoyaltyAwards::class);
 
         return $staff->map(function (Employee $employee) use ($governmentStarts, $loyalty) {
+            // Job Order and Contract of Service workers aren't government employees: no GSIS retirement, no loyalty award.
+            $covered = ! in_array($employee->employment_status, [EmploymentStatus::JobOrder, EmploymentStatus::ContractOfService], true);
             $birthday = $employee->user->birthday;
             $next = $birthday ? $this->nextAnniversary($birthday) : null;
-            $optional = $birthday ? $this->anniversaryAt($birthday, self::OPTIONAL_RETIREMENT_AGE) : null;
-            $compulsory = $birthday ? $this->anniversaryAt($birthday, self::COMPULSORY_RETIREMENT_AGE) : null;
+            $optional = $birthday && $covered ? $this->anniversaryAt($birthday, self::OPTIONAL_RETIREMENT_AGE) : null;
+            $compulsory = $birthday && $covered ? $this->anniversaryAt($birthday, self::COMPULSORY_RETIREMENT_AGE) : null;
             $government = $governmentStarts[$employee->id] ?? null;
             $governmentMonths = $government && $government->lte($this->today) ? (int) $government->diffInMonths($this->today) : null;
-            $csc = $loyalty->summary($employee, $this->today);
+            $csc = $covered ? $loyalty->summary($employee, $this->today) : null;
             $unit = $employee->user->organizationalUnit;
 
             return [
                 'employee_id' => $employee->id,
+                'status_key' => EmploymentStatus::filterKey($employee->employment_status),
+                'status' => $employee->employment_status?->label() ?? 'Not set',
+                'covered' => $covered,
                 'name' => $employee->user->name,
                 'list_name' => $employee->user->list_name,
                 'photo_url' => $employee->user->profile_photo_url,
@@ -107,7 +113,7 @@ class AgeAndService
             'retiring_12' => $rows->filter(fn (array $row) => $row['compulsory_retirement'] && (
                 $row['compulsory_retirement'] <= $soon || ($row['optional_retirement'] > $today && $row['optional_retirement'] <= $soon)
             ))->sortBy('compulsory_retirement'),
-            'retirement_age' => $rows->filter(fn (array $row) => $row['age'] !== null && $row['age'] >= self::OPTIONAL_RETIREMENT_AGE)
+            'retirement_age' => $rows->filter(fn (array $row) => $row['covered'] && $row['age'] !== null && $row['age'] >= self::OPTIONAL_RETIREMENT_AGE)
                 ->sortBy([['age', 'desc'], ['list_name', 'asc']]),
             'loyalty_year' => $byName($rows->filter(fn (array $row) => $row['award_this_year'] !== null)),
             default => $byName($rows),

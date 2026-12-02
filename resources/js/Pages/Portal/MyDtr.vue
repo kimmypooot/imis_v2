@@ -100,10 +100,12 @@ const previews = ref({});
 let previewTimer = null;
 let previewRun = 0;
 const xsrfToken = () => decodeURIComponent(document.cookie.split('; ').find((part) => part.startsWith('XSRF-TOKEN='))?.split('=')[1] ?? '');
+// The hours worked, or null when the box is empty.
+const hoursOf = (value) => (value === '' || value == null ? null : Number(value));
 const loadPreviews = async () => {
     const entries = Object.keys(drafts)
-        .filter((date) => drafts[date].in !== base[date].in || drafts[date].out !== base[date].out)
-        .map((date) => ({ date, time_in: drafts[date].in || null, time_out: drafts[date].out || null }));
+        .filter((date) => ['in', 'out', 'hours'].some((field) => drafts[date][field] !== base[date][field]))
+        .map((date) => ({ date, time_in: drafts[date].in || null, time_out: drafts[date].out || null, hours: hoursOf(drafts[date].hours) }));
     if (!entries.length) {
         previews.value = {};
         return;
@@ -123,7 +125,7 @@ const loadPreviews = async () => {
     }
 };
 watch(
-    () => Object.values(drafts).map((draft) => `${draft.in}|${draft.out}`).join(','),
+    () => Object.values(drafts).map((draft) => `${draft.in}|${draft.out}|${draft.hours}`).join(','),
     () => {
         window.clearTimeout(previewTimer);
         previewTimer = window.setTimeout(loadPreviews, 250);
@@ -136,7 +138,7 @@ const startEdit = (sheet) => {
     Object.keys(drafts).forEach((key) => delete drafts[key]);
     for (const row of sheet.rows) {
         if (canEnter(row)) {
-            base[row.date] = { in: row.in ?? '', out: row.out ?? '', remark: row.adjustment?.by_employee ? row.adjustment.remark : '' };
+            base[row.date] = { in: row.in ?? '', out: row.out ?? '', hours: row.adjustment?.by_employee ? (row.adjustment.hours ?? '') : '', remark: row.adjustment?.by_employee ? row.adjustment.remark : '' };
             drafts[row.date] = { ...base[row.date] };
         }
     }
@@ -155,11 +157,23 @@ const changes = computed(() => {
     if (!sheet) return [];
 
     return Object.keys(drafts)
-        .filter((date) => ['in', 'out', 'remark'].some((field) => drafts[date][field] !== base[date][field]))
-        // Clearing both times on a day with no entry of yours changes nothing.
-        .filter((date) => drafts[date].in || drafts[date].out || hadEntry(sheet, date))
-        .map((date) => ({ date, time_in: drafts[date].in || null, time_out: drafts[date].out || null, remark: drafts[date].remark }))
+        .filter((date) => ['in', 'out', 'hours', 'remark'].some((field) => drafts[date][field] !== base[date][field]))
+        // Clearing the times and hours on a day with no entry of yours changes nothing.
+        .filter((date) => drafts[date].in || drafts[date].out || hoursOf(drafts[date].hours) || hadEntry(sheet, date))
+        .map((date) => ({ date, time_in: drafts[date].in || null, time_out: drafts[date].out || null, hours: hoursOf(drafts[date].hours), remark: drafts[date].remark }))
         .sort((a, b) => a.date.localeCompare(b.date));
+});
+// Days with a reason typed but no time in or out: they are not saved, so say so instead of leaving Save disabled without a word.
+const reasonOnly = computed(() =>
+    Object.keys(drafts)
+        .filter((date) => drafts[date].remark !== base[date].remark && !drafts[date].in && !drafts[date].out && !hoursOf(drafts[date].hours) && !hadEntry(props.sheets.find((item) => item.from === editingFrom.value), date))
+        .sort(),
+);
+const saveHint = computed(() => {
+    if (changes.value.length) return '';
+    if (reasonOnly.value.length) return `Add the time in and time out, or the hours worked, for ${reasonOnly.value.map(dayLabel).join(', ')}: a reason alone isn't saved.`;
+
+    return 'Enter a time in and time out, or the hours worked, for a day first. A time counts once the hour, minutes and AM/PM are all filled in.';
 });
 const askToConfirm = () => {
     adjustForm.certify = false;
@@ -169,6 +183,11 @@ const askToConfirm = () => {
 const saveEntries = () => {
     adjustForm.entries = changes.value;
     adjustForm.post('/my/dtr/adjustments', { preserveScroll: true, onSuccess: stopEdit });
+};
+const entryLabel = (item) => {
+    if (item.hours) return `${item.hours} ${item.hours === 1 ? 'hour' : 'hours'} worked`;
+
+    return item.time_in || item.time_out ? `${clockLabel(item.time_in)} to ${clockLabel(item.time_out)}` : 'Take back my entry';
 };
 const clockLabel = (value) => {
     if (!value) return '—';
@@ -202,7 +221,10 @@ const submit = () => form.post('/my/dtr/sign', { preserveScroll: true, onSuccess
             <template #actions>
                 <template v-if="editingFrom === sheet.from">
                     <Button variant="secondary" icon="close" @click="stopEdit">Cancel</Button>
-                    <Button icon="check" :disabled="!changes.length" @click="askToConfirm">Save {{ changes.length || '' }} {{ changes.length === 1 ? 'change' : 'changes' }}</Button>
+                    <Tooltip v-if="!changes.length" :label="saveHint">
+                        <Button icon="check" disabled>Save changes</Button>
+                    </Tooltip>
+                    <Button v-else icon="check" @click="askToConfirm">Save {{ changes.length }} {{ changes.length === 1 ? 'change' : 'changes' }}</Button>
                 </template>
                 <Button v-else-if="!editingFrom" variant="secondary" icon="pencil" @click="startEdit(sheet)">Edit my entries</Button>
                 <Button v-if="needsSigning(sheet) && hasSignature && !editingFrom" variant="success" icon="pencil" @click="openSign(sheet)">{{ sheet.signature ? 'Sign again' : 'Sign this DTR' }}</Button>
@@ -248,8 +270,9 @@ const submit = () => form.post('/my/dtr/sign', { preserveScroll: true, onSuccess
                 To sign this sheet, first <Link href="/my/employee-record" class="text-link hover:underline">save your e-signature</Link>.
             </p>
             <p v-if="editingFrom === sheet.from" class="mb-3 rounded-md border border-info-border bg-info-bg px-3 py-2 text-sm text-text">
-                Enter your actual time in and out for a day where a punch is missing or wrong, with a reason. Your fingerprint punches are never changed: what you enter is kept beside them, shown as "Employee-entered" on the printed form, and HRD can see it. Days HRD adjusted, and months already charged to leave credits, are locked. Your supervisor or office head verifies what you enter. Clear both times to take back an entry of yours.
+                Enter your actual time in and out for a day where a punch is missing or wrong, with a reason. For a day on an Office Order, enter the hours you worked instead of times: it counts up to the hours your schedule requires that day, and any shortfall is undertime. Your fingerprint punches are never changed: what you enter is kept beside them, shown as "Employee-entered" on the printed form, and HRD can see it. Days HRD adjusted, and months already charged to leave credits, are locked. Your supervisor or office head verifies what you enter. Clear both times to take back an entry of yours.
             </p>
+            <p v-if="editingFrom === sheet.from && reasonOnly.length" class="mb-3 rounded-md border border-warning-border bg-warning-bg px-3 py-2 text-sm text-text" role="status">{{ saveHint }}</p>
             <DtrSheetTable :rows="sheet.rows" :totals="sheet.totals" :editing="editingFrom === sheet.from" :drafts="drafts" :previews="previews" :earliest="earliestEntry" file-leave />
         </Card>
     </div>
@@ -260,7 +283,7 @@ const submit = () => form.post('/my/dtr/sign', { preserveScroll: true, onSuccess
             <ul class="max-h-56 divide-y divide-border overflow-y-auto rounded-md border border-border text-sm">
                 <li v-for="item in changes" :key="item.date" class="px-3 py-2">
                     <span class="font-medium">{{ dayLabel(item.date) }}</span>
-                    <span class="ml-2 tabular-nums">{{ item.time_in || item.time_out ? `${clockLabel(item.time_in)} to ${clockLabel(item.time_out)}` : 'Take back my entry' }}</span>
+                    <span class="ml-2 tabular-nums">{{ entryLabel(item) }}</span>
                     <span v-if="item.remark" class="block text-xs text-text-muted">{{ item.remark }}</span>
                 </li>
             </ul>
@@ -272,6 +295,7 @@ const submit = () => form.post('/my/dtr/sign', { preserveScroll: true, onSuccess
         </form>
         <template #footer>
             <Button variant="secondary" icon="close" @click="confirming = false">Go back</Button>
+            <p v-if="!adjustForm.certify" class="mr-auto text-xs text-text-muted">Tick the box above to certify your entries, then save.</p>
             <Button type="submit" form="dtr-entries-form" :loading="adjustForm.processing" :disabled="!adjustForm.certify">Yes, save them</Button>
         </template>
     </Modal>

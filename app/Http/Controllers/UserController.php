@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Enums\AuditEvent;
+use App\Enums\EmploymentStatus;
 use App\Enums\OfficeDesignation;
 use App\Enums\PermissionName;
 use App\Enums\RoleName;
@@ -84,6 +85,7 @@ class UserController extends Controller
                 ...$user->only(['id', 'name', 'honorific', 'first_name', 'middle_name', 'last_name', 'name_extension', 'username', 'email', 'sex', 'position', 'organizational_unit_id']),
                 'plantilla_item_id' => $heldItems[$user->id] ?? null,
                 'status' => $user->status->value,
+                'employment_status' => $user->employee?->employment_status?->value,
                 'office_designation' => $user->office_designation?->value,
                 'designation_label' => $user->office_designation?->label(),
                 'birthday' => $user->birthday?->toDateString(),
@@ -115,6 +117,11 @@ class UserController extends Controller
             'designationOptions' => OfficeDesignation::options(),
             'honorificOptions' => User::HONORIFICS,
             'plantillaItemOptions' => $this->plantillaItemOptions($heldItems->values()),
+            // `plantilla`: holds a plantilla item (position from the item); the rest give a designation instead.
+            'employmentStatusOptions' => array_map(
+                fn (EmploymentStatus $status) => ['value' => $status->value, 'label' => $status->label(), 'plantilla' => $status->holdsPlantillaItem()],
+                EmploymentStatus::cases(),
+            ),
             'canAppoint' => $actor->hasPermission(PermissionName::PlantillaManage->value),
             'canDesignate' => $actor->hasPermission(PermissionName::ApplicationsManageAccess->value),
             'passwordRequirements' => SecurityPolicy::passwordRequirements(),
@@ -134,7 +141,17 @@ class UserController extends Controller
             'honorific', 'first_name', 'middle_name', 'last_name', 'name_extension', 'sex', 'birthday', 'organizational_unit_id', 'office_designation', 'email',
         ]);
 
-        ['user' => $user, 'office' => $office] = $accounts->create($profile, $request->validated('username'), $request->validated('role_ids') ?? []);
+        // Plantilla staff take their position from the item picked; the others hold no item and give a designation.
+        $status = EmploymentStatus::tryFrom((string) $request->validated('employment_status'));
+        $designation = $status && ! $status->holdsPlantillaItem() ? trim((string) $request->validated('designation')) : '';
+
+        ['user' => $user, 'office' => $office] = $accounts->create(
+            [...$profile, ...($designation !== '' ? ['position' => $designation] : [])],
+            $request->validated('username'),
+            $request->validated('role_ids') ?? [],
+            auditExtra: array_filter(['employment_status' => $status?->value, 'designation' => $designation ?: null]),
+            employment: $status ? ['employment_status' => $status->value] : [],
+        );
         $this->linkPlantillaItem($request, $user, $plantilla);
 
         if ($request->hasFile('profile_photo')) {
