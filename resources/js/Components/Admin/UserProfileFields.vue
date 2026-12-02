@@ -1,6 +1,10 @@
 <script setup>
 import TextInput from '@cscro8/ui/Components/Forms/TextInput.vue';
 import FormGroup from '@cscro8/ui/Components/Forms/FormGroup.vue';
+import InputError from '@cscro8/ui/Components/Forms/InputError.vue';
+import InputLabel from '@cscro8/ui/Components/Forms/InputLabel.vue';
+import Icon from '@cscro8/ui/Components/UI/Icon.vue';
+import Tooltip from '@cscro8/ui/Components/UI/Tooltip.vue';
 import Select from '@cscro8/ui/Components/Forms/Select.vue';
 import { computed, watch } from 'vue';
 
@@ -113,15 +117,25 @@ const sexOptions = [
         <div>
             <TextInput :id="`${idPrefix}-birthday`" v-model="form.birthday" type="date" label="Birthday" :error="form.errors.birthday" />
         </div>
-        <FormGroup
-            v-if="employmentStatusOptions.length"
-            :id="`${idPrefix}-status`"
-            label="Employment status"
-            :error="form.errors.employment_status"
-            :helper-text="statusHelp"
-        >
-            <Select :id="`${idPrefix}-status`" v-model="form.employment_status" :options="statusItems" :disabled="!canAppoint || statusLocked" />
-        </FormGroup>
+        <div v-if="employmentStatusOptions.length">
+            <!-- The explanation sits in an info icon beside the label, not under the field. -->
+            <div class="flex items-center gap-1.5">
+                <InputLabel :for="`${idPrefix}-status`">Employment status</InputLabel>
+                <Tooltip :label="statusHelp">
+                    <button
+                        type="button"
+                        class="rounded-full text-text-muted hover:text-text focus:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+                        :aria-label="`About the employment status: ${statusHelp}`"
+                    >
+                        <Icon name="info" size="sm" />
+                    </button>
+                </Tooltip>
+            </div>
+            <div class="mt-1">
+                <Select :id="`${idPrefix}-status`" v-model="form.employment_status" :options="statusItems" :disabled="!canAppoint || statusLocked" />
+            </div>
+            <InputError :message="form.errors.employment_status" :for="`${idPrefix}-status`" />
+        </div>
         <div v-if="nonPlantilla">
             <TextInput
                 :id="`${idPrefix}-designation`"
