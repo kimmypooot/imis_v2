@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Enums\AuditEvent;
+use App\Enums\EmploymentStatus;
 use App\Enums\PayComponentKind;
 use App\Http\Controllers\Controller;
 use App\Models\Employee;
@@ -47,9 +48,12 @@ class PayProfileController extends Controller
                 'name' => $employee->user->name,
                 'photo_url' => $employee->user->profile_photo_url,
                 'position' => $employee->user->position,
+                'status_key' => EmploymentStatus::filterKey($employee->employment_status),
+                'status' => $employee->employment_status?->label() ?? 'Not set',
                 'items' => $employee->items_count,
                 'loans' => $employee->loans_count,
             ]),
+            'statusOptions' => EmploymentStatus::filterOptions(),
         ]);
     }
 

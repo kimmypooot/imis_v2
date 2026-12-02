@@ -24,6 +24,7 @@ const props = defineProps({
     asOf: { type: String, required: true },
     people: { type: Array, required: true },
     officeOptions: { type: Array, required: true },
+    statusOptions: { type: Array, required: true },
 });
 
 const views = [
@@ -35,7 +36,7 @@ const views = [
     { value: 'loyalty_year', label: 'Loyalty award this year' },
 ];
 
-const draft = reactive({ view: props.filters.view, office: props.filters.office ?? '' });
+const draft = reactive({ view: props.filters.view, office: props.filters.office ?? '', status: props.filters.status ?? '' });
 
 const apply = () =>
     router.get(
@@ -60,6 +61,7 @@ const months = (value) => (value === null ? '' : String(value).padStart(4, '0'))
 // without scrolling sideways. Each sorts on its main figure.
 const columns = [
     { key: 'name', label: 'Employee', value: (row) => row.list_name ?? row.name },
+    { key: 'status', label: 'Employment status' },
     { key: 'age', label: 'Age · Birthday', value: (row) => row.age ?? '' },
     { key: 'government_months', label: 'Service', value: (row) => months(row.government_months) },
     { key: 'next_award_date', label: 'Next loyalty award', value: (row) => row.next_award_date ?? '' },
@@ -94,6 +96,13 @@ const missingBirthdays = computed(() => props.people.filter((person) => !person.
                         <option v-for="office in officeOptions" :key="office.value" :value="office.value">{{ office.label }}</option>
                     </select>
                 </div>
+                <div>
+                    <label for="filter-status" class="block text-xs font-medium text-text-muted">Employment status</label>
+                    <select id="filter-status" v-model="draft.status" class="filter-control">
+                        <option value="">All statuses</option>
+                        <option v-for="option in statusOptions" :key="option.value" :value="option.value">{{ option.label }}</option>
+                    </select>
+                </div>
                 <Button type="submit" icon="funnel">Apply</Button>
             </form>
         </Card>
@@ -121,6 +130,7 @@ const missingBirthdays = computed(() => props.people.filter((person) => !person.
                         :subtitle="[row.position, row.office].filter(Boolean).join(' · ') || '—'"
                     />
                 </template>
+                <template #cell-status="{ row }">{{ row.status }}</template>
                 <template #cell-age="{ row }">
                     <template v-if="row.birthday">
                         <span class="font-medium">{{ row.age }}</span>
@@ -145,10 +155,12 @@ const missingBirthdays = computed(() => props.people.filter((person) => !person.
                         <Badge pill :tone="row.award_this_year ? 'success' : 'neutral'">{{ ordinal(row.next_award) }} year</Badge>
                         <div class="text-xs text-text-muted">{{ formatCalendarDate(row.next_award_date) }}</div>
                     </template>
-                    <span v-else class="text-text-muted">—</span>
+                    <span v-else class="text-text-muted">{{ row.covered ? '—' : 'Not applicable' }}</span>
                 </template>
                 <template #cell-compulsory_retirement="{ row }">
+                    <span v-if="!row.covered" class="text-text-muted">Not applicable</span>
                     <CellFacts
+                        v-else
                         :facts="[
                             { label: 'Optional (60)', value: row.optional_retirement && formatCalendarDate(row.optional_retirement) },
                             { label: 'Compulsory (65)', value: row.compulsory_retirement && formatCalendarDate(row.compulsory_retirement) },

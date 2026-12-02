@@ -73,6 +73,23 @@ class LdReportsTest extends TestCase
                 ->has('recent', 3));
     }
 
+    public function test_the_report_shows_each_persons_employment_status(): void
+    {
+        $office = $this->office('Human Resource Division');
+        $ana = $this->employee('Ana', 'Santos', $office);
+        $cos = $this->employee('Carl', 'Uy', $office);
+        $cos->forceFill(['employment_status' => 'contract_of_service'])->save();
+        $this->training($ana, ['date_from' => '2026-03-02']);
+        $this->training($cos, ['date_from' => '2026-03-03']);
+
+        $this->actingAs($this->userWith(['ld.view']))->get('/admin/hr/learning-development/report?year=2026')
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('rows.0.name', 'Santos, Ana')
+                ->where('rows.0.status', 'Permanent')
+                ->where('rows.1.name', 'Uy, Carl')
+                ->where('rows.1.status', 'Contract of Service'));
+    }
+
     public function test_the_report_lists_approved_trainings_by_surname_and_filters(): void
     {
         $hrd = $this->office('Human Resource Division');

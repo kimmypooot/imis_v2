@@ -302,6 +302,22 @@ class EarningsDeductionsTest extends TestCase
         return app(Payrolls::class)->create($month, null, $by);
     }
 
+    public function test_the_pay_profile_list_shows_each_persons_employment_status(): void
+    {
+        $permanent = Employee::factory()->create(['employment_status' => 'permanent']);
+        $cos = Employee::factory()->create(['employment_status' => 'contract_of_service']);
+        $unset = Employee::factory()->create(['employment_status' => null]);
+
+        $this->actingAs($this->hr())->get('/admin/hr/payroll/profiles')->assertInertia(fn (Assert $page) => $page
+            ->where('statusOptions', fn ($options) => collect($options)->last() === ['value' => 'not_set', 'label' => 'Not set'])
+            ->where('employees', function ($employees) use ($permanent, $cos, $unset) {
+                $by = collect($employees)->keyBy('id');
+
+                return [$by[$permanent->id]['status_key'], $by[$permanent->id]['status'], $by[$cos->id]['status_key'], $by[$cos->id]['status'], $by[$unset->id]['status_key'], $by[$unset->id]['status']]
+                    === ['permanent', 'Permanent', 'contract_of_service', 'Contract of Service', 'not_set', 'Not set'];
+            }));
+    }
+
     private function staff(): Employee
     {
         $employee = Employee::factory()->create();

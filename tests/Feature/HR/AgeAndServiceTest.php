@@ -105,6 +105,50 @@ class AgeAndServiceTest extends TestCase
         $this->actingAs($hr)->get('/admin/hr/age-and-service?view=everything')->assertSessionHasErrors('view');
     }
 
+    public function test_each_person_shows_their_status_and_it_can_be_filtered(): void
+    {
+        $this->person('Ana', '1966-10-20', ['employment_status' => 'permanent', 'original_appointment_date' => '1996-10-20']);
+        $this->person('Dan', '1990-02-02', ['employment_status' => 'casual']);
+        $this->person('Eve', '1991-03-03', ['employment_status' => null]);
+        $hr = $this->userWith(['employees.view']);
+
+        $this->actingAs($hr)->get('/admin/hr/age-and-service')->assertInertia(fn (Assert $page) => $page
+            ->where('people.0.status', 'Permanent')
+            ->where('people.1.status', 'Casual')
+            ->where('people.2.status', 'Not set')
+            ->where('statusOptions', fn ($options) => collect($options)->pluck('value')->all() === ['permanent', 'temporary', 'coterminous', 'casual', 'contractual', 'job_order', 'contract_of_service', 'not_set']));
+
+        $this->actingAs($hr)->get('/admin/hr/age-and-service?status=casual')
+            ->assertInertia(fn (Assert $page) => $page->where('filters.status', 'casual')->has('people', 1)->where('people.0.name', 'Dan'));
+        $this->actingAs($hr)->get('/admin/hr/age-and-service?status=not_set')
+            ->assertInertia(fn (Assert $page) => $page->has('people', 1)->where('people.0.name', 'Eve'));
+        $this->actingAs($hr)->get('/admin/hr/age-and-service?status=nonsense')->assertSessionHasErrors('status');
+    }
+
+    public function test_job_order_and_contract_of_service_workers_have_no_retirement_or_loyalty_award(): void
+    {
+        // Not government employees: the dates would be meaningless, so they never reach those views.
+        $this->person('Joe', '1960-05-01', ['employment_status' => 'job_order', 'original_appointment_date' => '2000-01-10', 'csc_entry_date' => '2000-01-10']);
+        $this->person('Cos', '1966-10-20', ['employment_status' => 'contract_of_service', 'original_appointment_date' => '1996-10-20']);
+        $this->person('Ana', '1966-10-20', ['employment_status' => 'casual', 'original_appointment_date' => '1996-10-20']);
+        $hr = $this->userWith(['employees.view']);
+
+        $this->actingAs($hr)->get('/admin/hr/age-and-service')->assertInertia(fn (Assert $page) => $page
+            ->has('people', 3)
+            ->where('people.0.name', 'Ana')
+            ->where('people.0.compulsory_retirement', '2031-10-20')
+            ->where('people.1.name', 'Cos')
+            ->where('people.1.compulsory_retirement', null)
+            ->where('people.1.next_award', null)
+            ->where('people.2.name', 'Joe')
+            ->where('people.2.retirement_status', null));
+
+        foreach (['retiring_12', 'retirement_age', 'loyalty_year'] as $view) {
+            $this->actingAs($hr)->get("/admin/hr/age-and-service?view={$view}")
+                ->assertInertia(fn (Assert $page) => $page->where('people', fn ($people) => ! collect($people)->pluck('name')->intersect(['Joe', 'Cos'])->isNotEmpty()));
+        }
+    }
+
     private function seedStaff(): void
     {
         $this->person('Ana', '1966-10-20', ['original_appointment_date' => '1996-10-20']);

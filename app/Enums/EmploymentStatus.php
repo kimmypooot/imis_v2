@@ -78,4 +78,23 @@ enum EmploymentStatus: string
             self::cases(),
         );
     }
+
+    /** The key of a record whose status hasn't been set yet, in lists filtered by status. */
+    public const NOT_SET = 'not_set';
+
+    /**
+     * Every status, then "Not set": what a list's status filter offers.
+     *
+     * @return array<int, array{value: string, label: string}>
+     */
+    public static function filterOptions(): array
+    {
+        return [...self::options(), ['value' => self::NOT_SET, 'label' => 'Not set']];
+    }
+
+    /** The status filter's key for an employee: the status value, or "not_set". */
+    public static function filterKey(?self $status): string
+    {
+        return $status?->value ?? self::NOT_SET;
+    }
 }

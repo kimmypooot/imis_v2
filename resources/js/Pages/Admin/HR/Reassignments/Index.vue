@@ -24,9 +24,10 @@ const props = defineProps({
     movements: { type: Array, required: true },
     kindOptions: { type: Array, required: true },
     officeOptions: { type: Array, required: true },
+    statusOptions: { type: Array, required: true },
 });
 
-const draft = reactive({ ...props.filters, kind: props.filters.kind ?? '', office: props.filters.office ?? '' });
+const draft = reactive({ ...props.filters, kind: props.filters.kind ?? '', office: props.filters.office ?? '', status: props.filters.status ?? '' });
 
 const apply = () =>
     router.get(
@@ -39,6 +40,7 @@ const tones = { reassignment: 'info', detail: 'warning', designation: 'draft', r
 
 const stationColumns = [
     { key: 'name', label: 'Employee' },
+    { key: 'status', label: 'Employment status' },
     { key: 'position', label: 'Position', value: (row) => row.position ?? '', hidden: true },
     { key: 'office', label: 'Office', value: (row) => row.office ?? '' },
     { key: 'detailed_to', label: 'Detailed to', value: (row) => row.detailed_to ?? '' },
@@ -49,6 +51,7 @@ const stationColumns = [
 const movementColumns = [
     { key: 'effective_date', label: 'Effective' },
     { key: 'name', label: 'Employee' },
+    { key: 'status', label: 'Employment status', hidden: true },
     { key: 'movement', label: 'Movement', value: (row) => `${row.kind_label} ${row.from_unit ?? ''} ${row.to_unit}`, export: false },
     { key: 'order_number', label: 'Order No.', value: (row) => row.order_number ?? '' },
     { key: 'kind_label', label: 'Kind', hidden: true },
@@ -98,6 +101,13 @@ const movementColumns = [
                         <option v-for="office in officeOptions" :key="office.value" :value="office.value">{{ office.label }}</option>
                     </select>
                 </div>
+                <div>
+                    <label for="filter-status" class="block text-xs font-medium text-text-muted">Employment status</label>
+                    <select id="filter-status" v-model="draft.status" class="filter-control">
+                        <option value="">All statuses</option>
+                        <option v-for="option in statusOptions" :key="option.value" :value="option.value">{{ option.label }}</option>
+                    </select>
+                </div>
                 <Button type="submit" icon="funnel">Apply</Button>
             </form>
         </Card>
@@ -107,6 +117,7 @@ const movementColumns = [
                 <template #cell-name="{ row }">
                     <PersonCell :name="row.name" :photo-url="row.photo_url" :href="`/admin/hr/employees/${row.employee_id}`" :subtitle="row.position" />
                 </template>
+                <template #cell-status="{ row }">{{ row.status }}</template>
                 <template #cell-office="{ row }">{{ row.office || '—' }}</template>
                 <template #cell-detailed_to="{ row }">{{ row.detailed_to || '—' }}</template>
             </DataTable>
@@ -130,7 +141,7 @@ const movementColumns = [
                     <div v-if="row.end_date" class="text-xs whitespace-nowrap text-text-muted">until {{ formatCalendarDate(row.end_date) }}</div>
                 </template>
                 <template #cell-name="{ row }">
-                    <PersonCell :name="row.name" :photo-url="row.photo_url" :href="`/admin/hr/employees/${row.employee_id}`" />
+                    <PersonCell :name="row.name" :photo-url="row.photo_url" :href="`/admin/hr/employees/${row.employee_id}`" :subtitle="row.status" />
                 </template>
                 <template #cell-movement="{ row }">
                     <StatusBadge :status="tones[row.kind]" :label="row.kind_label" />
