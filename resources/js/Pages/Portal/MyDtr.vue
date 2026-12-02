@@ -296,7 +296,7 @@ const submit = () => form.post('/my/dtr/sign', { preserveScroll: true, onSuccess
         <template #footer>
             <Button variant="secondary" icon="close" @click="confirming = false">Go back</Button>
             <p v-if="!adjustForm.certify" class="mr-auto text-xs text-text-muted">Tick the box above to certify your entries, then save.</p>
-            <Button type="submit" form="dtr-entries-form" :loading="adjustForm.processing" loading-text="Saving…" :disabled="!adjustForm.certify">Yes, save them</Button>
+            <Button type="submit" form="dtr-entries-form" :loading="adjustForm.processing" :disabled="!adjustForm.certify">Yes, save them</Button>
         </template>
     </Modal>
 

@@ -52,17 +52,9 @@ const modalOpen = ref(false);
 const confirmOpen = ref(false);
 const confirmProcessing = ref(false);
 
-const buttonSaved = ref(false);
-const buttonOpen = ref(false);
-
-/** Saving… for a moment, then Saved, then back: what a form's processing and recentlySuccessful do. */
 const toggleButtonLoading = () => {
     buttonLoading.value = true;
-    setTimeout(() => {
-        buttonLoading.value = false;
-        buttonSaved.value = true;
-        setTimeout(() => (buttonSaved.value = false), 1600);
-    }, 1200);
+    setTimeout(() => (buttonLoading.value = false), 1200);
 };
 
 const runConfirm = () => {
@@ -200,14 +192,8 @@ const showAllToasts = () => {
                 <Button variant="ghost">Ghost</Button>
                 <Button variant="link">Link</Button>
                 <Button disabled>Disabled</Button>
-                <Button icon="check" :loading="buttonLoading" loading-text="Saving…" :success="buttonSaved" success-text="Saved" @click="toggleButtonLoading">
-                    Save changes
-                </Button>
-                <Button variant="secondary" icon-right="chevronDown" :expanded="buttonOpen" @click="buttonOpen = !buttonOpen">
-                    {{ buttonOpen ? 'Hide' : 'Show' }} details
-                </Button>
-                <Button variant="secondary" size="sm" :icon="buttonOpen ? 'close' : 'funnel'" @click="buttonOpen = !buttonOpen">
-                    {{ buttonOpen ? 'Show everyone' : 'Filter' }}
+                <Button :loading="buttonLoading" @click="toggleButtonLoading">
+                    {{ buttonLoading ? 'Loading…' : 'Click to load' }}
                 </Button>
                 <Button variant="ghost" icon-only aria-label="Notifications">
                     <Icon name="info" />
