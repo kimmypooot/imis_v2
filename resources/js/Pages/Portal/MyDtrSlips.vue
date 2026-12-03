@@ -31,7 +31,7 @@ const props = defineProps({
 });
 
 const today = new Date().toISOString().slice(0, 10);
-const form = useForm({ type: 'obas', date_from: today, date_to: '', time_from: '08:00', time_to: '12:00', purpose: '', destination: '', reason_kind: '' });
+const form = useForm({ type: 'obas', date_from: today, date_to: '', time_from: '08:00', time_to: '12:00', purpose: '', destination: 'CSC RO VIII', reason_kind: '' });
 const isPassSlip = computed(() => form.type === 'pass_slip');
 const submit = () => form.post('/my/slips', { preserveScroll: true, onSuccess: () => form.reset('purpose', 'destination', 'date_to', 'reason_kind') });
 
@@ -113,7 +113,7 @@ const state = (row) => (row.status === 'cancelled' ? { tone: 'neutral', label: '
                     </div>
                 </div>
                 <div v-if="isPassSlip">
-                    <TextInput id="slip-destination" v-model="form.destination" label="Name of office or place" maxlength="150" required :error="form.errors.destination" />
+                    <TextInput id="slip-destination" v-model="form.destination" label="Name of office or place (where you are going)" maxlength="150" required :error="form.errors.destination" />
                     <fieldset class="mt-3">
                         <legend class="text-sm font-medium text-text">Reason for the pass slip <span class="text-danger-fg" aria-hidden="true">*</span></legend>
                         <div class="mt-1 flex flex-wrap gap-x-6 gap-y-2">

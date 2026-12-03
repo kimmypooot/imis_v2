@@ -209,8 +209,7 @@ p { margin: 0; }
 .pass .agency { font-size: 10.5pt; }
 .pass .title { font-size: 6pt; font-weight: 700; margin-top: 3px; }
 .cells { display: grid; border-bottom: 1px solid #000; }
-.cells.two { grid-template-columns: 1.15fr 1fr; }
-.cells.name { grid-template-columns: 1.3fr 1fr; }
+.cells.two, .cells.name { grid-template-columns: 1.4fr 1fr; }
 .cells .cell { padding: 2px 3px; font-size: 7pt; }
 .cells .cell + .cell { border-left: 1px solid #000; }
 .cells .small { font-size: 6.5pt; line-height: 1.3; }
@@ -224,9 +223,9 @@ p { margin: 0; }
 .times thead tr:last-child th { border-top: 1px solid #000; }
 .reason-block { border-bottom: 1px solid #000; padding: 3px 5px 4px; }
 .reason-title { font-size: 7pt; margin-left: 6px; }
-.checks { display: flex; justify-content: space-between; font-size: 7pt; margin: 5px 0 6px; }
-.checks span { display: inline-flex; align-items: center; gap: 4px; }
-.cb { display: inline-block; width: 8px; height: 8px; border: 1px solid #000; }
+.checks { display: grid; grid-template-columns: 1fr 1fr; font-size: 7pt; margin: 5px 0 6px; }
+.checks span { display: flex; align-items: center; justify-content: center; gap: 4px; line-height: 1; }
+.cb { display: inline-block; flex: none; width: 8px; height: 8px; border: 1px solid #000; }
 .cb.on { background: #000; }
 .cols { display: grid; grid-template-columns: 1fr 1fr; }
 .office-col, .reason-col { text-align: center; font-size: 7pt; padding: 0 3px; }
