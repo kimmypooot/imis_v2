@@ -41,6 +41,7 @@ class LeaveApplicationController extends Controller
             'trail' => $applications->trail($application),
             'isOwn' => $application->employee->user_id === $viewer->id,
             'canUpdate' => $viewer->can('update', $application),
+            'canRequestCancellation' => $viewer->can('requestCancellation', $application),
             'hasSignature' => $viewer->signature_path !== null,
             // The step waiting for this viewer, with what they may do.
             'action' => $authority['can'] ? [

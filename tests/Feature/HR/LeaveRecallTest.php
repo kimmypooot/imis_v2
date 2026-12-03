@@ -8,6 +8,7 @@ use App\Models\Employee;
 use App\Models\EmployeeWorkSchedule;
 use App\Models\Holiday;
 use App\Models\LeaveApplication;
+use App\Models\LeaveCancellationRequest;
 use App\Models\LeaveType;
 use App\Models\Permission;
 use App\Models\Role;
@@ -17,6 +18,7 @@ use App\Notifications\LeaveApplicationUpdate;
 use App\Support\HR\Dtr\DailyTimeRecord;
 use App\Support\HR\Leave\LeaveCredits;
 use App\Support\HR\Leave\WorkingDays;
+use App\Support\Portal\NeedsAttention;
 use Database\Seeders\LeaveTypeSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
@@ -131,6 +133,82 @@ class LeaveRecallTest extends TestCase
         $this->actingAs($this->hrd)->post("/admin/hr/leave/applications/{$application->id}/recall", ['effective_date' => '2026-06-15', 'reason' => 'Called back'])->assertSessionHasNoErrors();
 
         $this->assertSame(0, LeaveApplication::query()->holdingDays()->count());
+    }
+
+    public function test_an_employee_asks_to_cancel_and_nothing_changes_until_hrd_approve(): void
+    {
+        Notification::fake();
+        $application = $this->approvedLeave('2026-06-15', '2026-06-19');
+        $url = "/my/leave/applications/{$application->id}/cancellation";
+
+        // A reason is needed, and days that have passed were taken.
+        $this->actingAs($this->employee->user)->post($url, ['effective_date' => '2026-06-15'])->assertSessionHasErrors('reason');
+        $this->actingAs($this->employee->user)->post($url, ['effective_date' => '2026-05-30', 'reason' => 'Moved'])->assertSessionHasErrors('effective_date');
+        $this->actingAs($this->userWith([]))->post($url, ['effective_date' => '2026-06-15', 'reason' => 'x'])->assertForbidden();
+
+        $this->actingAs($this->employee->user)->post($url, ['effective_date' => '2026-06-15', 'reason' => 'The activity was moved'])->assertSessionHasNoErrors();
+
+        $request = LeaveCancellationRequest::query()->sole();
+        $this->assertSame('pending', $request->status);
+        $this->assertSame(LeaveApplicationStatus::Approved, $application->fresh()->status);
+        $this->assertEqualsWithDelta(5.0, app(LeaveCredits::class)->balance($this->employee, $this->vl()), 0.0001);
+        Notification::assertSentTo($this->hrd, LeaveApplicationUpdate::class);
+        $this->assertDatabaseHas('audit_logs', ['event' => 'leave_cancellation.requested']);
+
+        // One request at a time.
+        $this->actingAs($this->employee->user)->post($url, ['effective_date' => '2026-06-16', 'reason' => 'again'])->assertForbidden();
+
+        // HRD see it waiting, and approving cancels the leave and gives the credits back.
+        $items = collect(app(NeedsAttention::class)->for($this->hrd))->keyBy('key');
+        $this->assertSame(1, $items['leave-cancellations']['count']);
+
+        $this->actingAs($this->hrd)->post("/admin/hr/leave/cancellations/{$request->id}/decision", ['decision' => 'approved'])->assertSessionHasNoErrors();
+
+        $application->refresh();
+        $this->assertSame(LeaveApplicationStatus::Cancelled, $application->status);
+        $this->assertEqualsWithDelta(10.0, app(LeaveCredits::class)->balance($this->employee, $this->vl()), 0.0001);
+        $this->assertStringContainsString('The activity was moved', (string) $application->recall_reason);
+        $this->assertSame('approved', $request->fresh()->status);
+        $this->assertDatabaseHas('audit_logs', ['event' => 'leave_cancellation.decided']);
+    }
+
+    public function test_hrd_can_reject_with_a_reason_or_approve_from_a_different_date(): void
+    {
+        $application = $this->approvedLeave('2026-06-15', '2026-06-19');
+        $this->actingAs($this->employee->user)->post("/my/leave/applications/{$application->id}/cancellation", ['effective_date' => '2026-06-15', 'reason' => 'Moved'])->assertSessionHasNoErrors();
+        $request = LeaveCancellationRequest::query()->sole();
+        $url = "/admin/hr/leave/cancellations/{$request->id}/decision";
+
+        $this->actingAs($this->hrd)->post($url, ['decision' => 'rejected'])->assertSessionHasErrors('remarks');
+        $this->actingAs($this->employee->user)->post($url, ['decision' => 'approved'])->assertForbidden();
+
+        // Approved from the 17th instead: the first two days stay.
+        $this->actingAs($this->hrd)->post($url, ['decision' => 'approved', 'effective_date' => '2026-06-17'])->assertSessionHasNoErrors();
+        $application->refresh();
+        $this->assertSame(LeaveApplicationStatus::Approved, $application->status);
+        $this->assertSame('2026-06-16', $application->date_to->toDateString());
+        $this->assertEqualsWithDelta(8.0, app(LeaveCredits::class)->balance($this->employee, $this->vl()), 0.0001);
+
+        // A rejected request leaves the leave alone, and the employee can ask again.
+        $other = $this->approvedLeave('2026-07-06', '2026-07-08');
+        $this->actingAs($this->employee->user)->post("/my/leave/applications/{$other->id}/cancellation", ['effective_date' => '2026-07-06', 'reason' => 'Moved'])->assertSessionHasNoErrors();
+        $second = LeaveCancellationRequest::query()->latest('id')->first();
+        $this->actingAs($this->hrd)->post("/admin/hr/leave/cancellations/{$second->id}/decision", ['decision' => 'rejected', 'remarks' => 'Needed at the office'])->assertSessionHasNoErrors();
+        $this->assertSame(LeaveApplicationStatus::Approved, $other->fresh()->status);
+        $this->assertSame('rejected', $second->fresh()->status);
+    }
+
+    public function test_an_employee_can_withdraw_a_request_that_is_not_decided(): void
+    {
+        $application = $this->approvedLeave('2026-06-15', '2026-06-19');
+        $this->actingAs($this->employee->user)->post("/my/leave/applications/{$application->id}/cancellation", ['effective_date' => '2026-06-15', 'reason' => 'Moved'])->assertSessionHasNoErrors();
+        $request = LeaveCancellationRequest::query()->sole();
+
+        $this->actingAs($this->userWith([]))->post("/my/leave/cancellations/{$request->id}/withdraw")->assertForbidden();
+        $this->actingAs($this->employee->user)->post("/my/leave/cancellations/{$request->id}/withdraw")->assertSessionHasNoErrors();
+
+        $this->assertSame('withdrawn', $request->fresh()->status);
+        $this->assertNull($application->fresh()->pendingCancellation());
     }
 
     private function vl(): LeaveType

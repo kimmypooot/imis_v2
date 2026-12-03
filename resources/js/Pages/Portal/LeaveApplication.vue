@@ -1,6 +1,6 @@
 <script setup>
 import InputLabel from '@cscro8/ui/Components/Forms/InputLabel.vue';
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import { Head, router, useForm } from '@inertiajs/vue3';
 import PortalLayout from '../../Layouts/PortalLayout.vue';
 import PageHeader from '@cscro8/ui/Components/UI/PageHeader.vue';
@@ -13,6 +13,7 @@ import PasswordInput from '@cscro8/ui/Components/Forms/PasswordInput.vue';
 import InputError from '@cscro8/ui/Components/Forms/InputError.vue';
 import HelperText from '@cscro8/ui/Components/Forms/HelperText.vue';
 import ApprovalTrail from '@cscro8/ui/Components/UI/ApprovalTrail.vue';
+import Modal from '@cscro8/ui/Components/Feedback/Modal.vue';
 import { confirm } from '@cscro8/ui/Composables/useDialog.js';
 import { formatCalendarDate, formatDateTime } from '../../Utils/datetime';
 import { leaveActionTones, leaveDates, leaveStatusTones } from '../../Components/HR/leaveStatus';
@@ -29,6 +30,7 @@ const props = defineProps({
     steps: { type: Array, required: true },
     isOwn: { type: Boolean, required: true },
     canUpdate: { type: Boolean, required: true },
+    canRequestCancellation: { type: Boolean, default: false },
     hasSignature: { type: Boolean, default: false },
     action: { type: Object, default: null },
     trail: { type: Object, required: true },
@@ -44,6 +46,22 @@ const submit = () => form.post(`/leave/approvals/steps/${props.action.step_id}`,
 const cancel = async () => {
     if (await confirm({ title: `Cancel ${props.application.reference_number}?`, text: 'It is withdrawn; you can file a new one.', tone: 'danger', confirmText: 'Cancel application' })) {
         router.post(`/my/leave/applications/${props.application.id}/cancel`, {}, { preserveScroll: true });
+    }
+};
+
+// An approved leave can be cancelled only if HRD agree: the request says from when and why.
+const cancelOpen = ref(false);
+const cancellation = useForm({ effective_date: '', reason: '' });
+const openCancellation = () => {
+    cancellation.reset();
+    cancellation.clearErrors();
+    cancellation.effective_date = new Date().toISOString().slice(0, 10) > props.application.date_from ? new Date().toISOString().slice(0, 10) : props.application.date_from;
+    cancelOpen.value = true;
+};
+const sendCancellation = () => cancellation.post(`/my/leave/applications/${props.application.id}/cancellation`, { preserveScroll: true, onSuccess: () => (cancelOpen.value = false) });
+const withdrawCancellation = async () => {
+    if (await confirm({ title: 'Withdraw your request?', text: 'The leave stands as approved.', confirmText: 'Withdraw request' })) {
+        router.post(`/my/leave/cancellations/${props.application.cancellation_request.id}/withdraw`, {}, { preserveScroll: true });
     }
 };
 
@@ -68,6 +86,7 @@ const days = (value) => Number(value ?? 0).toLocaleString(undefined, { maximumFr
                 <Icon name="pencil" size="sm" />Correct and resubmit
             </Button>
             <Button v-if="canUpdate" variant="danger" @click="cancel" icon="close">Cancel application</Button>
+            <Button v-if="canRequestCancellation" variant="danger" icon="close" @click="openCancellation">Request cancellation</Button>
         </template>
     </PageHeader>
 
@@ -82,6 +101,11 @@ const days = (value) => Number(value ?? 0).toLocaleString(undefined, { maximumFr
                 <strong>Deemed approved:</strong> this application has waited {{ application.waiting_working_days }} working days without action. Under Sec. 49, Rule XVI of the
                 Omnibus Rules on Leave, an application not acted on within 5 working days is deemed approved. Act on it now.
             </p>
+            <div v-if="application.cancellation_request" class="rounded-md border border-warning-border bg-warning-bg px-3 py-3 text-sm text-text" role="status">
+                <p><strong>Cancellation requested</strong> from {{ formatCalendarDate(application.cancellation_request.effective_date) }}. The leave stands until HRD approve it.</p>
+                <p class="mt-1 whitespace-pre-line text-text-muted">{{ application.cancellation_request.reason }}</p>
+                <Button v-if="isOwn" class="mt-2" size="sm" variant="secondary" @click="withdrawCancellation">Withdraw the request</Button>
+            </div>
             <Card title="Application" icon="clipboard">
                 <dl class="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
                     <div><dt class="text-text-muted">Employee</dt><dd class="mt-0.5 font-medium text-text">{{ application.name }}<span v-if="application.office" class="font-normal text-text-muted"> · {{ application.office }}</span></dd></div>
@@ -203,4 +227,23 @@ const days = (value) => Number(value ?? 0).toLocaleString(undefined, { maximumFr
             </div>
         </Card>
     </div>
+    <Modal :open="cancelOpen" title="Request to cancel this leave" tone="danger" @close="cancelOpen = false">
+        <form id="cancel-request-form" class="space-y-3" @submit.prevent="sendCancellation">
+            <p class="rounded-md bg-surface-muted px-3 py-2 text-xs text-text-muted">HRD decide on your request. Your leave stands until they approve it. If they do, the days from the date you choose are taken off the leave and their credits go back to your card; the days already taken stay.</p>
+            <div>
+                <InputLabel for="cancel-from" required>Cancel from</InputLabel>
+                <input id="cancel-from" v-model="cancellation.effective_date" type="date" required :min="new Date().toISOString().slice(0, 10)" :max="application.date_to" class="form-control mt-1 block w-48 px-3 py-2" />
+                <InputError :message="cancellation.errors.effective_date" />
+            </div>
+            <div>
+                <InputLabel for="cancel-reason" required>Why do you need to cancel?</InputLabel>
+                <Textarea id="cancel-reason" v-model="cancellation.reason" class="mt-1" required :invalid="!!cancellation.errors.reason" />
+                <InputError :message="cancellation.errors.reason" />
+            </div>
+        </form>
+        <template #footer>
+            <Button variant="secondary" icon="close" @click="cancelOpen = false">Not now</Button>
+            <Button type="submit" form="cancel-request-form" variant="danger" :loading="cancellation.processing">Send request</Button>
+        </template>
+    </Modal>
 </template>

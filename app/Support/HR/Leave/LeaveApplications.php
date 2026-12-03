@@ -10,6 +10,7 @@ use App\Models\ApprovalDelegation;
 use App\Models\Employee;
 use App\Models\LeaveApplication;
 use App\Models\LeaveApplicationStep;
+use App\Models\LeaveCancellationRequest;
 use App\Models\LeaveDesignation;
 use App\Models\LeaveType;
 use App\Models\User;
@@ -371,7 +372,7 @@ class LeaveApplications
      *
      * @param  array<string, mixed>  $data  validated: effective_date, reason, scan
      */
-    public function recall(LeaveApplication $application, User $by, array $data): LeaveApplication
+    public function recall(LeaveApplication $application, User $by, array $data, bool $asCancellation = false): LeaveApplication
     {
         if ($application->status !== LeaveApplicationStatus::Approved) {
             throw ValidationException::withMessages(['effective_date' => 'Only an approved leave can be recalled.']);
@@ -427,7 +428,7 @@ class LeaveApplications
 
         $when = $removed->count() === 1 ? Carbon::parse($removed->first())->format('M j') : Carbon::parse($removed->first())->format('M j').'–'.Carbon::parse($removed->last())->format('M j');
 
-        return DB::transaction(function () use ($application, $by, $data, $reason, $effective, $employee, $type, $kept, $keptWorking, $full, $removedCredits, $removedWith, $removedWithout, $restore, $charges, $when) {
+        return DB::transaction(function () use ($application, $by, $data, $reason, $effective, $employee, $type, $kept, $keptWorking, $full, $removedCredits, $removedWith, $removedWithout, $restore, $charges, $when, $asCancellation) {
             foreach ($restore as $code => $amount) {
                 $credits = LeaveType::query()->where('code', $code)->first();
                 if ($credits) {
@@ -445,7 +446,8 @@ class LeaveApplications
             ];
 
             if ($full) {
-                $changes['status'] = LeaveApplicationStatus::Recalled;
+                // A leave the employee asked to cancel is cancelled; one HRD took back on their own is recalled.
+                $changes['status'] = $asCancellation ? LeaveApplicationStatus::Cancelled : LeaveApplicationStatus::Recalled;
             } else {
                 $changes += [
                     'dates' => $application->hasChosenDates() ? $kept->all() : $application->dates,
@@ -462,6 +464,10 @@ class LeaveApplications
             $this->storeAttachment($application, $data['scan'] ?? null, 'recall');
 
             $restored = array_sum($restore);
+            if ($asCancellation) {
+                return $application->fresh();
+            }
+
             $this->notifyEmployee($application, 'leave_recalled', [
                 'recall_from' => $effective->format('F j, Y'),
                 'reason' => $reason,
@@ -469,6 +475,109 @@ class LeaveApplications
             ]);
 
             return $application->fresh();
+        });
+    }
+
+    /**
+     * The employee asks HRD to cancel an approved leave from a date, with the
+     * reason. Nothing changes until HRD approve it.
+     *
+     * @param  array<string, mixed>  $data  validated: effective_date, reason
+     */
+    public function requestCancellation(LeaveApplication $application, User $by, array $data): LeaveCancellationRequest
+    {
+        if ($application->status !== LeaveApplicationStatus::Approved || $application->pendingCancellation() !== null) {
+            throw ValidationException::withMessages(['effective_date' => 'Only an approved leave without a request already waiting can be cancelled.']);
+        }
+
+        $reason = trim((string) ($data['reason'] ?? ''));
+        if ($reason === '') {
+            throw ValidationException::withMessages(['reason' => 'Say why you are cancelling, so HRD can decide.']);
+        }
+
+        $effective = Carbon::parse($data['effective_date'])->startOfDay();
+        if ($effective->lt(today())) {
+            throw ValidationException::withMessages(['effective_date' => 'Days that have passed were taken: choose today or a later date.']);
+        }
+        if (collect($application->coveredDates())->every(fn (string $date) => $date < $effective->toDateString())) {
+            throw ValidationException::withMessages(['effective_date' => 'The leave ends before that date.']);
+        }
+
+        $request = $application->cancellationRequests()->create([
+            'requested_by' => $by->id,
+            'effective_date' => $effective->toDateString(),
+            'reason' => $reason,
+            'status' => LeaveCancellationRequest::PENDING,
+        ]);
+
+        $recipients = $this->withPermission(PermissionName::LeaveManage);
+        Notification::send($recipients->reject(fn (User $user) => $user->id === $by->id), new LeaveApplicationUpdate($application, ...NotificationTemplates::render('leave_cancellation_requested', [
+            'reference_number' => $application->reference_number,
+            'employee_name' => $application->employee->user->name,
+            'effective_date' => $effective->format('F j, Y'),
+            'reason' => $reason,
+        ]), url: '/admin/hr/leave/applications?status=approved'));
+
+        return $request;
+    }
+
+    /** The employee takes back a request HRD has not decided yet. */
+    public function withdrawCancellation(LeaveCancellationRequest $request): void
+    {
+        if ($request->status !== LeaveCancellationRequest::PENDING) {
+            throw ValidationException::withMessages(['status' => 'That request has already been decided.']);
+        }
+
+        $request->forceFill(['status' => LeaveCancellationRequest::WITHDRAWN])->save();
+    }
+
+    /**
+     * HRD approve a cancellation (the leave is cut from the date, which they
+     * may change, and the credits go back) or reject it with the reason.
+     *
+     * @param  array<string, mixed>  $data  validated: decision (approved, rejected), remarks, effective_date
+     */
+    public function decideCancellation(LeaveCancellationRequest $request, User $by, array $data): LeaveCancellationRequest
+    {
+        if ($request->status !== LeaveCancellationRequest::PENDING) {
+            throw ValidationException::withMessages(['decision' => 'That request has already been decided.']);
+        }
+
+        $approved = ($data['decision'] ?? '') === 'approved';
+        $remarks = trim((string) ($data['remarks'] ?? ''));
+        if (! $approved && $remarks === '') {
+            throw ValidationException::withMessages(['remarks' => 'Give the reason, so the employee knows.']);
+        }
+
+        return DB::transaction(function () use ($request, $by, $approved, $remarks, $data) {
+            $application = $request->application()->with('employee.user')->first();
+            $effective = Carbon::parse($data['effective_date'] ?? $request->effective_date)->startOfDay();
+            $restored = 0.0;
+
+            if ($approved) {
+                $application = $this->recall($application, $by, [
+                    'effective_date' => $effective->toDateString(),
+                    'reason' => 'Cancellation requested by the employee: '.$request->reason,
+                ], asCancellation: true);
+                $restored = (float) $application->recalled_days;
+            }
+
+            $request->forceFill([
+                'status' => $approved ? LeaveCancellationRequest::APPROVED : LeaveCancellationRequest::REJECTED,
+                'decided_by' => $by->id,
+                'decided_at' => now(),
+                'decision_remarks' => $remarks !== '' ? $remarks : null,
+                'effective_date' => $approved ? $effective->toDateString() : $request->effective_date,
+            ])->save();
+
+            $this->notifyEmployee($application, 'leave_cancellation_decided', [
+                'outcome' => $approved ? 'approved' : 'rejected',
+                'effective_date' => $effective->format('F j, Y'),
+                'remarks_note' => $remarks !== '' ? "Remarks: {$remarks}" : '',
+                'restored' => $restored > 0 ? self::days($restored).' given back to your credits.' : '',
+            ]);
+
+            return $request->fresh();
         });
     }
 
@@ -641,6 +750,12 @@ class LeaveApplications
             'recalled_days' => $application->recalled_days !== null ? (float) $application->recalled_days : null,
             'recalled_by' => $application->recalled_at ? $application->recaller()->value('name') : null,
             'has_recall_scan' => $application->recall_path !== null,
+            'cancellation_request' => ($request = $application->status === LeaveApplicationStatus::Approved ? $application->pendingCancellation() : null) ? [
+                'id' => $request->id,
+                'effective_date' => $request->effective_date->toDateString(),
+                'reason' => $request->reason,
+                'requested_at' => $request->created_at->toIso8601String(),
+            ] : null,
             'recall_scan_name' => $application->recall_name,
             'has_scan' => $application->scan_path !== null,
             'scan_name' => $application->scan_name,
@@ -686,7 +801,7 @@ class LeaveApplications
         $summary = match ($status) {
             LeaveApplicationStatus::Approved => 'Approved. HRD recorded the decision on '.ApprovalTrail::date($application->decided_at).'.',
             LeaveApplicationStatus::Disapproved => 'Disapproved. HRD recorded the decision on '.ApprovalTrail::date($application->decided_at).'.',
-            LeaveApplicationStatus::Cancelled => 'Cancelled.',
+            LeaveApplicationStatus::Cancelled => $application->recalled_at ? 'Cancelled on '.ApprovalTrail::date($application->recalled_at).': '.$application->recall_reason : 'Cancelled.',
             LeaveApplicationStatus::Recalled => 'Recalled on '.ApprovalTrail::date($application->recalled_at).': '.$application->recall_reason,
             default => 'Print the form, have it signed, and submit it to HRD. They record the decision of the authorized official when it is back; your credits are held for it until then.',
         };
@@ -823,7 +938,7 @@ class LeaveApplications
             LeaveApplicationStatus::Returned => 'Returned to the employee for correction. Once it is fixed and resubmitted, it starts again from the first step.',
             LeaveApplicationStatus::Approved => 'Approved on '.ApprovalTrail::date($application->decided_at).'.',
             LeaveApplicationStatus::Disapproved => 'Disapproved on '.ApprovalTrail::date($application->decided_at).'.',
-            LeaveApplicationStatus::Cancelled => 'Cancelled by the employee.',
+            LeaveApplicationStatus::Cancelled => $application->recalled_at ? 'Cancelled on '.ApprovalTrail::date($application->recalled_at).': '.$application->recall_reason : 'Cancelled by the employee.',
             LeaveApplicationStatus::Recalled => 'Recalled on '.ApprovalTrail::date($application->recalled_at).': '.$application->recall_reason,
         };
 

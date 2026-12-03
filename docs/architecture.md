@@ -4616,6 +4616,15 @@ sets the work arrangements and how leave is charged.
   `recalled`; midway it stays approved with the shorter dates, days and charges.
   The reason is required, a scan of the signed recall is optional, and the
   employee is notified (`leave_recalled`). The DTR reads the shorter leave.
+- **Cancellation requests** (`LeaveCancellationRequest`): an employee asks to
+  cancel an approved leave from a date, with the reason (`requestCancellation`
+  policy: the owner, approved, days still to come, one request at a time);
+  the leave stands until HRD decide (`decideCancellation`). Approving takes the
+  leave back from the date asked, or another one HRD choose, through the same
+  recall as above (the application becomes `cancelled` when taken back from its
+  first day), and the employee is told; rejecting needs a reason. The employee
+  can withdraw a request not yet decided. HRD see pending requests in Needs your
+  attention (`leave-cancellations`).
 - **DTR due date and pending leave** (ROO No. 299, s. 2026): DTRs and
   supporting documents are due on or before the 5th calendar day of the
   following month, set in HR Settings (`attention_dtr_sign_due_day` and

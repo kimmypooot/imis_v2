@@ -6,6 +6,7 @@ use App\Enums\AuditEvent;
 use App\Enums\LeaveApplicationStatus;
 use App\Http\Controllers\Controller;
 use App\Models\LeaveApplication;
+use App\Models\LeaveCancellationRequest;
 use App\Support\HR\Leave\LeaveApplications;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -41,6 +42,28 @@ class LeaveApplicationController extends Controller
                 ->map(fn (LeaveApplication $application) => $applications->present($application)),
             'canDecide' => $request->user()->hasPermission('leave.manage'),
         ]);
+    }
+
+    /** HRD approve or reject an employee's request to cancel an approved leave. */
+    public function decideCancellation(Request $request, LeaveCancellationRequest $cancellation, LeaveApplications $applications): RedirectResponse
+    {
+        $this->authorize('view', $cancellation->application);
+
+        $data = $request->validate([
+            'decision' => ['required', Rule::in(['approved', 'rejected'])],
+            'effective_date' => ['nullable', 'date', 'after:1990-01-01'],
+            'remarks' => ['nullable', 'string', 'max:1000'],
+        ], [], ['effective_date' => 'cancel from']);
+
+        $cancellation = $applications->decideCancellation($cancellation, $request->user(), $data);
+        $application = $cancellation->application;
+
+        $this->audit()->record(AuditEvent::LeaveCancellationDecided, ucfirst($cancellation->status)." the cancellation of {$application->label}", $application, [
+            'decision' => $cancellation->status,
+            'from' => $cancellation->effective_date->toDateString(),
+        ]);
+
+        return back()->with('status', "{$application->reference_number}: the cancellation was ".$cancellation->status.'.');
     }
 
     /**

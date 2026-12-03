@@ -14,6 +14,7 @@ use App\Models\DtrAdjustment;
 use App\Models\Employee;
 use App\Models\LeaveApplication;
 use App\Models\LeaveApplicationStep;
+use App\Models\LeaveCancellationRequest;
 use App\Models\PayrollRun;
 use App\Models\PayslipRequest;
 use App\Models\Pds\PdsLearningDevelopment;
@@ -127,6 +128,21 @@ class NeedsAttention
                     $paper->min(fn (LeaveApplication $application) => $application->submitted_at),
                     // Leave from last month or earlier still undecided after the DTR is due holds up that DTR (ROO No. 299, s. 2026).
                     today()->gt($this->dtrSignDue()) && $paper->contains(fn (LeaveApplication $application) => $application->date_from->lt(today()->startOfMonth())) ? 'Holds up last month\'s DTR' : null,
+                );
+            }
+        }
+
+        if ($user->hasPermission(PermissionName::LeaveManage->value)) {
+            $requests = LeaveCancellationRequest::query()->where('status', LeaveCancellationRequest::PENDING)->with('application.employee.user')->orderBy('created_at')->get();
+            if ($requests->isNotEmpty()) {
+                $count = $requests->count();
+                $names = $requests->take(2)->map(fn (LeaveCancellationRequest $request): string => $request->application->employee->user->name)->implode(' · ');
+
+                $items[] = $this->item('leave-cancellations', 'others', 'review',
+                    $count === 1 ? 'Decide 1 leave cancellation request' : "Decide {$count} leave cancellation requests",
+                    $names.($count > 2 ? ' and '.($count - 2).' more' : ''),
+                    '/admin/hr/leave/applications?status=approved', 'Review', $count,
+                    $requests->min(fn (LeaveCancellationRequest $request) => $request->created_at),
                 );
             }
         }

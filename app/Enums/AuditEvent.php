@@ -172,6 +172,8 @@ enum AuditEvent: string
     case LeaveApplicationCancelled = 'leave_application.cancelled';
     case LeaveApplicationActed = 'leave_application.acted';
     case LeaveApplicationRecalled = 'leave_application.recalled';
+    case LeaveCancellationRequested = 'leave_cancellation.requested';
+    case LeaveCancellationDecided = 'leave_cancellation.decided';
     case LeaveApplicationViewed = 'leave_application.viewed';
     case LeaveAttachmentViewed = 'leave_application.attachment_viewed';
     case LeaveDesignationSaved = 'leave_designation.saved';

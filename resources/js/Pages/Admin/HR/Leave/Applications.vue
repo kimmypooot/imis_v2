@@ -54,6 +54,17 @@ const openRecall = (row) => {
 const submitRecall = () => recall.post(`/admin/hr/leave/applications/${recalling.value.id}/recall`, { forceFormData: true, preserveScroll: true, onSuccess: () => (recalling.value = null) });
 const recallable = (row) => row.status === 'approved';
 
+// An employee's request to cancel an approved leave: HRD approve (from the date, which they can change) or reject it.
+const deciding2 = ref(null);
+const cancelDecision = useForm({ decision: 'approved', effective_date: '', remarks: '' });
+const openCancellation = (row) => {
+    deciding2.value = row;
+    cancelDecision.reset();
+    cancelDecision.clearErrors();
+    cancelDecision.effective_date = row.cancellation_request.effective_date;
+};
+const submitCancellation = () => cancelDecision.post(`/admin/hr/leave/cancellations/${deciding2.value.cancellation_request.id}/decision`, { preserveScroll: true, onSuccess: () => (deciding2.value = null) });
+
 const apply = (changes) => {
     const query = { ...props.filters, ...changes };
     router.get('/admin/hr/leave/applications', Object.fromEntries(Object.entries(query).filter(([, value]) => value !== null && value !== '')), { preserveScroll: true });
@@ -100,13 +111,47 @@ const columns = [
                 <PersonCell :name="row.name" :photo-url="row.photo_url" :subtitle="row.office" />
             </template>
             <template #cell-date_from="{ row }">{{ leaveDates(row, formatCalendarDate) }}</template>
-            <template #cell-status_label="{ row }"><StatusBadge :status="leaveStatusTones[row.status]" :label="row.status_label" /></template>
+            <template #cell-status_label="{ row }">
+                <StatusBadge :status="leaveStatusTones[row.status]" :label="row.status_label" />
+                <span v-if="row.cancellation_request" class="mt-1 block text-xs font-medium text-warning-fg">Cancellation requested</span>
+            </template>
             <template #cell-actions="{ row }">
                 <ActionButton v-if="canDecide && awaiting(row)" icon="checkCircle" :label="`Record the decision on ${row.reference_number}`" @click="openDecision(row)" />
+                <ActionButton v-if="canDecide && row.cancellation_request" icon="clock" :label="`Decide the cancellation of ${row.reference_number}`" @click="openCancellation(row)" />
                 <ActionButton v-if="canDecide && recallable(row)" icon="restore" :label="`Recall ${row.reference_number}`" @click="openRecall(row)" />
             </template>
         </DataTable>
     </Card>
+
+    <Modal :open="deciding2 !== null" title="Cancellation request" tone="danger" @close="deciding2 = null">
+        <form id="cancel-decision-form" class="space-y-3" @submit.prevent="submitCancellation">
+            <p v-if="deciding2" class="text-sm text-text">{{ deciding2.reference_number }}, {{ deciding2.name }}: {{ deciding2.type_name }}, {{ leaveDates(deciding2, formatCalendarDate) }}.</p>
+            <p v-if="deciding2" class="rounded-md bg-surface-muted px-3 py-2 text-sm text-text"><strong>Asks to cancel from {{ formatCalendarDate(deciding2.cancellation_request.effective_date) }}:</strong> {{ deciding2.cancellation_request.reason }}</p>
+            <fieldset>
+                <legend class="sr-only">Decision</legend>
+                <div class="flex gap-x-5">
+                    <label class="inline-flex items-center gap-2 text-sm text-text"><input v-model="cancelDecision.decision" type="radio" value="approved" class="h-4 w-4 border-border-strong text-link focus:ring-2 focus:ring-focus-ring" />Approve</label>
+                    <label class="inline-flex items-center gap-2 text-sm text-text"><input v-model="cancelDecision.decision" type="radio" value="rejected" class="h-4 w-4 border-border-strong text-link focus:ring-2 focus:ring-focus-ring" />Reject</label>
+                </div>
+                <InputError :message="cancelDecision.errors.decision" />
+            </fieldset>
+            <div v-if="cancelDecision.decision === 'approved'">
+                <InputLabel for="cancel-decision-date">Cancel from</InputLabel>
+                <input id="cancel-decision-date" v-model="cancelDecision.effective_date" type="date" class="form-control mt-1 block w-48 px-3 py-2" />
+                <HelperText>The days from this date are taken off the leave and their credits go back to the employee.</HelperText>
+                <InputError :message="cancelDecision.errors.effective_date" />
+            </div>
+            <div>
+                <InputLabel for="cancel-decision-remarks">{{ cancelDecision.decision === 'rejected' ? 'Reason' : 'Remarks (optional)' }}</InputLabel>
+                <Textarea id="cancel-decision-remarks" v-model="cancelDecision.remarks" class="mt-1" :required="cancelDecision.decision === 'rejected'" />
+                <InputError :message="cancelDecision.errors.remarks" />
+            </div>
+        </form>
+        <template #footer>
+            <Button variant="secondary" icon="close" @click="deciding2 = null">Cancel</Button>
+            <Button type="submit" form="cancel-decision-form" :variant="cancelDecision.decision === 'approved' ? 'success' : 'danger'" :loading="cancelDecision.processing">{{ cancelDecision.decision === 'approved' ? 'Approve the cancellation' : 'Reject' }}</Button>
+        </template>
+    </Modal>
 
     <Modal :open="recalling !== null" title="Recall an approved leave" tone="danger" @close="recalling = null">
         <form id="leave-recall-form" class="space-y-3" @submit.prevent="submitRecall">

@@ -165,6 +165,8 @@ Route::middleware('auth')->group(function () {
     // POST + _method=PUT, so a corrected attachment can come along.
     Route::put('my/leave/applications/{application}', [MyLeaveApplicationController::class, 'update'])->name('my.leave.applications.update');
     Route::post('my/leave/applications/{application}/cancel', [MyLeaveApplicationController::class, 'cancel'])->name('my.leave.applications.cancel');
+    Route::post('my/leave/applications/{application}/cancellation', [MyLeaveApplicationController::class, 'requestCancellation'])->middleware('throttle:20,1')->name('my.leave.applications.cancellation');
+    Route::post('my/leave/cancellations/{cancellation}/withdraw', [MyLeaveApplicationController::class, 'withdrawCancellation'])->name('my.leave.cancellations.withdraw');
 
     // One application (the employee, its approvers, HR — LeaveApplicationPolicy),
     // its printable form and attachment; and the approvals queue.

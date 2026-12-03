@@ -2,6 +2,7 @@
 
 namespace App\Policies;
 
+use App\Enums\LeaveApplicationStatus;
 use App\Enums\PermissionName;
 use App\Models\ApprovalDelegation;
 use App\Models\LeaveApplication;
@@ -48,6 +49,15 @@ class LeaveApplicationPolicy
     public function update(User $user, LeaveApplication $application): bool
     {
         return $this->owns($user, $application) && $application->status->isOpen();
+    }
+
+    /** Asking HRD to cancel an approved leave that still has days to come. */
+    public function requestCancellation(User $user, LeaveApplication $application): bool
+    {
+        return $this->owns($user, $application)
+            && $application->status === LeaveApplicationStatus::Approved
+            && $application->date_to->gte(today())
+            && $application->pendingCancellation() === null;
     }
 
     private function owns(User $user, LeaveApplication $application): bool

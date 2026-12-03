@@ -64,6 +64,18 @@ class LeaveApplication extends Model
         return $this->belongsTo(Employee::class);
     }
 
+    /** @return HasMany<LeaveCancellationRequest, $this> */
+    public function cancellationRequests(): HasMany
+    {
+        return $this->hasMany(LeaveCancellationRequest::class);
+    }
+
+    /** The employee's request to cancel this approved leave that HRD have yet to decide, if any. */
+    public function pendingCancellation(): ?LeaveCancellationRequest
+    {
+        return $this->cancellationRequests()->where('status', LeaveCancellationRequest::PENDING)->latest('id')->first();
+    }
+
     /** @return BelongsTo<User, $this> */
     public function recaller(): BelongsTo
     {
