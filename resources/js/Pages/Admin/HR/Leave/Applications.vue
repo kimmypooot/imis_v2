@@ -1,11 +1,20 @@
 <script setup>
-import { Head, Link, router } from '@inertiajs/vue3';
+import { ref } from 'vue';
+import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import AdminLayout from '../../../../Layouts/AdminLayout.vue';
 import PageHeader from '@cscro8/ui/Components/UI/PageHeader.vue';
 import Card from '@cscro8/ui/Components/UI/Card.vue';
 import DataTable from '@cscro8/ui/Components/UI/DataTable.vue';
 import StatusBadge from '@cscro8/ui/Components/UI/StatusBadge.vue';
 import PersonCell from '@cscro8/ui/Components/UI/PersonCell.vue';
+import ActionButton from '@cscro8/ui/Components/UI/ActionButton.vue';
+import Button from '@cscro8/ui/Components/UI/Button.vue';
+import Modal from '@cscro8/ui/Components/Feedback/Modal.vue';
+import InputLabel from '@cscro8/ui/Components/Forms/InputLabel.vue';
+import InputError from '@cscro8/ui/Components/Forms/InputError.vue';
+import HelperText from '@cscro8/ui/Components/Forms/HelperText.vue';
+import FileInput from '@cscro8/ui/Components/Forms/FileInput.vue';
+import Textarea from '@cscro8/ui/Components/Forms/Textarea.vue';
 import { formatCalendarDate } from '../../../../Utils/datetime';
 import { leaveDates, leaveStatusTones } from '../../../../Components/HR/leaveStatus';
 
@@ -19,7 +28,19 @@ const props = defineProps({
     filters: { type: Object, required: true },
     statusOptions: { type: Array, required: true },
     applications: { type: Array, required: true },
+    canDecide: { type: Boolean, default: false },
 });
+
+// Leave decided on paper: HRD records what the authorized official decided on the returned form.
+const deciding = ref(null);
+const decision = useForm({ decision: 'approved', remarks: '', days_with_pay: '', scan: null });
+const openDecision = (row) => {
+    deciding.value = row;
+    decision.reset();
+    decision.clearErrors();
+};
+const submitDecision = () => decision.post(`/admin/hr/leave/applications/${deciding.value.id}/decision`, { forceFormData: true, preserveScroll: true, onSuccess: () => (deciding.value = null) });
+const awaiting = (row) => row.on_paper && row.status === 'for_review';
 
 const apply = (changes) => {
     const query = { ...props.filters, ...changes };
@@ -33,8 +54,9 @@ const columns = [
     { key: 'name', label: 'Employee' },
     { key: 'type_name', label: 'Type of leave' },
     { key: 'date_from', label: 'Dates', value: (row) => leaveDates(row, formatCalendarDate) },
-    { key: 'days', label: 'Days', align: 'right' },
+    { key: 'days', label: 'Credits', align: 'right' },
     { key: 'status_label', label: 'Status' },
+    { key: 'actions', label: '', sortable: false },
 ];
 
 </script>
@@ -46,6 +68,7 @@ const columns = [
         <template #actions>
             <label class="sr-only" for="apps-year">Year</label>
             <select id="apps-year" :value="filters.year" class="filter-control" @change="apply({ year: $event.target.value })">
+                <option value="all">All years</option>
                 <option v-for="year in years" :key="year" :value="year">{{ year }}</option>
             </select>
             <label class="sr-only" for="apps-status">Status</label>
@@ -56,7 +79,7 @@ const columns = [
         </template>
     </PageHeader>
 
-    <Card :title="`Applications — ${filters.year}`" icon="clipboard">
+    <Card :title="filters.year === 'all' ? 'Applications — all years' : `Applications — ${filters.year}`" icon="clipboard">
         <DataTable :columns="columns" :rows="applications" caption="Leave applications" :export-name="`imis-leave-applications-${filters.year}`" empty-text="No applications.">
             <template #cell-reference_number="{ row }">
                 <Link :href="`/leave/applications/${row.id}`" class="font-medium text-link hover:underline">{{ row.reference_number }}</Link>
@@ -66,6 +89,45 @@ const columns = [
             </template>
             <template #cell-date_from="{ row }">{{ leaveDates(row, formatCalendarDate) }}</template>
             <template #cell-status_label="{ row }"><StatusBadge :status="leaveStatusTones[row.status]" :label="row.status_label" /></template>
+            <template #cell-actions="{ row }">
+                <ActionButton v-if="canDecide && awaiting(row)" icon="checkCircle" :label="`Record the decision on ${row.reference_number}`" @click="openDecision(row)" />
+            </template>
         </DataTable>
     </Card>
+
+    <Modal :open="deciding !== null" title="Record the decision" tone="success" @close="deciding = null">
+        <form id="leave-decision-form" class="space-y-3" @submit.prevent="submitDecision">
+            <p v-if="deciding" class="text-sm text-text">{{ deciding.reference_number }}, {{ deciding.name }}: {{ deciding.type_name }}, {{ deciding.working_days }} working day(s), {{ deciding.days }} credit(s) to charge.</p>
+            <fieldset>
+                <legend class="sr-only">What the authorized official decided</legend>
+                <div class="flex flex-wrap gap-x-5 gap-y-2">
+                    <label v-for="option in [['approved', 'Approved'], ['disapproved', 'Disapproved'], ['cancelled', 'Withdrawn by the employee']]" :key="option[0]" class="inline-flex items-center gap-2 text-sm text-text">
+                        <input v-model="decision.decision" type="radio" :value="option[0]" class="h-4 w-4 border-border-strong text-link focus:ring-2 focus:ring-focus-ring" />
+                        {{ option[1] }}
+                    </label>
+                </div>
+                <InputError :message="decision.errors.decision" />
+            </fieldset>
+            <div v-if="decision.decision === 'approved'">
+                <InputLabel for="decision-with-pay">Days with pay (optional)</InputLabel>
+                <input id="decision-with-pay" v-model="decision.days_with_pay" type="number" step="0.001" min="0" :max="deciding?.days" class="form-control mt-1 block w-40 px-3 py-2" aria-describedby="decision-with-pay-hint" />
+                <HelperText id="decision-with-pay-hint">As written in 7.C of the form. Leave empty for as many as the credits allow; the rest is without pay. Credits are charged now.</HelperText>
+                <InputError :message="decision.errors.days_with_pay" />
+            </div>
+            <div v-if="decision.decision !== 'cancelled'">
+                <InputLabel for="decision-remarks">{{ decision.decision === 'disapproved' ? 'Reason written on the form' : 'Remarks (optional)' }}</InputLabel>
+                <Textarea id="decision-remarks" v-model="decision.remarks" class="mt-1" :required="decision.decision === 'disapproved'" />
+                <InputError :message="decision.errors.remarks" />
+            </div>
+            <div>
+                <InputLabel for="decision-scan">Scan of the signed form (optional)</InputLabel>
+                <FileInput id="decision-scan" v-model="decision.scan" class="mt-1" accept="application/pdf,image/jpeg,image/png" :max-size-mb="10" :invalid="!!decision.errors.scan" hint="PDF, JPG or PNG, up to 10 MB. The employee and HR can open it." />
+                <InputError :message="decision.errors.scan" />
+            </div>
+        </form>
+        <template #footer>
+            <Button variant="secondary" icon="close" @click="deciding = null">Cancel</Button>
+            <Button type="submit" form="leave-decision-form" :variant="decision.decision === 'approved' ? 'success' : 'danger'" :loading="decision.processing">Record</Button>
+        </template>
+    </Modal>
 </template>

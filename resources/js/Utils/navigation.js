@@ -284,6 +284,7 @@ export const hrNavItems = [
             { label: 'DTR Management', href: '/admin/hr/dtr', icon: 'clipboard', permission: ['dtr.view', 'dtr.manage'] },
             { label: 'Biometric Logs', href: '/admin/hr/dtr/import', icon: 'download', permission: ['dtr.view', 'dtr.manage'] },
             { label: 'Work Schedules', href: '/admin/hr/dtr/schedules', icon: 'clock', permission: ['dtr.view', 'dtr.manage'] },
+            { label: 'Work Calendar', href: '/admin/hr/dtr/work-calendar', icon: 'calendar', permission: ['dtr.view', 'dtr.manage'] },
         ],
     },
     {

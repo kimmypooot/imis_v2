@@ -69,6 +69,7 @@ const columns = [
         <template #actions>
             <Button variant="secondary" href="/admin/hr/dtr/import" icon="download">Biometric logs</Button>
             <Button variant="secondary" href="/admin/hr/dtr/schedules" icon="clock">Work schedules</Button>
+            <Button variant="secondary" href="/admin/hr/dtr/work-calendar" icon="calendar">Work calendar</Button>
             <Button variant="secondary" href="/admin/hr/leave/tardiness" icon="clipboard">Tardiness &amp; undertime</Button>
         </template>
     </PageHeader>

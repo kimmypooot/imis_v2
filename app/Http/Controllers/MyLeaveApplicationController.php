@@ -108,7 +108,9 @@ class MyLeaveApplicationController extends Controller
             'type' => $application->leaveType->code, 'days' => (float) $application->days, 'e_signed' => $application->signed_at ? true : null,
         ]);
 
-        return to_route('leave.applications.show', $application)->with('status', "Application {$application->reference_number} was submitted.");
+        return to_route('leave.applications.show', $application)->with('status', $applications->onPaper()
+            ? "Application {$application->reference_number} is ready. Print CS Form No. 6, have it signed, and submit it to HRD."
+            : "Application {$application->reference_number} was submitted.");
     }
 
     /** Correcting and resubmitting a returned application (a new round). */

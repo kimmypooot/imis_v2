@@ -115,7 +115,7 @@ class MyLeaveController extends Controller
 
         return response()->json([
             'application' => $full ? $details : [
-                ...collect($details)->only(['id', 'name', 'office', 'type_code', 'type_name', 'date_from', 'date_to', 'dates', 'dates_label', 'is_half_day', 'half_day_period', 'days', 'status', 'status_label'])->all(),
+                ...collect($details)->only(['id', 'name', 'office', 'type_code', 'type_name', 'date_from', 'date_to', 'dates', 'dates_label', 'is_half_day', 'half_day_period', 'days', 'working_days', 'status', 'status_label'])->all(),
                 'limited' => true,
             ],
             'steps' => $full ? $applications->presentSteps($application) : [],

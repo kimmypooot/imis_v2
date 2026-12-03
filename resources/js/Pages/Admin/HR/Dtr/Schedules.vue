@@ -46,8 +46,9 @@ const weekdays = [
 
 const CHECKBOX = 'h-4 w-4 shrink-0 rounded-sm border-border-strong text-link focus:ring-2 focus:ring-focus-ring';
 
-const blank = () => ({ name: '', start_time: '08:00', latest_arrival: '08:00', required_minutes: 480, break_start: '12:00', break_minutes: 60, rest_weekdays: [] });
+const blank = () => ({ name: '', start_time: '08:00', latest_arrival: '08:00', required_minutes: 480, break_start: '12:00', break_minutes: 60, rest_weekdays: [], fallback_schedule_id: '' });
 const editing = ref(null);
+const fallbackOptions = computed(() => [{ value: '', label: 'None, follow its own hours' }, ...props.schedules.filter((schedule) => schedule.id !== editing.value).map((schedule) => ({ value: schedule.id, label: schedule.name }))]);
 const scheduleForm = useForm(blank());
 
 const startNew = () => {
@@ -57,7 +58,7 @@ const startNew = () => {
 };
 const edit = (schedule) => {
     editing.value = schedule.id;
-    scheduleForm.defaults({ ...schedule }).reset();
+    scheduleForm.defaults({ ...schedule, fallback_schedule_id: schedule.fallback_schedule_id ?? '' }).reset();
     scheduleForm.clearErrors();
 };
 const saveSchedule = () => {
@@ -238,6 +239,12 @@ const assignmentColumns = computed(() => [
                 <TextInput id="sched-break-start" v-model="scheduleForm.break_start" type="time" label="Break starts (blank for none)" :error="scheduleForm.errors.break_start" />
                 <TextInput id="sched-break-minutes" v-model="scheduleForm.break_minutes" type="number" min="0" max="600" label="Break (minutes)" :error="scheduleForm.errors.break_minutes" />
                 <CheckboxGroup id="sched-rest" v-model="scheduleForm.rest_weekdays" legend="Rest days besides the weekend" :options="weekdays" :error="scheduleForm.errors['rest_weekdays.0'] || scheduleForm.errors.rest_weekdays" />
+                <div class="sm:col-span-2 lg:col-span-3">
+                    <InputLabel for="sched-fallback" value="In an 8-hour week, follow (optional)" />
+                    <Select id="sched-fallback" v-model="scheduleForm.fallback_schedule_id" :options="fallbackOptions" :invalid="!!scheduleForm.errors.fallback_schedule_id" />
+                    <InputError :message="scheduleForm.errors.fallback_schedule_id" />
+                    <p class="mt-1 text-xs text-text-muted">For a compressed work week: the schedule to follow in a week the <a href="/admin/hr/dtr/work-calendar" class="text-link underline">work arrangement calendar</a> makes 8-hour (a Friday holiday or suspension).</p>
+                </div>
                 <div class="flex items-end gap-2 sm:col-span-2 lg:col-span-3">
                     <Button type="submit" :loading="scheduleForm.processing">{{ editing ? 'Save' : 'Add schedule' }}</Button>
                     <Button v-if="editing" type="button" variant="secondary" @click="startNew">Cancel</Button>

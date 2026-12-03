@@ -74,11 +74,13 @@ class DailyTimeRecord
             ->whereBetween('date', [$from->toDateString(), $to->toDateString()])->get())
             ->groupBy('employee_id');
         $leave = $this->leaveByDay($ids, $from, $to);
-        $assignments = $this->forEach($ids, fn (array $chunk) => EmployeeWorkSchedule::query()->with('schedule')->whereIn('employee_id', $chunk)
+        $assignments = $this->forEach($ids, fn (array $chunk) => EmployeeWorkSchedule::query()->with('schedule.fallback')->whereIn('employee_id', $chunk)
             ->where('valid_from', '<=', $to->toDateString())
             ->where(fn ($query) => $query->whereNull('valid_to')->orWhere('valid_to', '>=', $from->toDateString()))
             ->get())
             ->groupBy('employee_id');
+
+        $weeks = (new WorkArrangementCalendar)->weeks($from, $to);
 
         $records = [];
         foreach ($employees as $employee) {
@@ -89,7 +91,7 @@ class DailyTimeRecord
             $days = collect(CarbonPeriod::create($from, $to))->map(fn (Carbon $day) => $this->day(
                 $day,
                 $punches[$employee->id]->get($day->toDateString()),
-                $this->scheduleOn($schedules, $day),
+                $this->scheduleOn($schedules, $day, $weeks),
                 $holidays->get($day->toDateString()),
                 $leave[$employee->id][$day->toDateString()] ?? null,
                 $own->get($day->toDateString()),
@@ -255,12 +257,18 @@ class DailyTimeRecord
     }
 
     /**
+     * The schedule followed on a day: the assigned one, or its fallback in a
+     * week the work arrangement calendar makes 8-hour.
+     *
      * @param  Collection<int, EmployeeWorkSchedule>  $assignments
+     * @param  Collection<string, array{arrangement: string}>  $weeks
      */
-    private function scheduleOn(Collection $assignments, Carbon $day): ?WorkSchedule
+    private function scheduleOn(Collection $assignments, Carbon $day, Collection $weeks): ?WorkSchedule
     {
-        return $assignments->first(fn (EmployeeWorkSchedule $assignment) => $assignment->valid_from->lte($day)
+        $assigned = $assignments->first(fn (EmployeeWorkSchedule $assignment) => $assignment->valid_from->lte($day)
             && ($assignment->valid_to === null || $assignment->valid_to->gte($day)))?->schedule;
+
+        return (new WorkArrangementCalendar)->scheduleFor($assigned, $weeks->get($day->copy()->startOfWeek()->toDateString())['arrangement'] ?? 'cww');
     }
 
     /**

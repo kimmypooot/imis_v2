@@ -97,6 +97,15 @@ particular:
   from payroll), the NOSA letterhead, a notary space, and an optional
   e-signature by the head of HRD (otherwise by hand or PNPKI).
   Progress and next steps: `docs/hr-checkpoint.md`.
+- Leave is decided on paper from the 2027 launch (COA requires wet
+  signatures; no e-signature on it): the employee files and prints CS Form
+  No. 6 with the signatories and credits, HRD records the decision and
+  scan, and credits are held from filing and charged on approval. The old
+  in-IMIS chain stays behind the `leave_approval_mode` setting. CSC OM No.
+  26, s. 2026 governs the work arrangements: a day of VL/SL/FL on the
+  10-hour compressed workweek costs 1.25 days (from 2027-01-01), and a
+  Friday-holiday week is 8-hour days (Work Calendar under DTR). Details:
+  `docs/architecture.md`, "Leave on paper and CSC OM No. 26".
 - GAD Corner (`../gad-corner-v2`, a separate app under the hub like JPortal)
   replaces the legacy GAD Corner panel (`../gad-corner`, reference only).
 - The Executive Dashboard (`/executive`, Exec-1 to Exec-3) is done:

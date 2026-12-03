@@ -110,6 +110,25 @@ class NeedsAttention
             );
         }
 
+        if ($user->hasPermission(PermissionName::LeaveManage->value)) {
+            // Leave decided on paper: printed forms whose signed copy HRD has yet to record.
+            $paper = LeaveApplication::query()->where('status', LeaveApplicationStatus::ForReview)->whereNotNull('signatories')
+                ->with(['employee.user', 'leaveType'])->orderBy('submitted_at')->get();
+            if ($paper->isNotEmpty()) {
+                $count = $paper->count();
+                $names = $paper->take(2)->map(fn (LeaveApplication $application): string => sprintf(
+                    '%s (%s, %s)', $application->employee->user->name, $application->leaveType->code, $this->days((float) $application->days),
+                ))->implode(' · ');
+
+                $items[] = $this->item('leave-decisions', 'others', 'review',
+                    $count === 1 ? 'Record the decision on 1 leave form' : "Record the decision on {$count} leave forms",
+                    $names.($count > 2 ? ' and '.($count - 2).' more' : ''),
+                    '/admin/hr/leave/applications?status=for_review', 'Record', $count,
+                    $paper->min(fn (LeaveApplication $application) => $application->submitted_at),
+                );
+            }
+        }
+
         $payslips = $this->payslips->queueFor($user);
         if ($payslips->isNotEmpty()) {
             $count = $payslips->count();

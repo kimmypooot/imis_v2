@@ -10,8 +10,10 @@ use App\Models\LeaveType;
 use App\Models\User;
 use App\Notifications\LeaveApplicationUpdate;
 use App\Support\HR\Leave\LeaveCredits;
+use App\Support\Settings\Settings;
 use Database\Seeders\LeaveTypeSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Notification;
 use Tests\TestCase;
 
@@ -31,6 +33,9 @@ class LeaveDelegationTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+
+        // These tests are about the approval chain inside IMIS, not the paper process.
+        Cache::forever(Settings::CACHE_KEY, [...Settings::all(), 'leave_approval_mode' => 'system']);
 
         $this->travelTo('2026-06-01 09:00:00');
         $this->seed(LeaveTypeSeeder::class);

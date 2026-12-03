@@ -369,8 +369,13 @@ const field = 'mt-1 block w-full';
                 <dl class="space-y-3 text-sm">
                     <div class="flex justify-between gap-3">
                         <dt class="text-text-muted">{{ type?.counts_calendar_days ? 'Calendar days' : 'Working days applied for' }}</dt>
-                        <dd class="font-semibold tabular-nums text-text">{{ preview ? days(preview.days) : '—' }}</dd>
+                        <dd class="font-semibold tabular-nums text-text">{{ preview ? days(preview.working_days ?? preview.days) : '—' }}</dd>
                     </div>
+                    <div v-if="preview && preview.working_days != null && preview.days !== preview.working_days" class="flex justify-between gap-3">
+                        <dt class="text-text-muted">Credits charged</dt>
+                        <dd class="font-semibold tabular-nums text-text">{{ days(preview.days) }}</dd>
+                    </div>
+                    <p v-if="preview && preview.working_days != null && preview.days !== preview.working_days" class="text-xs text-text-muted">A day of vacation or sick leave on the 10-hour compressed workweek is charged as 1.25 days (CSC OM No. 26, s. 2026).</p>
                     <template v-if="preview?.credit">
                         <div class="flex justify-between gap-3">
                             <dt class="text-text-muted">{{ preview.credit.code }} balance</dt>

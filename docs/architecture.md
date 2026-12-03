@@ -4569,6 +4569,45 @@ writer.
 ### Tests
 `tests/Feature/HR/LeaveApplicationTest.php`.
 
+## Human Resources: Leave on paper and CSC OM No. 26 — IMPLEMENTED (December 2026)
+
+COA requires wet signatures, so from the 2027 launch leave is decided on
+paper (`leave_approval_mode` in Settings → Human Resources: `paper`, the
+default, or `system`, the HR-6b chain kept for reference). CSC OM No. 26,
+s. 2026 (Revised Compressed Workweek and Energy Conservation Protocols)
+sets the work arrangements and how leave is charged.
+
+- **Paper process** (`LeaveApplications::file`, `signatories`, `record`):
+  filing creates the application with no approval steps, and stores the
+  signatories (supervisor, HR certifying officer, Head of Agency or the OIC
+  for the day) and the credits as they stood (`signatories`,
+  `certified_credits`, `certified_at`), so a reprint is the same form.
+  CS Form No. 6 prints those names under blank lines. HRD (`leave.manage`)
+  records the decision from the returned copy (Admin → HR → Leave
+  Applications): approved (days with pay; charges the credits then),
+  disapproved (the reason written on the form) or withdrawn, with an
+  optional scan (`scan_*`). The decision is a `head` step acted by HRD.
+  Credits are held from filing (`available` = balance less open
+  applications) and charged only on approval; the excess of VL, FL and SL is
+  without pay. HRD sees printed forms awaiting a decision in Needs your
+  attention (`leave-decisions`). Paper has no deemed approval.
+- **Credits charged** (`LeaveCharge`): from the date in `leave_cww_charge_from`
+  (2027-01-01), a day of VL, SL or FL costs the schedule's required minutes
+  over 480: 1.25 on a 10-hour day, 1 on an 8-hour day (including the 8-hour
+  days of a Friday-holiday week), half of either for a half day (0.625).
+  Special-law leaves stay at 1 a day. `leave_applications.days` is what is
+  charged; `working_days` is the days applied for, and Section 6.B prints it.
+  `WorkingDays` also skips the rest weekday of the schedule an employee
+  follows (a compressed workweek's Friday).
+- **Work arrangement calendar** (`WorkArrangementCalendar`, Admin → HR →
+  DTR → Work Calendar): a week whose Friday is a holiday or suspension is
+  worked as 8-hour days Monday to Thursday, otherwise 10-hour. The holidays
+  decide it; HRD can set any week (`work_arrangement_weeks`), for example
+  from a Central Office calendar. A schedule's `fallback_schedule_id` is the
+  schedule it follows in an 8-hour week (the Compressed Work Week follows
+  Regular Flexible Working Hours, 7:00 to 9:00 arrival, 480 minutes).
+  `DailyTimeRecord` reads it; tardiness and undertime still convert by the
+  Omnibus Rules table (`TardinessConversion`).
 ## Human Resources: Monetization, flexible work, reports, calendar — IMPLEMENTED (HR-6c)
 
 This completes the port of the legacy LMS (HR-6).

@@ -2,10 +2,12 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Enums\AuditEvent;
 use App\Enums\LeaveApplicationStatus;
 use App\Http\Controllers\Controller;
 use App\Models\LeaveApplication;
 use App\Support\HR\Leave\LeaveApplications;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
@@ -22,20 +24,50 @@ class LeaveApplicationController extends Controller
         $this->authorize('viewAny', LeaveApplication::class);
 
         $filters = $request->validate([
-            'year' => ['nullable', 'integer', 'between:1990,2100'],
+            'year' => ['nullable', 'regex:/^(all|\d{4})$/'],
             'status' => ['nullable', Rule::enum(LeaveApplicationStatus::class)],
         ]);
-        $year = (int) ($filters['year'] ?? today()->year);
+        // Leave awaiting a decision can be for next year, so that list isn't cut to one year unless asked.
+        $year = $filters['year'] ?? ($request->query('status') === LeaveApplicationStatus::ForReview->value ? 'all' : (string) today()->year);
 
         return Inertia::render('Admin/HR/Leave/Applications', [
-            'filters' => ['year' => $year, 'status' => $filters['status'] ?? null],
+            'filters' => ['year' => $year === 'all' ? 'all' : (int) $year, 'status' => $filters['status'] ?? null],
             'statusOptions' => LeaveApplicationStatus::options(),
             'applications' => LeaveApplication::query()
-                ->whereYear('date_from', $year)
+                ->when($year !== 'all', fn ($query) => $query->whereYear('date_from', (int) $year))
                 ->when($filters['status'] ?? null, fn ($query, $status) => $query->where('status', $status))
                 ->with(['leaveType', 'employee.user.organizationalUnit'])
                 ->latest('date_from')->latest('id')->get()
                 ->map(fn (LeaveApplication $application) => $applications->present($application)),
+            'canDecide' => $request->user()->hasPermission('leave.manage'),
         ]);
+    }
+
+    /**
+     * HRD records what the authorized official decided on the returned paper
+     * form: approved (with the days with pay), disapproved with the reason
+     * written on it, or cancelled. A scan of the signed form can go with it.
+     */
+    public function decide(Request $request, LeaveApplication $application, LeaveApplications $applications): RedirectResponse
+    {
+        $this->authorize('view', $application);
+        abort_unless($application->signatories !== null, 409, 'This application is decided in IMIS, not on paper.');
+
+        $data = $request->validate([
+            'decision' => ['required', Rule::in(['approved', 'disapproved', 'cancelled'])],
+            'remarks' => ['nullable', 'string', 'max:1000'],
+            'days_with_pay' => ['nullable', 'numeric', 'min:0', 'max:999'],
+            'scan' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:'.LeaveApplications::ATTACHMENT_KILOBYTES],
+        ], [], ['days_with_pay' => 'days with pay', 'scan' => 'signed form']);
+
+        $application = $applications->record($application, $request->user(), $data);
+
+        $this->audit()->record(AuditEvent::LeaveApplicationActed, "Recorded the decision on {$application->label}: {$application->status->label()}", $application, array_filter([
+            'on_paper' => true,
+            'decision' => $data['decision'],
+            'scan' => $application->scan_path !== null ? true : null,
+        ]));
+
+        return back()->with('status', "{$application->reference_number}: {$application->status->label()}.");
     }
 }

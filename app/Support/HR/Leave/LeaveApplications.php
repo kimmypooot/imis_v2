@@ -15,9 +15,11 @@ use App\Models\LeaveType;
 use App\Models\User;
 use App\Notifications\LeaveApplicationUpdate;
 use App\Support\ApprovalTrail;
+use App\Support\HR\CertifyingOfficer;
 use App\Support\HR\PositionTitles;
 use App\Support\HR\Signatures;
 use App\Support\Notifications\NotificationTemplates;
+use App\Support\Settings\Settings;
 use Carbon\CarbonPeriod;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
@@ -70,6 +72,7 @@ class LeaveApplications
         private readonly LeaveCredits $credits,
         private readonly WorkingDays $workingDays,
         private readonly Supervisors $supervisors,
+        private readonly LeaveCharge $leaveCharge,
     ) {}
 
     // ── Filing ───────────────────────────────────────────────────────
@@ -125,23 +128,26 @@ class LeaveApplications
         $to = $chosen ? Carbon::parse(end($chosen)) : ($this->date($input['date_to'] ?? null) ?? $from);
 
         if (! $type || ! $from || ! $to || $to->lt($from)) {
-            return ['days' => 0.0, 'credit' => null, 'issues' => [], 'notices' => [], 'needs' => [], 'pay' => null];
+            return ['days' => 0.0, 'working_days' => 0.0, 'credit' => null, 'issues' => [], 'notices' => [], 'needs' => [], 'pay' => null];
         }
 
         $halfDay = (bool) ($input['is_half_day'] ?? false);
         $days = $chosen
             ? (float) collect($chosen)->sum(fn (string $date) => $this->workingDays->count($date, $date, false, $type->counts_calendar_days, $employee))
             : $this->workingDays->count($from, $to, $halfDay, $type->counts_calendar_days, $employee);
+        $covered = $chosen ?: collect(CarbonPeriod::create($from, $to))->map(fn (Carbon $day) => $day->toDateString())->all();
+        $charge = $this->leaveCharge->forDates($employee, $type, $covered, $halfDay && ! $chosen);
         $credit = $type->requires_balance ? $this->available($employee, $type, $ignore) : null;
-        $pay = $this->payPlan($employee, $type, $days, $from, fn (LeaveType $credits) => $this->available($employee, $credits, $ignore)['available']);
+        $pay = $this->payPlan($employee, $type, $charge, $from, fn (LeaveType $credits) => $this->available($employee, $credits, $ignore)['available']);
         $needs = $this->needs($type, $from, $to, $chosen, $input);
 
         return [
-            'days' => $days,
+            'days' => $charge,
+            'working_days' => $days,
             'credit' => $credit,
             'pay' => $pay,
             'needs' => $needs,
-            'issues' => $this->issues($employee, $type, $from, $to, $chosen, $halfDay, $days, $input, $credit, $ignore, $needs),
+            'issues' => $this->issues($employee, $type, $from, $to, $chosen, $halfDay, $days, $charge, $input, $credit, $ignore, $needs),
             'notices' => $this->notices($type, $pay, $input),
             'date_from' => $from->toDateString(),
             'date_to' => $halfDay && ! $chosen ? $from->toDateString() : $to->toDateString(),
@@ -178,6 +184,7 @@ class LeaveApplications
                 'is_half_day' => (bool) ($data['is_half_day'] ?? false),
                 'half_day_period' => ($data['is_half_day'] ?? false) ? $data['half_day_period'] : null,
                 'days' => $preview['days'],
+                'working_days' => $preview['working_days'],
                 'days_with_pay' => null,
                 'days_without_pay' => null,
                 'detail' => $detail,
@@ -206,6 +213,18 @@ class LeaveApplications
 
             $this->storeAttachment($application, $data['attachment'] ?? null);
             $this->storeAttachment($application, $data['clearance'] ?? null, 'clearance');
+
+            if ($this->onPaper()) {
+                // The form is generated with the signatories named and the credits as they stand now, kept so a reprint is the same form.
+                $application->forceFill([
+                    'current_step' => null,
+                    'signatories' => $this->signatories($employee),
+                    'certified_credits' => $this->credits->balances($employee)->pluck('balance', 'code')->all(),
+                    'certified_at' => now(),
+                ])->save();
+
+                return $application;
+            }
 
             // A new round of steps; earlier rounds stay as the history.
             $round = $resubmitting ? $resubmitting->currentRound() + 1 : 1;
@@ -240,6 +259,106 @@ class LeaveApplications
 
         $application->forceFill(['status' => LeaveApplicationStatus::Cancelled, 'current_step' => null])->save();
         $application->currentSteps()->where('action', LeaveStepAction::Pending)->delete();
+    }
+
+    /**
+     * Whether leave is decided on paper: the form is signed by hand (COA
+     * requires wet signatures) and HRD records the decision, instead of the
+     * supervisor, HR and the Head acting in IMIS.
+     */
+    public function onPaper(): bool
+    {
+        return Settings::get('leave_approval_mode') !== 'system';
+    }
+
+    /**
+     * Who signs the printed form, named when it is generated: the
+     * immediate supervisor (recommendation), the certifying officer of HR
+     * (credits) and the Head of Agency, or the officer-in-charge for the day.
+     *
+     * @return array{recommender: ?array{name: string, position: string}, certifier: ?array{name: string, position: string}, approver: ?array{name: string, position: string, acting_for: string}}
+     */
+    public function signatories(Employee $employee): array
+    {
+        $supervisor = $this->supervisors->for($employee);
+        $certifying = app(CertifyingOfficer::class);
+        $officer = $certifying->current();
+        // Not set in HR Settings: the Chief of HRD, if the plantilla item has one holder.
+        if (blank($officer['name'])) {
+            $position = array_key_first(CertifyingOfficer::POSITIONS);
+            $officer = ['name' => $certifying->holderOf($position), 'position' => CertifyingOfficer::POSITIONS[$position]['title']];
+        }
+        $designation = LeaveDesignation::query()->activeOn()->with(['designee', 'actingFor'])->latest('id')->first();
+        // The authorized official is always the Head of Agency (or the officer-in-charge acting for the head), never whoever holds the permission.
+        $head = $designation?->actingFor ?? $this->supervisors->headOfAgency();
+        $approver = $designation?->designee ?? $head;
+        $title = fn (?string $position): string => trim((string) preg_replace('/\s*[(,].*$/', '', (string) $position));
+
+        // The Head's own leave goes to the Chairperson, who is outside IMIS.
+        $headOwn = $approver !== null && $approver->id === $employee->user_id;
+
+        return [
+            'recommender' => $supervisor['name'] ? ['name' => (string) $supervisor['name'], 'position' => $title($supervisor['position'])] : null,
+            'certifier' => $officer['name'] ? ['name' => (string) $officer['name'], 'position' => $title($officer['position'])] : null,
+            'approver' => $headOwn && filled(Settings::get(Supervisors::CHAIRPERSON_SETTING)) ? [
+                'name' => (string) Settings::get(Supervisors::CHAIRPERSON_SETTING),
+                'position' => 'Chairperson',
+                'acting_for' => '',
+            ] : ($approver && ! $headOwn ? [
+                'name' => $approver->name,
+                'position' => $title(PositionTitles::withoutFormer($approver->position)),
+                'acting_for' => $designation ? (string) $head?->name : '',
+            ] : null),
+        ];
+    }
+
+    /**
+     * HRD records what the authorized official decided, from the returned
+     * paper form (with a scan of it). Approving charges the credits.
+     *
+     * @param  array<string, mixed>  $data  validated: decision (approved, disapproved, cancelled), remarks, days_with_pay, scan
+     */
+    public function record(LeaveApplication $application, User $by, array $data): LeaveApplication
+    {
+        if (! $application->status->isOpen()) {
+            throw ValidationException::withMessages(['decision' => 'This application has already been decided.']);
+        }
+
+        $decision = (string) ($data['decision'] ?? '');
+        $remarks = trim((string) ($data['remarks'] ?? ''));
+        if ($decision === 'disapproved' && $remarks === '') {
+            throw ValidationException::withMessages(['remarks' => 'Give the reason written on the form, so the employee knows.']);
+        }
+
+        return DB::transaction(function () use ($application, $by, $data, $decision, $remarks) {
+            if ($decision === 'cancelled') {
+                $application->forceFill(['status' => LeaveApplicationStatus::Cancelled, 'current_step' => null])->save();
+                $this->storeAttachment($application, $data['scan'] ?? null, 'scan');
+
+                return $application->fresh();
+            }
+
+            $action = $decision === 'approved' ? LeaveStepAction::Approved : LeaveStepAction::Disapproved;
+            $application->steps()->create([
+                'round' => $application->currentRound(),
+                'step' => 1,
+                'part' => 'C',
+                'role' => 'head',
+                'action' => $action,
+                'remarks' => $remarks !== '' ? $remarks : null,
+                'acted_by' => $by->id,
+                'acted_at' => now(),
+            ]);
+            $this->storeAttachment($application, $data['scan'] ?? null, 'scan');
+
+            if ($action === LeaveStepAction::Approved) {
+                $this->approve($application, $by, $data);
+            } else {
+                $this->decide($application, LeaveApplicationStatus::Disapproved, $by, $remarks);
+            }
+
+            return $application->fresh();
+        });
     }
 
     // ── Approving ────────────────────────────────────────────────────
@@ -393,6 +512,7 @@ class LeaveApplications
             'is_half_day' => $application->is_half_day,
             'half_day_period' => $application->half_day_period,
             'days' => (float) $application->days,
+            'working_days' => (float) ($application->working_days ?? $application->days),
             'days_with_pay' => $application->days_with_pay !== null ? (float) $application->days_with_pay : null,
             'days_without_pay' => $application->days_without_pay !== null ? (float) $application->days_without_pay : null,
             'detail' => $application->detail?->value,
@@ -402,7 +522,10 @@ class LeaveApplications
             'is_emergency' => $application->is_emergency,
             'remarks' => $application->remarks,
             'status' => $application->status->value,
-            'status_label' => $application->status->label(),
+            'status_label' => $application->status === LeaveApplicationStatus::ForReview && $application->signatories !== null ? 'Awaiting Decision' : $application->status->label(),
+            'on_paper' => $application->signatories !== null,
+            'has_scan' => $application->scan_path !== null,
+            'scan_name' => $application->scan_name,
             'submitted_at' => $application->submitted_at?->toIso8601String(),
             'signed_at' => $application->signed_at?->toIso8601String(),
             'decided_at' => $application->decided_at?->toIso8601String(),
@@ -417,6 +540,38 @@ class LeaveApplications
             'deemed_approved' => $this->isDeemedApproved($application),
             'attachment_name' => $application->attachment_name,
         ];
+    }
+
+    /**
+     * Leave on paper: filed and printed, signed by hand, then HRD records the decision.
+     *
+     * @return array<string, mixed>
+     */
+    private function paperTrail(LeaveApplication $application): array
+    {
+        $status = $application->status;
+        $recorded = $application->steps()->with('actor:id,name')->latest('id')->first();
+        $waiting = $status === LeaveApplicationStatus::ForReview;
+
+        $trail = [
+            ApprovalTrail::step('Filed and printed', ApprovalTrail::Done, ApprovalTrail::date($application->submitted_at)),
+            ApprovalTrail::step('Signed by hand', $waiting ? ApprovalTrail::Current : ApprovalTrail::Done, $waiting ? 'Supervisor, HR and the authorized official' : null),
+            match ($status) {
+                LeaveApplicationStatus::Approved => ApprovalTrail::step('Approved', ApprovalTrail::Done, ApprovalTrail::byOn($recorded?->actor?->name, $application->decided_at)),
+                LeaveApplicationStatus::Disapproved => ApprovalTrail::step('Disapproved', ApprovalTrail::Declined, ApprovalTrail::byOn($recorded?->actor?->name, $application->decided_at)),
+                LeaveApplicationStatus::Cancelled => ApprovalTrail::step('Cancelled', ApprovalTrail::Declined),
+                default => ApprovalTrail::step('Decision recorded by HRD', ApprovalTrail::Upcoming),
+            },
+        ];
+
+        $summary = match ($status) {
+            LeaveApplicationStatus::Approved => 'Approved. HRD recorded the decision on '.ApprovalTrail::date($application->decided_at).'.',
+            LeaveApplicationStatus::Disapproved => 'Disapproved. HRD recorded the decision on '.ApprovalTrail::date($application->decided_at).'.',
+            LeaveApplicationStatus::Cancelled => 'Cancelled.',
+            default => 'Print the form, have it signed, and submit it to HRD. They record the decision of the authorized official when it is back; your credits are held for it until then.',
+        };
+
+        return ApprovalTrail::make($trail, $summary);
     }
 
     /**
@@ -503,6 +658,9 @@ class LeaveApplications
      */
     public function trail(LeaveApplication $application): array
     {
+        if ($application->signatories !== null) {
+            return $this->paperTrail($application);
+        }
         $steps = $application->currentSteps()->with(['assignee:id,name', 'actor:id,name'])->get();
         $status = $application->status;
         $waiting = $status === LeaveApplicationStatus::ForReview ? $steps->firstWhere('action', LeaveStepAction::Pending) : null;
@@ -701,7 +859,7 @@ class LeaveApplications
      */
     public function isDeemedApproved(LeaveApplication $application): bool
     {
-        return ($this->waitingWorkingDays($application) ?? 0) >= self::DEEMED_APPROVED_WORKING_DAYS;
+        return $application->signatories === null && ($this->waitingWorkingDays($application) ?? 0) >= self::DEEMED_APPROVED_WORKING_DAYS;
     }
 
     /**
@@ -855,7 +1013,7 @@ class LeaveApplications
      * @param  array{late_reason: bool, clearance: bool, attachment: bool, event_label: ?string}  $needs
      * @return array<string, string> field => message
      */
-    private function issues(Employee $employee, LeaveType $type, Carbon $from, Carbon $to, array $chosen, bool $halfDay, float $days, array $input, ?array $credit, ?LeaveApplication $ignore, array $needs): array
+    private function issues(Employee $employee, LeaveType $type, Carbon $from, Carbon $to, array $chosen, bool $halfDay, float $days, float $charge, array $input, ?array $credit, ?LeaveApplication $ignore, array $needs): array
     {
         $issues = [];
         // With chosen dates, every date problem is reported on the dates.
@@ -865,7 +1023,7 @@ class LeaveApplications
         if ($reasons = $this->credits->ineligibilityReasons($employee, $type, $from)) {
             $issues['leave_type_id'] = implode(' ', $reasons);
         }
-        if ($type->workflow === 'standard' && ! ($supervisor = $this->supervisors->for($employee))['id']) {
+        if (! $this->onPaper() && $type->workflow === 'standard' && ! ($supervisor = $this->supervisors->for($employee))['id']) {
             $issues['leave_type_id'] = $supervisor['source'] === 'external'
                 ? "Your leave is recommended by the {$supervisor['position']}, outside IMIS; file it with HR."
                 : 'Your immediate supervisor isn\'t set yet. Ask HR to set it before filing.';
@@ -922,13 +1080,13 @@ class LeaveApplications
                 ->whereYear('date_from', $from->year)
                 ->when($ignore, fn ($query) => $query->whereKeyNot($ignore->id))
                 ->sum('days');
-            if ($taken + $days > (float) $type->max_days_per_year) {
+            if ($taken + $charge > (float) $type->max_days_per_year) {
                 $issues[$end] = "{$type->name} is at most ".(float) $type->max_days_per_year." days a year; {$taken} already filed or taken.";
             }
         }
         // Leave the credits can't cover is refused, unless the excess is without pay (VL, FL, SL).
-        if ($credit !== null && $days > $credit['available'] && ! $type->excess_without_pay) {
-            $issues[$end] = "Not enough {$credit['code']} credits: {$credit['available']} available (balance {$credit['balance']} less {$credit['pending']} pending), {$days} asked.";
+        if ($credit !== null && $charge > $credit['available'] && ! $type->excess_without_pay) {
+            $issues[$end] = "Not enough {$credit['code']} credits: {$credit['available']} available (balance {$credit['balance']} less {$credit['pending']} pending), {$charge} asked.";
         }
         $covered = $chosen ?: collect(CarbonPeriod::create($from, $to))->map(fn (Carbon $day) => $day->toDateString())->all();
         if ($overlap = $this->overlapping($employee, $covered, $ignore)) {

@@ -58,8 +58,8 @@ const days = (value) => Number(value ?? 0).toLocaleString(undefined, { maximumFr
         :breadcrumbs="isOwn ? [{ label: 'Home', href: '/dashboard' }, { label: 'My Leave Applications', href: '/my/leave/applications' }, { label: application.reference_number }] : [{ label: 'Home', href: '/dashboard' }, { label: 'Leave Approvals', href: '/leave/approvals' }, { label: application.reference_number }]"
     >
         <template #actions>
-            <Button variant="secondary" :href="`/leave/applications/${application.id}/form`" external>
-                <Icon name="printer" size="sm" />CS Form No. 6
+            <Button :variant="application.on_paper && application.status === 'for_review' ? 'primary' : 'secondary'" :href="`/leave/applications/${application.id}/form`" external>
+                <Icon name="printer" size="sm" />{{ application.on_paper && application.status === 'for_review' ? 'Print CS Form No. 6' : 'CS Form No. 6' }}
             </Button>
             <Button variant="secondary" :href="`/leave/applications/${application.id}/form.xlsx`" external>
                 <Icon name="download" size="sm" />Excel
@@ -98,6 +98,10 @@ const days = (value) => Number(value ?? 0).toLocaleString(undefined, { maximumFr
                         <dd class="mt-0.5 text-text">{{ days(application.days_with_pay) }} day(s) with pay<template v-if="application.days_without_pay > 0">, {{ days(application.days_without_pay) }} without pay</template><template v-if="application.charges && Object.keys(application.charges).length > 1"> (charged to {{ Object.entries(application.charges).map(([code, charged]) => code + ' ' + days(charged)).join(', ') }})</template></dd>
                     </div>
                     <div v-if="application.remarks" class="sm:col-span-2"><dt class="text-text-muted">Remarks</dt><dd class="mt-0.5 whitespace-pre-line text-text">{{ application.remarks }}</dd></div>
+                    <div v-if="application.has_scan" class="sm:col-span-2">
+                        <dt class="text-text-muted">Signed form</dt>
+                        <dd class="mt-0.5"><a :href="`/leave/applications/${application.id}/scan`" target="_blank" rel="noopener" class="text-link hover:underline">{{ application.scan_name }}</a></dd>
+                    </div>
                     <div v-if="application.has_attachment" class="sm:col-span-2">
                         <dt class="text-text-muted">Supporting document</dt>
                         <dd class="mt-0.5"><a :href="`/leave/applications/${application.id}/attachment`" target="_blank" rel="noopener" class="text-link hover:underline">{{ application.attachment_name }}</a></dd>
@@ -167,18 +171,18 @@ const days = (value) => Number(value ?? 0).toLocaleString(undefined, { maximumFr
             </Card>
         </div>
 
-        <Card title="Approval" icon="activity" description="CS Form No. 6, Section 7.">
+        <Card v-if="!application.on_paper || steps.length" :title="application.on_paper ? 'Decision' : 'Approval'" icon="activity" :description="application.on_paper ? 'Recorded by HRD from the signed form.' : 'CS Form No. 6, Section 7.'">
             <div v-for="round in rounds" :key="round" class="mb-4 last:mb-0">
                 <p v-if="rounds.length > 1" class="mb-2 text-xs font-semibold uppercase tracking-wide text-text-muted">{{ round === rounds[0] ? 'Current submission' : `Submission ${round}` }}</p>
                 <ol class="space-y-3">
                     <li v-for="step in stepsOf(round)" :key="step.id" class="rounded-md border border-border p-3">
                         <div class="flex items-center justify-between gap-2">
-                            <p class="text-sm font-medium text-text">Part {{ step.part }} · {{ step.role_label }}</p>
+                            <p class="text-sm font-medium text-text">{{ application.on_paper ? 'Authorized official' : `Part ${step.part} · ${step.role_label}` }}</p>
                             <StatusBadge :status="leaveActionTones[step.action]" :label="step.action_label" />
                         </div>
                         <p v-if="step.assigned_to && step.action === 'pending'" class="mt-1 text-xs text-text-muted">Waiting for {{ step.assigned_to }}</p>
                         <p v-if="step.acted_by" class="mt-1 text-xs text-text-muted">
-                            {{ step.acted_by }}<template v-if="step.acted_for"> (OIC for {{ step.acted_for }})</template> · {{ formatDateTime(step.acted_at) }}
+                            {{ application.on_paper ? 'Recorded by ' : '' }}{{ step.acted_by }}<template v-if="step.acted_for"> (OIC for {{ step.acted_for }})</template> · {{ formatDateTime(step.acted_at) }}
                         </p>
                         <p v-if="step.signed_at" class="mt-1 text-xs font-medium text-success-fg">Signed electronically · {{ formatDateTime(step.signed_at) }}</p>
                         <p v-if="step.remarks" class="mt-1 whitespace-pre-line text-sm text-text">{{ step.remarks }}</p>

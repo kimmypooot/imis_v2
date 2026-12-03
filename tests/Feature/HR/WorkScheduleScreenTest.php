@@ -215,7 +215,7 @@ class WorkScheduleScreenTest extends TestCase
             ->assertInertia(fn (Assert $page) => $page
                 ->component('Admin/HR/Dtr/Schedules')
                 ->where('canManage', false)
-                ->has('schedules', 2)
+                ->has('schedules', 3)
                 ->where('assignments.0.employee', $employee->user->name)
                 ->where('assignments.0.schedule', $schedule->name));
     }

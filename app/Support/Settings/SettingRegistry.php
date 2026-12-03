@@ -206,6 +206,23 @@ final class SettingRegistry
                 'description' => 'Punches dated before this in an uploaded biometric log are skipped (counted as "Before the start date") and never stored. Leave empty to keep every punch.',
                 'default' => null,
             ],
+            // Leave: who decides. On paper (the default), the form is printed, wet-signed and HRD records the decision; in IMIS, the old approval chain.
+            'leave_approval_mode' => [
+                'type' => SettingType::Select,
+                'group' => SettingGroup::HumanResources,
+                'label' => 'Leave: how it is approved',
+                'description' => 'paper: the employee files, prints CS Form No. 6 with the signatories and credits, it is signed by hand (COA requires wet signatures), and HRD records the decision. system: the supervisor, HR and the Head approve inside IMIS (the earlier process, kept for reference).',
+                'default' => 'paper',
+                'constraints' => ['options' => ['paper', 'system']],
+            ],
+            // CSC OM No. 26, s. 2026 (IV.1): a day of VL or SL on the 10-hour compressed workweek costs 1.25 days of credits.
+            'leave_cww_charge_from' => [
+                'type' => SettingType::Date,
+                'group' => SettingGroup::HumanResources,
+                'label' => 'Leave: charge compressed workweek days at 1.25 from',
+                'description' => 'From this date, a day of vacation, sick or forced leave on the 10-hour compressed workweek is charged as 1.25 days of credits (an 8-hour day is 1); other leaves stay at 1 a day. Leave on earlier dates is charged one for one. Empty: always one for one.',
+                'default' => '2027-01-01',
+            ],
             // HR-6: the Director IV's supervisor (Supervisors), outside IMIS.
             'hr_csc_chairperson' => [
                 'type' => SettingType::String,
