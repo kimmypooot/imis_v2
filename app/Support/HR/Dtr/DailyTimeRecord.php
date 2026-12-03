@@ -262,8 +262,14 @@ class DailyTimeRecord
             $remark = $result['status'] === 'present' ? "Official business {$ob}" : trim($remark.' · Official business '.$ob, ' ·');
         }
 
-        // A personal pass slip is time out of the office, deducted as undertime; the lunch hour is not.
-        $away = $adjustment || $personalPassSlips === [] ? 0 : $this->personalPassSlipMinutes($schedule, $day, $personalPassSlips, $in, $count > 1 ? $out : null);
+        // A personal pass slip is time out of the office, deducted as undertime; the lunch hour is not. What is deducted is the
+        // time the Security Guard wrote on the signed slip, which HRD record: the employee's own time is only a reference.
+        $recorded = array_values(array_filter($personalPassSlips, fn (array $entry) => $entry[2]->hasGuardTimes()));
+        if (! $adjustment && count($recorded) < count($personalPassSlips)) {
+            $flags[] = 'guard_time_pending';
+            $remark = trim($remark === 'OK' ? 'Pass slip: guard\'s time not recorded yet' : $remark.' · Pass slip: guard\'s time not recorded yet', ' ·');
+        }
+        $away = $adjustment || $recorded === [] ? 0 : $this->personalPassSlipMinutes($schedule, $day, $recorded, $in, $count > 1 ? $out : null);
         if ($away > 0) {
             $flags[] = 'personal_pass_slip';
             if (collect($personalPassSlips)->contains(fn (array $entry) => $entry[2]->verified_at === null)) {
@@ -433,6 +439,7 @@ class DailyTimeRecord
             'undertime_count' => $days->where('undertime_minutes', '>', 0)->count(),
             'half_day_absences' => $days->where('absent_minutes', '>', 0)->count(),
             'official_business_days' => $days->filter(fn (array $day) => in_array('official_business', $day['flags'], true))->count(),
+            'guard_times_pending' => $days->filter(fn (array $day) => in_array('guard_time_pending', $day['flags'], true))->count(),
             'slips_to_verify' => $days->filter(fn (array $day) => in_array('slip_unverified', $day['flags'], true))->count(),
             'pending_leave_days' => $days->filter(fn (array $day) => in_array('leave_pending', $day['flags'], true))->count(),
             'leave_days' => (float) $days->filter(fn (array $day) => $day['status'] === 'leave')

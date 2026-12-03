@@ -99,25 +99,60 @@ class DtrSlipTest extends TestCase
         $this->assertSame(['absent', 0], [$this->day('2026-06-17')['status'], $this->day('2026-06-17')['minutes']]);
     }
 
-    public function test_a_personal_pass_slip_is_deducted_as_undertime_except_the_lunch_hour(): void
+    public function test_a_personal_pass_slip_is_deducted_from_the_guards_times_except_the_lunch_hour(): void
     {
+        $hrd = $this->userWith(['dtr.manage']);
         foreach ([['2026-06-15', '14:00', '15:00'], ['2026-06-16', '12:00', '13:00'], ['2026-06-17', '11:30', '13:30']] as [$date, $from, $to]) {
             $this->actingAs($this->employee->user)->post('/my/slips', $this->obas(['type' => 'pass_slip', 'destination' => 'Bank', 'reason_kind' => 'personal', 'date_from' => $date, 'time_from' => $from, 'time_to' => $to]))->assertSessionHasNoErrors();
             $this->punch($date, '08:00', '17:00');
         }
         $this->travelTo('2026-06-20 09:00:00');
+        $slips = DtrSlip::query()->orderBy('id')->get();
+        // Jumping ahead in time would otherwise end the signed-in session as idle.
+        $this->flushSession();
 
-        // An hour in the afternoon: 60 minutes undertime, charged with the month's undertime.
+        // The time the employee typed is only a reference: until the guard's times are recorded, nothing is deducted.
         $row = $this->day('2026-06-15');
-        $this->assertSame(['undertime', 420, 60, 'Personal pass slip'], [$row['status'], $row['minutes'], $row['undertime_minutes'], $row['remark']]);
-        // Entirely in the lunch hour: nothing.
-        $row = $this->day('2026-06-16');
-        $this->assertSame(['present', 480, 0], [$row['status'], $row['minutes'], $row['undertime_minutes']]);
-        // Half an hour either side of lunch: only the 60 minutes outside it.
+        $this->assertSame(['present', 0], [$row['status'], $row['undertime_minutes']]);
+        $this->assertContains('guard_time_pending', $row['flags']);
+
+        // The guard wrote 14:10 out and 15:20 in: 70 minutes, not the 60 filed.
+        $this->actingAs($hrd)->post("/admin/hr/dtr/slips/{$slips[0]->id}/guard", ['actual_time_out' => '14:10', 'actual_time_in' => '15:20'])->assertSessionHasNoErrors();
+        $row = $this->day('2026-06-15');
+        $this->assertSame(['undertime', 410, 70, 'Personal pass slip'], [$row['status'], $row['minutes'], $row['undertime_minutes'], $row['remark']]);
+        $this->assertNotContains('slip_unverified', $row['flags']);
+        $this->assertNotNull($slips[0]->fresh()->verified_at);
+
+        // 12:05 to 13:10: the five minutes in the lunch hour are not deducted, only 13:00 to 13:10.
+        $this->actingAs($hrd)->post("/admin/hr/dtr/slips/{$slips[1]->id}/guard", ['actual_time_out' => '12:05', 'actual_time_in' => '13:10'])->assertSessionHasNoErrors();
+        $this->assertSame(10, $this->day('2026-06-16')['undertime_minutes']);
+
+        // Entirely in the lunch hour: nothing. Half an hour either side: only the 60 minutes outside it.
+        $this->actingAs($hrd)->post("/admin/hr/dtr/slips/{$slips[2]->id}/guard", ['actual_time_out' => '11:30', 'actual_time_in' => '13:30'])->assertSessionHasNoErrors();
         $this->assertSame(60, $this->day('2026-06-17')['undertime_minutes']);
+
         // An official-business pass slip is not deducted.
         DtrSlip::query()->update(['is_official' => true]);
         $this->assertSame(0, $this->day('2026-06-15')['undertime_minutes']);
+    }
+
+    public function test_only_hrd_record_the_guards_times_and_they_must_make_sense(): void
+    {
+        $this->actingAs($this->employee->user)->post('/my/slips', $this->obas(['type' => 'pass_slip', 'destination' => 'Bank', 'reason_kind' => 'personal', 'date_to' => '2026-06-05']))->assertSessionHasNoErrors();
+        $slip = DtrSlip::query()->sole();
+        $hrd = $this->userWith(['dtr.manage']);
+
+        // A pass slip is for one day, whatever end date was sent.
+        $this->assertTrue($slip->date_from->equalTo($slip->date_to));
+
+        $this->actingAs($this->employee->user)->post("/admin/hr/dtr/slips/{$slip->id}/guard", ['actual_time_out' => '14:00', 'actual_time_in' => '15:00'])->assertForbidden();
+        $this->actingAs($hrd)->post("/admin/hr/dtr/slips/{$slip->id}/guard", ['actual_time_out' => '15:00', 'actual_time_in' => '14:00'])->assertSessionHasErrors('actual_time_in');
+        $this->actingAs($hrd)->post("/admin/hr/dtr/slips/{$slip->id}/guard", ['actual_time_out' => '14:00'])->assertSessionHasErrors('actual_time_in');
+        $this->assertNull($slip->fresh()->verified_at);
+
+        // A pass slip is not verified in bulk without the guard's times; an OBAS is.
+        $this->actingAs($hrd)->post('/admin/hr/dtr/slips/verify', ['ids' => [$slip->id]]);
+        $this->assertNull($slip->fresh()->verified_at);
     }
 
     public function test_hrd_verifies_and_the_employee_cannot(): void
@@ -137,7 +172,8 @@ class DtrSlipTest extends TestCase
         $this->assertNotContains('slip_unverified', $this->day('2026-06-15')['flags']);
 
         // Verified, it can no longer be cancelled.
-        $this->actingAs($this->employee->user)->post("/my/slips/{$slip->id}/cancel");
+        $this->flushSession();
+        $this->actingAs($this->employee->user)->post("/my/slips/{$slip->id}/cancel")->assertSessionHasErrors('status');
         $this->assertSame(DtrSlip::FILED, $slip->fresh()->status);
     }
 

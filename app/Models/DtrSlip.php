@@ -61,6 +61,12 @@ class DtrSlip extends Model
         return $this->status === self::FILED && ($this->isObas() || $this->is_official);
     }
 
+    /** Whether the Security Guard's time out and in are recorded (a pass slip's actual time). */
+    public function hasGuardTimes(): bool
+    {
+        return $this->actual_time_out !== null && $this->actual_time_in !== null;
+    }
+
     public function typeLabel(): string
     {
         return $this->isObas() ? 'Official Business Authorization Slip' : 'DTR Adjustment/Pass Slip';

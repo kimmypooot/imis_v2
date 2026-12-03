@@ -47,6 +47,26 @@ class DtrSlipController extends Controller
         ]);
     }
 
+    /** HRD record the Security Guard's time out and in from the signed pass slip, which verifies it. */
+    public function guard(Request $request, DtrSlip $slip, DtrSlips $slips): RedirectResponse
+    {
+        $this->authorize('manage', BiometricPunch::class);
+
+        $data = $request->validate([
+            'actual_time_out' => ['required', 'date_format:H:i'],
+            'actual_time_in' => ['required', 'date_format:H:i', 'after:actual_time_out'],
+        ], ['actual_time_in.after' => 'The guard\'s time in must be after the time out.'], ['actual_time_out' => 'time out', 'actual_time_in' => 'time in']);
+
+        $slips->recordGuardTimes($slip, $data, $request->user());
+        $this->audit()->record(AuditEvent::DtrSlipVerified, "Recorded the guard's times on pass slip {$slip->control_number} and verified it", $slip->employee, [
+            'control_number' => $slip->control_number,
+            'time_out' => $data['actual_time_out'],
+            'time_in' => $data['actual_time_in'],
+        ]);
+
+        return back()->with('status', "{$slip->control_number}: the guard's times are recorded.");
+    }
+
     public function verify(Request $request, DtrSlips $slips): RedirectResponse
     {
         $this->authorize('manage', BiometricPunch::class);

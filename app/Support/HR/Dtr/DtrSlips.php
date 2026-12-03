@@ -73,6 +73,10 @@ class DtrSlips
     {
         $from = Carbon::parse($data['date_from'])->startOfDay();
         $to = Carbon::parse($data['date_to'] ?? $data['date_from'])->startOfDay();
+        // A pass slip is for one day: the guard's section on it has one time out and one time in.
+        if ($data['type'] === DtrSlip::PASS_SLIP) {
+            $to = $from->copy();
+        }
 
         if ($from->diffInDays($to) + 1 > self::MAX_DAYS) {
             throw ValidationException::withMessages(['date_to' => 'A slip covers at most '.self::MAX_DAYS.' days.']);
@@ -115,6 +119,32 @@ class DtrSlips
     }
 
     /**
+     * HRD record the Security Guard's time out and in from the signed pass
+     * slip, which verifies it. These are the times the DTR uses; the ones the
+     * employee typed are only a reference.
+     *
+     * @param  array{actual_time_out: string, actual_time_in: string}  $times  H:i
+     */
+    public function recordGuardTimes(DtrSlip $slip, array $times, User $actor): DtrSlip
+    {
+        if ($slip->type !== DtrSlip::PASS_SLIP || $slip->status !== DtrSlip::FILED) {
+            throw ValidationException::withMessages(['actual_time_out' => 'Only a pass slip that is still in force has the guard\'s times.']);
+        }
+        if ($slip->employee()->value('user_id') === $actor->id) {
+            throw ValidationException::withMessages(['actual_time_out' => 'You can\'t verify your own slip.']);
+        }
+
+        $slip->forceFill([
+            'actual_time_out' => $times['actual_time_out'].':00',
+            'actual_time_in' => $times['actual_time_in'].':00',
+            'verified_by' => $actor->id,
+            'verified_at' => now(),
+        ])->save();
+
+        return $slip;
+    }
+
+    /**
      * HRD verify the signed copies that came with the DTR.
      *
      * @param  iterable<int>  $ids
@@ -124,7 +154,8 @@ class DtrSlips
     {
         $slips = DtrSlip::query()->with('employee.user')->whereIn('id', collect($ids)->all())
             ->where('status', DtrSlip::FILED)->whereNull('verified_at')->get()
-            ->filter(fn (DtrSlip $slip) => $slip->employee->user_id !== $actor->id);
+            // A pass slip is verified by recording the guard's times (recordGuardTimes).
+            ->filter(fn (DtrSlip $slip) => $slip->type === DtrSlip::OBAS && $slip->employee->user_id !== $actor->id);
 
         foreach ($slips as $slip) {
             $slip->forceFill(['verified_by' => $actor->id, 'verified_at' => now()])->save();
@@ -178,9 +209,13 @@ class DtrSlips
                         continue;
                     }
 
+                    // The guard's recorded times, when HRD have them, over the ones the employee typed.
+                    $out = $slip->actual_time_out ?? $slip->time_from;
+                    $in = $slip->actual_time_in ?? $slip->time_to;
+
                     $byDay[$slip->employee_id][$day->toDateString()][] = [
-                        $day->copy()->setTimeFromTimeString(substr($slip->time_from, 0, 5)),
-                        $day->copy()->setTimeFromTimeString(substr($slip->time_to, 0, 5)),
+                        $day->copy()->setTimeFromTimeString(substr($out, 0, 5)),
+                        $day->copy()->setTimeFromTimeString(substr($in, 0, 5)),
                         $slip,
                     ];
                 }
@@ -253,6 +288,9 @@ class DtrSlips
             'date_from' => $slip->date_from->toDateString(),
             'date_to' => $slip->date_to->toDateString(),
             'time_label' => $slip->timeLabel(),
+            'guard_label' => $slip->hasGuardTimes() ? Carbon::parse($slip->actual_time_out)->format('h:iA').' to '.Carbon::parse($slip->actual_time_in)->format('h:iA') : null,
+            'actual_time_out' => $slip->actual_time_out ? substr($slip->actual_time_out, 0, 5) : null,
+            'actual_time_in' => $slip->actual_time_in ? substr($slip->actual_time_in, 0, 5) : null,
             'purpose' => $slip->purpose,
             'destination' => $slip->destination,
             'status' => $slip->status,

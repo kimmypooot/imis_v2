@@ -88,7 +88,7 @@ const state = (row) => (row.status === 'cancelled' ? { tone: 'neutral', label: '
                 </fieldset>
                 <p class="rounded-md bg-surface-muted px-3 py-2 text-xs text-text-muted">
                     <template v-if="!isPassSlip">An OBAS is for official business of half a day or less, or within the same day. For a whole day, a Regional Office Order is issued instead. File it at least 1 day ahead, or before you leave the office on the same day.</template>
-                    <template v-else>A pass slip is filed before you leave the office, for official business or personal reasons.</template>
+                    <template v-else>A pass slip is filed before you leave the office, for one day. The time you enter is only a reference: HRD use the time the Security Guard on Duty writes on the signed slip.</template>
                 </p>
                 <div class="grid grid-cols-2 gap-3">
                     <div>
@@ -97,8 +97,8 @@ const state = (row) => (row.status === 'cancelled' ? { tone: 'neutral', label: '
                         <InputError :message="form.errors.date_from" />
                     </div>
                     <div>
-                        <InputLabel for="slip-to">Until (optional)</InputLabel>
-                        <input id="slip-to" v-model="form.date_to" type="date" :min="form.date_from || today" class="form-control mt-1 block w-full px-3 py-2" />
+                        <InputLabel v-if="!isPassSlip" for="slip-to">Until (optional)</InputLabel>
+                        <input v-if="!isPassSlip" id="slip-to" v-model="form.date_to" type="date" :min="form.date_from || today" class="form-control mt-1 block w-full px-3 py-2" />
                         <InputError :message="form.errors.date_to" />
                     </div>
                     <div>

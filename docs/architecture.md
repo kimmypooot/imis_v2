@@ -4630,7 +4630,12 @@ sets the work arrangements and how leave is charged.
   `DayCalculator` joins its window to the time on site, so it is not late or
   undertime and is never charged to leave credits. A personal pass slip is
   deducted as undertime (so it reaches leave credits through the monthly
-  tardiness charge) except the part in the 12:00 to 1:00 lunch hour. Regional
+  tardiness charge) except the part in the 12:00 to 1:00 lunch hour. The time
+  an employee types on a pass slip is only a reference: what the DTR uses is
+  the Security Guard on Duty's time out and in written on the signed slip,
+  which HRD record when they verify it (`actual_time_out`, `actual_time_in`;
+  until then the day is flagged `guard_time_pending` and nothing is deducted).
+  A pass slip is for one day. Regional
   Office Orders for a whole day and the Certificate of Appearance are not in
   IMIS.
 

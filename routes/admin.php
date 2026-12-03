@@ -403,6 +403,7 @@ Route::middleware('auth')->group(function () {
         Route::post('admin/hr/dtr/schedules', [WorkScheduleController::class, 'store'])->name('admin.hr.dtr.schedules.store');
         Route::put('admin/hr/dtr/work-calendar', [WorkArrangementCalendarController::class, 'update'])->name('admin.hr.dtr.work-calendar.update');
         Route::post('admin/hr/dtr/slips/verify', [AdminDtrSlipController::class, 'verify'])->middleware('throttle:60,1')->name('admin.hr.dtr.slips.verify');
+        Route::post('admin/hr/dtr/slips/{slip}/guard', [AdminDtrSlipController::class, 'guard'])->middleware('throttle:60,1')->name('admin.hr.dtr.slips.guard');
         Route::delete('admin/hr/dtr/work-calendar/{week}', [WorkArrangementCalendarController::class, 'destroy'])->where('week', '\d{4}-\d{2}-\d{2}')->name('admin.hr.dtr.work-calendar.destroy');
         Route::post('admin/hr/dtr/schedules/assign', [WorkScheduleController::class, 'assign'])->name('admin.hr.dtr.schedules.assign');
         Route::post('admin/hr/dtr/schedules/assign-many', [WorkScheduleController::class, 'assignMany'])->middleware('throttle:20,1')->name('admin.hr.dtr.schedules.assign-many');
