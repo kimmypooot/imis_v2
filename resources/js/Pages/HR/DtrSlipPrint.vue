@@ -235,9 +235,9 @@ p { margin: 0; }
 .sign-row { border-bottom: 1px solid #000; min-height: 0.7in; }
 .sign-row .emp { border-right: 1px solid #000; display: flex; align-items: flex-end; justify-content: center; padding: 0 6px 3px; }
 .sign-row .emp .under { border-top: 1px solid #000; width: 100%; padding-top: 1px; font-size: 7pt; }
-.approver { padding: 1px 3px; text-align: center; font-size: 7pt; }
+.approver { display: flex; flex-direction: column; padding: 1px 3px 3px; text-align: center; font-size: 7pt; }
 .small-left { text-align: left; font-size: 6.5pt; }
-.approver-name { margin-top: 12px; }
+.approver-name { margin-top: auto; }
 .approver-pos { font-size: 7pt; }
 .guard { border-top: 0; }
 .guard-row > div { padding: 2px 3px; font-size: 6.5pt; min-height: 0.7in; position: relative; }
