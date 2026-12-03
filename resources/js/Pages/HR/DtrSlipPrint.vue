@@ -218,7 +218,9 @@ p { margin: 0; }
 .times { width: 100%; border-collapse: collapse; table-layout: fixed; border-bottom: 1px solid #000; }
 .times th, .times td { border: 1px solid #000; border-top: 0; border-bottom: 0; text-align: center; font-size: 6pt; font-weight: 700; padding: 0 1px; }
 .times td { font-weight: 400; height: 0.17in; border-top: 1px solid #000; }
-.times .dates { width: 24%; }
+.times .dates { width: 24%; border-left: 0; }
+/* The box already draws the outer edges: no second line down either side. */
+.times th:last-child, .times td:last-child { border-right: 0; }
 .times thead tr:first-child th { border-top: 0; }
 .times thead tr:last-child th { border-top: 1px solid #000; }
 .reason-block { border-bottom: 1px solid #000; padding: 3px 5px 4px; }
