@@ -424,6 +424,7 @@ Route::middleware('auth')->group(function () {
         // HR-7: what is left before the legacy LMS and ldms are retired.
         Route::get('admin/hr/readiness', [HrReadinessController::class, 'index'])->name('admin.hr.readiness');
         Route::post('admin/hr/leave/applications/{application}/decision', [AdminLeaveApplicationController::class, 'decide'])->middleware('throttle:60,1')->name('admin.hr.leave.applications.decide');
+        Route::post('admin/hr/leave/applications/{application}/recall', [AdminLeaveApplicationController::class, 'recall'])->middleware('throttle:30,1')->name('admin.hr.leave.applications.recall');
         Route::post('admin/hr/leave/tardiness', [TardinessController::class, 'store'])->name('admin.hr.leave.tardiness.store');
         Route::post('admin/hr/leave/tardiness/reviewed', [TardinessController::class, 'storeReviewed'])->middleware('throttle:6,1')->name('admin.hr.leave.tardiness.reviewed');
         Route::post('admin/hr/leave/tardiness/sync', [TardinessController::class, 'sync'])->middleware('throttle:6,1')->name('admin.hr.leave.tardiness.sync');

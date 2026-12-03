@@ -113,8 +113,14 @@ class LeaveApplicationController extends Controller
         return $this->file($request, $application, 'scan');
     }
 
+    /** The signed recall of an approved leave, kept by HRD. */
+    public function recallScan(Request $request, LeaveApplication $application): StreamedResponse
+    {
+        return $this->file($request, $application, 'recall');
+    }
+
     /**
-     * @param  'attachment'|'clearance'|'scan'  $slot
+     * @param  'attachment'|'clearance'|'scan'|'recall'  $slot
      */
     private function file(Request $request, LeaveApplication $application, string $slot): StreamedResponse
     {
@@ -124,6 +130,7 @@ class LeaveApplicationController extends Controller
         $this->trail($request, $application, AuditEvent::LeaveAttachmentViewed, match ($slot) {
             'clearance' => 'Opened the clearance of',
             'scan' => 'Opened the signed form of',
+            'recall' => 'Opened the signed recall of',
             default => 'Opened the attachment of',
         });
 

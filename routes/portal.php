@@ -175,6 +175,7 @@ Route::middleware('auth')->group(function () {
     Route::get('leave/applications/{application}/attachment', [LeaveApplicationController::class, 'attachment'])->name('leave.applications.attachment');
     Route::get('leave/applications/{application}/clearance', [LeaveApplicationController::class, 'clearance'])->name('leave.applications.clearance');
     Route::get('leave/applications/{application}/scan', [LeaveApplicationController::class, 'scan'])->name('leave.applications.scan');
+    Route::get('leave/applications/{application}/recall-scan', [LeaveApplicationController::class, 'recallScan'])->name('leave.applications.recall-scan');
     Route::get('leave/approvals', [LeaveApprovalController::class, 'index'])->name('leave.approvals');
     Route::post('leave/approvals/steps/{step}', [LeaveApprovalController::class, 'act'])->middleware('throttle:60,1')->name('leave.approvals.act');
 

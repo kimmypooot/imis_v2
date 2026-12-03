@@ -12,6 +12,8 @@ enum LeaveApplicationStatus: string
     case Approved = 'approved';
     case Disapproved = 'disapproved';
     case Cancelled = 'cancelled';
+    /** An approved leave taken back from its first day: its credits are given back. */
+    case Recalled = 'recalled';
 
     public function label(): string
     {
@@ -21,6 +23,7 @@ enum LeaveApplicationStatus: string
             self::Approved => 'Approved',
             self::Disapproved => 'Disapproved',
             self::Cancelled => 'Cancelled',
+            self::Recalled => 'Recalled',
         };
     }
 

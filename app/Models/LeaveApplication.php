@@ -52,6 +52,9 @@ class LeaveApplication extends Model
             'submitted_at' => 'datetime',
             'signed_at' => 'datetime',
             'decided_at' => 'datetime',
+            'recalled_at' => 'datetime',
+            'recall_from' => 'date:Y-m-d',
+            'recalled_days' => 'decimal:3',
         ];
     }
 
@@ -59,6 +62,12 @@ class LeaveApplication extends Model
     public function employee(): BelongsTo
     {
         return $this->belongsTo(Employee::class);
+    }
+
+    /** @return BelongsTo<User, $this> */
+    public function recaller(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'recalled_by');
     }
 
     /** @return BelongsTo<LeaveType, $this> */

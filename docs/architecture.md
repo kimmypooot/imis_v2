@@ -4608,6 +4608,14 @@ sets the work arrangements and how leave is charged.
   Regular Flexible Working Hours, 7:00 to 9:00 arrival, 480 minutes).
   `DailyTimeRecord` reads it; tardiness and undertime still convert by the
   Omnibus Rules table (`TardinessConversion`).
+- **Recalling an approved leave** (`LeaveApplications::recall`, Admin → HR →
+  Leave Applications, `leave.manage`): from a date, the days come off the
+  leave and their credits go back to the card as an adjustment (the without-pay
+  days are given up first, then the credits used last); the days already taken
+  stay. Recalled from the first day (or a half day) the application becomes
+  `recalled`; midway it stays approved with the shorter dates, days and charges.
+  The reason is required, a scan of the signed recall is optional, and the
+  employee is notified (`leave_recalled`). The DTR reads the shorter leave.
 - **DTR due date and pending leave** (ROO No. 299, s. 2026): DTRs and
   supporting documents are due on or before the 5th calendar day of the
   following month, set in HR Settings (`attention_dtr_sign_due_day` and

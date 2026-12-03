@@ -7,6 +7,7 @@ export const leaveStatusTones = {
     approved: 'active',
     disapproved: 'inactive',
     cancelled: 'logged_out',
+    recalled: 'logged_out',
 };
 
 export const leaveActionTones = {

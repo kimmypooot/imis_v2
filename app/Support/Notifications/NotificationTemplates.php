@@ -108,6 +108,15 @@ final class NotificationTemplates
             'placeholders' => ['reference_number' => 'LV-2026-00123', 'with_pay' => '3 days with pay', 'days_with_pay' => '3', 'without_pay' => ', 1 day without pay', 'head_note' => 'Note from the Head: Enjoy your rest.', 'signed_note' => self::SIGNED],
         ],
 
+        'leave_recalled' => [
+            'group' => 'Leave',
+            'label' => 'Leave recalled',
+            'description' => 'To the employee, when HR record that an approved leave was recalled and its credits given back.',
+            'title' => 'Leave recalled – {reference_number}',
+            'message' => 'Your approved leave {reference_number} was recalled from {recall_from}: {reason} {restored}',
+            'placeholders' => ['reference_number' => 'LV-2026-00123', 'recall_from' => 'December 10, 2026', 'reason' => 'Needed at the office.', 'restored' => '3.75 days were given back to your credits.'],
+        ],
+
         // HR requests.
         'monetization_approved' => [
             'group' => 'HR requests',

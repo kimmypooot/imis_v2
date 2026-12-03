@@ -98,6 +98,15 @@ const days = (value) => Number(value ?? 0).toLocaleString(undefined, { maximumFr
                         <dd class="mt-0.5 text-text">{{ days(application.days_with_pay) }} day(s) with pay<template v-if="application.days_without_pay > 0">, {{ days(application.days_without_pay) }} without pay</template><template v-if="application.charges && Object.keys(application.charges).length > 1"> (charged to {{ Object.entries(application.charges).map(([code, charged]) => code + ' ' + days(charged)).join(', ') }})</template></dd>
                     </div>
                     <div v-if="application.remarks" class="sm:col-span-2"><dt class="text-text-muted">Remarks</dt><dd class="mt-0.5 whitespace-pre-line text-text">{{ application.remarks }}</dd></div>
+                    <div v-if="application.recalled_at" class="sm:col-span-2">
+                        <dt class="text-text-muted">Recalled</dt>
+                        <dd class="mt-0.5 text-text">
+                            From {{ formatCalendarDate(application.recall_from) }}, recorded by {{ application.recalled_by }} on {{ formatDateTime(application.recalled_at) }}.
+                            <span class="block whitespace-pre-line">{{ application.recall_reason }}</span>
+                            <span v-if="application.recalled_days" class="block text-sm text-text-muted">{{ days(application.recalled_days) }} credit(s) given back.</span>
+                            <a v-if="application.has_recall_scan" :href="`/leave/applications/${application.id}/recall-scan`" target="_blank" rel="noopener" class="block text-link hover:underline">{{ application.recall_scan_name }}</a>
+                        </dd>
+                    </div>
                     <div v-if="application.has_scan" class="sm:col-span-2">
                         <dt class="text-text-muted">Signed form</dt>
                         <dd class="mt-0.5"><a :href="`/leave/applications/${application.id}/scan`" target="_blank" rel="noopener" class="text-link hover:underline">{{ application.scan_name }}</a></dd>

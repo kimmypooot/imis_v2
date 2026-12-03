@@ -42,6 +42,18 @@ const openDecision = (row) => {
 const submitDecision = () => decision.post(`/admin/hr/leave/applications/${deciding.value.id}/decision`, { forceFormData: true, preserveScroll: true, onSuccess: () => (deciding.value = null) });
 const awaiting = (row) => row.on_paper && row.status === 'for_review';
 
+// An approved leave can be recalled from a date: the days from then on are given back to the credits.
+const recalling = ref(null);
+const recall = useForm({ effective_date: '', reason: '', scan: null });
+const openRecall = (row) => {
+    recalling.value = row;
+    recall.reset();
+    recall.clearErrors();
+    recall.effective_date = new Date().toISOString().slice(0, 10);
+};
+const submitRecall = () => recall.post(`/admin/hr/leave/applications/${recalling.value.id}/recall`, { forceFormData: true, preserveScroll: true, onSuccess: () => (recalling.value = null) });
+const recallable = (row) => row.status === 'approved';
+
 const apply = (changes) => {
     const query = { ...props.filters, ...changes };
     router.get('/admin/hr/leave/applications', Object.fromEntries(Object.entries(query).filter(([, value]) => value !== null && value !== '')), { preserveScroll: true });
@@ -91,9 +103,36 @@ const columns = [
             <template #cell-status_label="{ row }"><StatusBadge :status="leaveStatusTones[row.status]" :label="row.status_label" /></template>
             <template #cell-actions="{ row }">
                 <ActionButton v-if="canDecide && awaiting(row)" icon="checkCircle" :label="`Record the decision on ${row.reference_number}`" @click="openDecision(row)" />
+                <ActionButton v-if="canDecide && recallable(row)" icon="restore" :label="`Recall ${row.reference_number}`" @click="openRecall(row)" />
             </template>
         </DataTable>
     </Card>
+
+    <Modal :open="recalling !== null" title="Recall an approved leave" tone="danger" @close="recalling = null">
+        <form id="leave-recall-form" class="space-y-3" @submit.prevent="submitRecall">
+            <p v-if="recalling" class="text-sm text-text">{{ recalling.reference_number }}, {{ recalling.name }}: {{ recalling.type_name }}, {{ leaveDates(recalling, formatCalendarDate) }}.</p>
+            <p class="rounded-md bg-surface-muted px-3 py-2 text-xs text-text-muted">The days from the recall date on come off the leave and their credits go back to the employee's card. The days already taken stay. Recalled from the first day, the whole leave is recalled. Without pay days are given up first.</p>
+            <div>
+                <InputLabel for="recall-date" required>Recalled from</InputLabel>
+                <input id="recall-date" v-model="recall.effective_date" type="date" required class="form-control mt-1 block w-48 px-3 py-2" />
+                <InputError :message="recall.errors.effective_date" />
+            </div>
+            <div>
+                <InputLabel for="recall-reason" required>Reason</InputLabel>
+                <Textarea id="recall-reason" v-model="recall.reason" class="mt-1" required />
+                <InputError :message="recall.errors.reason" />
+            </div>
+            <div>
+                <InputLabel for="recall-scan">Scan of the signed recall (optional)</InputLabel>
+                <FileInput id="recall-scan" v-model="recall.scan" class="mt-1" accept="application/pdf,image/jpeg,image/png" :max-size-mb="10" :invalid="!!recall.errors.scan" hint="PDF, JPG or PNG, up to 10 MB." />
+                <InputError :message="recall.errors.scan" />
+            </div>
+        </form>
+        <template #footer>
+            <Button variant="secondary" icon="close" @click="recalling = null">Cancel</Button>
+            <Button type="submit" form="leave-recall-form" variant="danger" :loading="recall.processing">Recall the leave</Button>
+        </template>
+    </Modal>
 
     <Modal :open="deciding !== null" title="Record the decision" tone="success" @close="deciding = null">
         <form id="leave-decision-form" class="space-y-3" @submit.prevent="submitDecision">

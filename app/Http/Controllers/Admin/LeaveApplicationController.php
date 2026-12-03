@@ -44,6 +44,31 @@ class LeaveApplicationController extends Controller
     }
 
     /**
+     * HRD record that an approved leave was recalled from a date: the days
+     * from then on are taken off the leave and their credits given back.
+     */
+    public function recall(Request $request, LeaveApplication $application, LeaveApplications $applications): RedirectResponse
+    {
+        $this->authorize('view', $application);
+
+        $data = $request->validate([
+            'effective_date' => ['required', 'date', 'after:1990-01-01'],
+            'reason' => ['required', 'string', 'max:1000'],
+            'scan' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:'.LeaveApplications::ATTACHMENT_KILOBYTES],
+        ], ['reason.required' => 'Give the reason for the recall.'], ['effective_date' => 'recall date', 'scan' => 'signed recall']);
+
+        $application = $applications->recall($application, $request->user(), $data);
+
+        $this->audit()->record(AuditEvent::LeaveApplicationRecalled, "Recalled {$application->label} from {$application->recall_from->toDateString()}", $application, [
+            'from' => $application->recall_from->toDateString(),
+            'credits_restored' => (float) $application->recalled_days,
+            'whole' => $application->status === LeaveApplicationStatus::Recalled,
+        ]);
+
+        return back()->with('status', "{$application->reference_number} was recalled from ".$application->recall_from->format('M j, Y').'; '.((float) $application->recalled_days > 0 ? number_format((float) $application->recalled_days, 3).' credit(s) given back.' : 'no credits to give back.'));
+    }
+
+    /**
      * HRD records what the authorized official decided on the returned paper
      * form: approved (with the days with pay), disapproved with the reason
      * written on it, or cancelled. A scan of the signed form can go with it.
