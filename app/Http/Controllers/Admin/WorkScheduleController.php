@@ -39,6 +39,7 @@ class WorkScheduleController extends Controller
                 'break_start' => $schedule->break_start ? substr($schedule->break_start, 0, 5) : null,
                 'break_minutes' => $schedule->break_minutes,
                 'rest_weekdays' => $schedule->rest_weekdays ?? [],
+                'fallback_schedule_id' => $schedule->fallback_schedule_id,
                 'assigned_count' => $schedule->assignments_count,
             ])->values(),
             'assignments' => EmployeeWorkSchedule::query()->with(['employee.user.organizationalUnit', 'schedule:id,name'])
@@ -273,6 +274,7 @@ class WorkScheduleController extends Controller
             'break_minutes' => ['nullable', 'integer', 'between:0,600'],
             'rest_weekdays' => ['nullable', 'array'],
             'rest_weekdays.*' => ['integer', 'between:1,5'],
+            'fallback_schedule_id' => ['nullable', 'integer', Rule::exists('work_schedules', 'id')->whereNot('id', $schedule?->id ?? 0)],
         ]);
 
         $data['break_minutes'] = (int) ($data['break_minutes'] ?? 0);

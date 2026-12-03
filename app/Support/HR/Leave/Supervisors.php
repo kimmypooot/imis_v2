@@ -80,6 +80,12 @@ class Supervisors
             : null;
     }
 
+    /** The Head of Agency: the Director IV, when there is exactly one active. */
+    public function headOfAgency(): ?User
+    {
+        return $this->heads()['director_iv'];
+    }
+
     /** The user ID of the supervisor in effect, for routing a filing. */
     public function idFor(Employee $employee): ?int
     {

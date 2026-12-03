@@ -70,6 +70,8 @@ class LeaveForm
         $hr = $this->acted($steps->get('hr'));
         $head = $this->acted($steps->get('head'));
         $approved = $head?->action === LeaveStepAction::Approved;
+        // Leave decided on paper: the signatories and credits were fixed when the form was generated, and the signatures are by hand.
+        $printed = $application->signatories;
         $agency = (string) Settings::get('organization_name');
 
         return [
@@ -98,16 +100,18 @@ class LeaveForm
             'commutation_requested' => $application->commutation_requested,
             'applicant' => Str::upper((string) $user->name),
             'applicant_signature' => $application->signature_path ? "/leave/applications/{$application->id}/signature/applicant" : null,
-            'credits' => $hr && $hr->action === LeaveStepAction::Certified ? $this->credits($application, $hr) : null,
-            'certifier' => $this->signer($hr),
-            'recommendation_required' => $steps->has('supervisor'),
-            'recommendation' => match ($supervisor?->action) {
+            'credits' => $printed !== null
+                ? $this->credits($application, (array) $application->certified_credits, $this->local($application->certified_at ?? $application->submitted_at))
+                : ($hr && $hr->action === LeaveStepAction::Certified ? $this->credits($application, $hr->certified_credits ?? [], $this->local($hr->acted_at)) : null),
+            'certifier' => $printed !== null ? $this->printedSigner($printed['certifier'] ?? null) : $this->signer($hr),
+            'recommendation_required' => $printed !== null ? $type->workflow === 'standard' : $steps->has('supervisor'),
+            'recommendation' => $printed !== null ? null : match ($supervisor?->action) {
                 LeaveStepAction::Recommended => 'approval',
                 LeaveStepAction::NotRecommended => 'disapproval',
                 default => null,
             },
             'recommendation_reason' => $supervisor?->action === LeaveStepAction::NotRecommended ? (string) $supervisor->remarks : '',
-            'recommender' => $this->signer($supervisor),
+            'recommender' => $printed !== null ? $this->printedSigner($printed['recommender'] ?? null) : $this->signer($supervisor),
             'approved_for' => [
                 'with_pay' => $approved ? number_format((float) $application->days_with_pay, 3) : '',
                 'without_pay' => $approved && (float) $application->days_without_pay > 0 ? number_format((float) $application->days_without_pay, 3) : '',
@@ -120,9 +124,9 @@ class LeaveForm
             },
             // The Head's own note (a disapproval's reason already prints in 7.D), at the lower right under 7.D.
             'head_note' => $head && $head->action !== LeaveStepAction::Disapproved ? trim((string) $head->remarks) : '',
-            'approver' => $this->signer($head),
-            // When the head (or OIC) decided, printed at the foot of 7.C/7.D.
-            'decided_at' => $head?->acted_at ? $this->local($head->acted_at)->format('m/d/Y h:i A') : '',
+            'approver' => $printed !== null ? $this->printedSigner($printed['approver'] ?? null) : $this->signer($head),
+            // When the head (or OIC) decided, printed at the foot of 7.C/7.D (on paper, written by hand).
+            'decided_at' => $printed === null && $head?->acted_at ? $this->local($head->acted_at)->format('m/d/Y h:i A') : '',
             'printed_by' => (string) ($viewer?->email ?? ''),
         ];
     }
@@ -163,7 +167,7 @@ class LeaveForm
     /** "1.000 day", "5.000 days", "0.500 day (AM)". */
     public function days(LeaveApplication $application): string
     {
-        $days = (float) $application->days;
+        $days = (float) ($application->working_days ?? $application->days);
         $text = number_format($days, 3).' '.($days > 1 ? 'days' : 'day');
 
         return $application->is_half_day && $application->half_day_period ? "{$text} ({$application->half_day_period})" : $text;
@@ -204,13 +208,12 @@ class LeaveForm
      * certified, the balance HR certified, less this application where it
      * draws on them (Forced Leave is charged to VL), and the balance after.
      *
+     * @param  array<string, float|int|string>  $certified  the balances by credit code, as HR certified them
      * @return array{as_of: string, rows: array<string, array{earned: string, enjoyed: string, balance: string, less: string, after: string}>}
      */
-    private function credits(LeaveApplication $application, LeaveApplicationStep $hr): array
+    private function credits(LeaveApplication $application, array $certified, Carbon $asOf): array
     {
         $charged = $application->leaveType->chargedTo?->code ?? $application->leaveType->code;
-        $certified = $hr->certified_credits ?? [];
-        $asOf = $this->local($hr->acted_at);
         $types = LeaveType::query()->whereIn('code', ['VL', 'SL'])->pluck('id', 'code');
         $ledger = $application->employee->leaveLedger()->whereDate('entry_date', '<=', $asOf->toDateString())
             ->whereIn('leave_type_id', $types->values())
@@ -253,6 +256,27 @@ class LeaveForm
             'acting_for' => Str::upper((string) $step->actingFor?->name),
             'acted_on' => $step->acted_at ? $this->local($step->acted_at)->format('m/d/Y') : '',
             'signature' => $step->signature_path ? "/leave/applications/{$step->leave_application_id}/signature/{$step->id}" : null,
+        ];
+    }
+
+    /**
+     * A signatory printed under a blank line, to be signed by hand.
+     *
+     * @param  ?array{name?: string, position?: string, acting_for?: string}  $signatory
+     * @return ?array{name: string, position: string, acting_for: string, acted_on: string, signature: null}
+     */
+    private function printedSigner(?array $signatory): ?array
+    {
+        if (! $signatory || blank($signatory['name'] ?? null)) {
+            return null;
+        }
+
+        return [
+            'name' => Str::upper((string) $signatory['name']),
+            'position' => Str::upper((string) ($signatory['position'] ?? '')),
+            'acting_for' => Str::upper((string) ($signatory['acting_for'] ?? '')),
+            'acted_on' => '',
+            'signature' => null,
         ];
     }
 

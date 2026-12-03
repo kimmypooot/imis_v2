@@ -13,6 +13,7 @@ use App\Http\Controllers\ApplicationLaunchController;
 use App\Http\Controllers\DashboardTipController;
 use App\Http\Controllers\DtrEntryVerificationController;
 use App\Http\Controllers\DtrSignatureController;
+use App\Http\Controllers\DtrSlipController;
 use App\Http\Controllers\EmployeeDocumentFileController;
 use App\Http\Controllers\ExecutiveDashboardController;
 use App\Http\Controllers\ExecutiveSettingsController;
@@ -25,6 +26,7 @@ use App\Http\Controllers\My201FileController;
 use App\Http\Controllers\MyDataCorrectionController;
 use App\Http\Controllers\MyDataExportController;
 use App\Http\Controllers\MyDtrController;
+use App\Http\Controllers\MyDtrSlipController;
 use App\Http\Controllers\MyEarningsController;
 use App\Http\Controllers\MyEmployeeRecordController;
 use App\Http\Controllers\MyFlexibleWorkController;
@@ -163,6 +165,8 @@ Route::middleware('auth')->group(function () {
     // POST + _method=PUT, so a corrected attachment can come along.
     Route::put('my/leave/applications/{application}', [MyLeaveApplicationController::class, 'update'])->name('my.leave.applications.update');
     Route::post('my/leave/applications/{application}/cancel', [MyLeaveApplicationController::class, 'cancel'])->name('my.leave.applications.cancel');
+    Route::post('my/leave/applications/{application}/cancellation', [MyLeaveApplicationController::class, 'requestCancellation'])->middleware('throttle:20,1')->name('my.leave.applications.cancellation');
+    Route::post('my/leave/cancellations/{cancellation}/withdraw', [MyLeaveApplicationController::class, 'withdrawCancellation'])->name('my.leave.cancellations.withdraw');
 
     // One application (the employee, its approvers, HR — LeaveApplicationPolicy),
     // its printable form and attachment; and the approvals queue.
@@ -172,6 +176,8 @@ Route::middleware('auth')->group(function () {
     Route::get('leave/applications/{application}/signature/{signer}', [LeaveApplicationController::class, 'signature'])->where('signer', 'applicant|[0-9]+')->name('leave.applications.signature');
     Route::get('leave/applications/{application}/attachment', [LeaveApplicationController::class, 'attachment'])->name('leave.applications.attachment');
     Route::get('leave/applications/{application}/clearance', [LeaveApplicationController::class, 'clearance'])->name('leave.applications.clearance');
+    Route::get('leave/applications/{application}/scan', [LeaveApplicationController::class, 'scan'])->name('leave.applications.scan');
+    Route::get('leave/applications/{application}/recall-scan', [LeaveApplicationController::class, 'recallScan'])->name('leave.applications.recall-scan');
     Route::get('leave/approvals', [LeaveApprovalController::class, 'index'])->name('leave.approvals');
     Route::post('leave/approvals/steps/{step}', [LeaveApprovalController::class, 'act'])->middleware('throttle:60,1')->name('leave.approvals.act');
 
@@ -212,6 +218,10 @@ Route::middleware('auth')->group(function () {
 
     // DTR: your own monthly Daily Time Record (read-only).
     Route::get('my/dtr', [MyDtrController::class, 'show'])->name('my.dtr');
+    Route::get('my/slips', [MyDtrSlipController::class, 'index'])->name('my.slips');
+    Route::post('my/slips', [MyDtrSlipController::class, 'store'])->middleware('throttle:30,1')->name('my.slips.store');
+    Route::post('my/slips/{slip}/cancel', [MyDtrSlipController::class, 'cancel'])->name('my.slips.cancel');
+    Route::get('slips/{slip}/form', [DtrSlipController::class, 'print'])->name('slips.form');
     Route::get('dtr/entries', [DtrEntryVerificationController::class, 'index'])->name('dtr.entries');
     Route::post('dtr/entries', [DtrEntryVerificationController::class, 'store'])->middleware('throttle:30,1')->name('dtr.entries.store');
     Route::get('my/dtr/print', [MyDtrController::class, 'print'])->name('my.dtr.print');

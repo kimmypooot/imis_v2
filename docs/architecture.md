@@ -4569,6 +4569,93 @@ writer.
 ### Tests
 `tests/Feature/HR/LeaveApplicationTest.php`.
 
+## Human Resources: Leave on paper and CSC OM No. 26 — IMPLEMENTED (December 2026)
+
+COA requires wet signatures, so from the 2027 launch leave is decided on
+paper (`leave_approval_mode` in Settings → Human Resources: `paper`, the
+default, or `system`, the HR-6b chain kept for reference). CSC OM No. 26,
+s. 2026 (Revised Compressed Workweek and Energy Conservation Protocols)
+sets the work arrangements and how leave is charged.
+
+- **Paper process** (`LeaveApplications::file`, `signatories`, `record`):
+  filing creates the application with no approval steps, and stores the
+  signatories (supervisor, HR certifying officer, Head of Agency or the OIC
+  for the day) and the credits as they stood (`signatories`,
+  `certified_credits`, `certified_at`), so a reprint is the same form.
+  CS Form No. 6 prints those names under blank lines. HRD (`leave.manage`)
+  records the decision from the returned copy (Admin → HR → Leave
+  Applications): approved (days with pay; charges the credits then),
+  disapproved (the reason written on the form) or withdrawn, with an
+  optional scan (`scan_*`). The decision is a `head` step acted by HRD.
+  Credits are held from filing (`available` = balance less open
+  applications) and charged only on approval; the excess of VL, FL and SL is
+  without pay. HRD sees printed forms awaiting a decision in Needs your
+  attention (`leave-decisions`). Paper has no deemed approval.
+- **Credits charged** (`LeaveCharge`): from the date in `leave_cww_charge_from`
+  (2027-01-01), a day of VL, SL or FL costs the schedule's required minutes
+  over 480: 1.25 on a 10-hour day, 1 on an 8-hour day (including the 8-hour
+  days of a Friday-holiday week), half of either for a half day (0.625).
+  Special-law leaves stay at 1 a day. `leave_applications.days` is what is
+  charged; `working_days` is the days applied for, and Section 6.B prints it.
+  `WorkingDays` also skips the rest weekday of the schedule an employee
+  follows (a compressed workweek's Friday).
+- **Work arrangement calendar** (`WorkArrangementCalendar`, Admin → HR →
+  DTR → Work Calendar): a week whose Friday is a holiday or suspension is
+  worked as 8-hour days Monday to Thursday, otherwise 10-hour. The holidays
+  decide it; HRD can set any week (`work_arrangement_weeks`), for example
+  from a Central Office calendar. A schedule's `fallback_schedule_id` is the
+  schedule it follows in an 8-hour week (the Compressed Work Week follows
+  Regular Flexible Working Hours, 7:00 to 9:00 arrival, 480 minutes).
+  `DailyTimeRecord` reads it; tardiness and undertime still convert by the
+  Omnibus Rules table (`TardinessConversion`).
+- **Recalling an approved leave** (`LeaveApplications::recall`, Admin → HR →
+  Leave Applications, `leave.manage`): from a date, the days come off the
+  leave and their credits go back to the card as an adjustment (the without-pay
+  days are given up first, then the credits used last); the days already taken
+  stay. Recalled from the first day (or a half day) the application becomes
+  `recalled`; midway it stays approved with the shorter dates, days and charges.
+  The reason is required, a scan of the signed recall is optional, and the
+  employee is notified (`leave_recalled`). The DTR reads the shorter leave.
+- **Cancellation requests** (`LeaveCancellationRequest`): an employee asks to
+  cancel an approved leave from a date, with the reason (`requestCancellation`
+  policy: the owner, approved, days still to come, one request at a time);
+  the leave stands until HRD decide (`decideCancellation`). Approving takes the
+  leave back from the date asked, or another one HRD choose, through the same
+  recall as above (the application becomes `cancelled` when taken back from its
+  first day), and the employee is told; rejecting needs a reason. The employee
+  can withdraw a request not yet decided. HRD see pending requests in Needs your
+  attention (`leave-cancellations`).
+- **DTR due date and pending leave** (ROO No. 299, s. 2026): DTRs and
+  supporting documents are due on or before the 5th calendar day of the
+  following month, set in HR Settings (`attention_dtr_sign_due_day` and
+  `attention_dtr_sign_due_basis`, calendar or working days; this replaces
+  the old working-day setting). A DTR day with leave filed and not yet
+  decided reads "Leave filed, awaiting decision" (flag `leave_pending`,
+  `pending_leave_days` in the totals), is not credited, and HRD's "Record the
+  decision" item is flagged once the due date has passed. HRD attaches
+  copies of approved leave applications to the DTRs; the scan stays optional.
+  OBAS, Pass Slips and Regional Office Orders are not in IMIS yet (HRD is to
+  provide the templates).
+
+- **OBAS and pass slips** (`DtrSlip`, `Support/HR/Dtr/DtrSlips`; `/my/slips`,
+  Admin → HR → DTR → OB & Pass Slips): filed before the business (control
+  numbers OB-yyyy-nnnnn and PS-yyyy-nnnnn, the immediate supervisor as the
+  approver), printed twice on a page like the legacy forms with a QR code to
+  `/slips/verify/{code}` (no purpose shown), signed by hand and attached to
+  the DTR when it goes to HRD, who verify them (`verified_at`). Official
+  business (an OBAS, or a pass slip for official business) is time rendered:
+  `DayCalculator` joins its window to the time on site, so it is not late or
+  undertime and is never charged to leave credits. A personal pass slip is
+  deducted as undertime (so it reaches leave credits through the monthly
+  tardiness charge) except the part in the 12:00 to 1:00 lunch hour. The time
+  an employee types on a pass slip is only a reference: what the DTR uses is
+  the Security Guard on Duty's time out and in written on the signed slip,
+  which HRD record when they verify it (`actual_time_out`, `actual_time_in`;
+  until then the day is flagged `guard_time_pending` and nothing is deducted).
+  A pass slip is for one day. Regional
+  Office Orders for a whole day and the Certificate of Appearance are not in
+  IMIS.
+
 ## Human Resources: Monetization, flexible work, reports, calendar — IMPLEMENTED (HR-6c)
 
 This completes the port of the legacy LMS (HR-6).

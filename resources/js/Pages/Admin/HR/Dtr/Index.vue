@@ -69,6 +69,7 @@ const columns = [
         <template #actions>
             <Button variant="secondary" href="/admin/hr/dtr/import" icon="download">Biometric logs</Button>
             <Button variant="secondary" href="/admin/hr/dtr/schedules" icon="clock">Work schedules</Button>
+            <Button variant="secondary" href="/admin/hr/dtr/work-calendar" icon="calendar">Work calendar</Button>
             <Button variant="secondary" href="/admin/hr/leave/tardiness" icon="clipboard">Tardiness &amp; undertime</Button>
         </template>
     </PageHeader>
@@ -155,6 +156,8 @@ const columns = [
                 <template #cell-notes="{ row }">
                     <div class="flex flex-wrap gap-1.5">
                         <Badge v-if="row.unverified_days" tone="warning">{{ row.unverified_days }} to verify</Badge>
+                        <Badge v-if="row.pending_leave_days" tone="warning">{{ row.pending_leave_days }} leave awaiting decision</Badge>
+                        <Badge v-if="row.slips_to_verify" tone="warning">{{ row.slips_to_verify }} slip day(s) to verify</Badge>
                         <Badge v-if="row.adjusted_days" tone="info">{{ row.adjusted_days }} adjusted</Badge>
                         <Badge v-if="row.charged" tone="success">Charged to leave</Badge>
                     </div>

@@ -469,6 +469,18 @@ class LeaveCredits
     /**
      * HR-6c: approved monetization or terminal leave comes off the credits.
      */
+    /**
+     * Gives credits back to the card (a recalled leave), dated the day HRD record it.
+     */
+    public function restoreLeave(Employee $employee, LeaveType $type, float $days, Carbon $date, string $particulars, User $actor): ?LeaveLedgerEntry
+    {
+        if ($days <= 0 || ! $type->creditType()->hasCredits()) {
+            return null;
+        }
+
+        return $this->post($employee, $type, LedgerEntryKind::Adjustment, $days, $date, $particulars, $actor);
+    }
+
     public function monetize(Employee $employee, LeaveType $type, float $days, string $particulars, User $actor): ?LeaveLedgerEntry
     {
         return $days > 0

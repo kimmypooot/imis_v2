@@ -1,6 +1,6 @@
 <script setup>
 import InputLabel from '@cscro8/ui/Components/Forms/InputLabel.vue';
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import { Head, router, useForm } from '@inertiajs/vue3';
 import PortalLayout from '../../Layouts/PortalLayout.vue';
 import PageHeader from '@cscro8/ui/Components/UI/PageHeader.vue';
@@ -13,6 +13,7 @@ import PasswordInput from '@cscro8/ui/Components/Forms/PasswordInput.vue';
 import InputError from '@cscro8/ui/Components/Forms/InputError.vue';
 import HelperText from '@cscro8/ui/Components/Forms/HelperText.vue';
 import ApprovalTrail from '@cscro8/ui/Components/UI/ApprovalTrail.vue';
+import Modal from '@cscro8/ui/Components/Feedback/Modal.vue';
 import { confirm } from '@cscro8/ui/Composables/useDialog.js';
 import { formatCalendarDate, formatDateTime } from '../../Utils/datetime';
 import { leaveActionTones, leaveDates, leaveStatusTones } from '../../Components/HR/leaveStatus';
@@ -29,6 +30,7 @@ const props = defineProps({
     steps: { type: Array, required: true },
     isOwn: { type: Boolean, required: true },
     canUpdate: { type: Boolean, required: true },
+    canRequestCancellation: { type: Boolean, default: false },
     hasSignature: { type: Boolean, default: false },
     action: { type: Object, default: null },
     trail: { type: Object, required: true },
@@ -47,6 +49,22 @@ const cancel = async () => {
     }
 };
 
+// An approved leave can be cancelled only if HRD agree: the request says from when and why.
+const cancelOpen = ref(false);
+const cancellation = useForm({ effective_date: '', reason: '' });
+const openCancellation = () => {
+    cancellation.reset();
+    cancellation.clearErrors();
+    cancellation.effective_date = new Date().toISOString().slice(0, 10) > props.application.date_from ? new Date().toISOString().slice(0, 10) : props.application.date_from;
+    cancelOpen.value = true;
+};
+const sendCancellation = () => cancellation.post(`/my/leave/applications/${props.application.id}/cancellation`, { preserveScroll: true, onSuccess: () => (cancelOpen.value = false) });
+const withdrawCancellation = async () => {
+    if (await confirm({ title: 'Withdraw your request?', text: 'The leave stands as approved.', confirmText: 'Withdraw request' })) {
+        router.post(`/my/leave/cancellations/${props.application.cancellation_request.id}/withdraw`, {}, { preserveScroll: true });
+    }
+};
+
 const days = (value) => Number(value ?? 0).toLocaleString(undefined, { maximumFractionDigits: 3 });
 </script>
 
@@ -58,8 +76,8 @@ const days = (value) => Number(value ?? 0).toLocaleString(undefined, { maximumFr
         :breadcrumbs="isOwn ? [{ label: 'Home', href: '/dashboard' }, { label: 'My Leave Applications', href: '/my/leave/applications' }, { label: application.reference_number }] : [{ label: 'Home', href: '/dashboard' }, { label: 'Leave Approvals', href: '/leave/approvals' }, { label: application.reference_number }]"
     >
         <template #actions>
-            <Button variant="secondary" :href="`/leave/applications/${application.id}/form`" external>
-                <Icon name="printer" size="sm" />CS Form No. 6
+            <Button :variant="application.on_paper && application.status === 'for_review' ? 'primary' : 'secondary'" :href="`/leave/applications/${application.id}/form`" external>
+                <Icon name="printer" size="sm" />{{ application.on_paper && application.status === 'for_review' ? 'Print CS Form No. 6' : 'CS Form No. 6' }}
             </Button>
             <Button variant="secondary" :href="`/leave/applications/${application.id}/form.xlsx`" external>
                 <Icon name="download" size="sm" />Excel
@@ -68,6 +86,7 @@ const days = (value) => Number(value ?? 0).toLocaleString(undefined, { maximumFr
                 <Icon name="pencil" size="sm" />Correct and resubmit
             </Button>
             <Button v-if="canUpdate" variant="danger" @click="cancel" icon="close">Cancel application</Button>
+            <Button v-if="canRequestCancellation" variant="danger" icon="close" @click="openCancellation">Request cancellation</Button>
         </template>
     </PageHeader>
 
@@ -82,6 +101,11 @@ const days = (value) => Number(value ?? 0).toLocaleString(undefined, { maximumFr
                 <strong>Deemed approved:</strong> this application has waited {{ application.waiting_working_days }} working days without action. Under Sec. 49, Rule XVI of the
                 Omnibus Rules on Leave, an application not acted on within 5 working days is deemed approved. Act on it now.
             </p>
+            <div v-if="application.cancellation_request" class="rounded-md border border-warning-border bg-warning-bg px-3 py-3 text-sm text-text" role="status">
+                <p><strong>Cancellation requested</strong> from {{ formatCalendarDate(application.cancellation_request.effective_date) }}. The leave stands until HRD approve it.</p>
+                <p class="mt-1 whitespace-pre-line text-text-muted">{{ application.cancellation_request.reason }}</p>
+                <Button v-if="isOwn" class="mt-2" size="sm" variant="secondary" @click="withdrawCancellation">Withdraw the request</Button>
+            </div>
             <Card title="Application" icon="clipboard">
                 <dl class="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
                     <div><dt class="text-text-muted">Employee</dt><dd class="mt-0.5 font-medium text-text">{{ application.name }}<span v-if="application.office" class="font-normal text-text-muted"> · {{ application.office }}</span></dd></div>
@@ -98,6 +122,19 @@ const days = (value) => Number(value ?? 0).toLocaleString(undefined, { maximumFr
                         <dd class="mt-0.5 text-text">{{ days(application.days_with_pay) }} day(s) with pay<template v-if="application.days_without_pay > 0">, {{ days(application.days_without_pay) }} without pay</template><template v-if="application.charges && Object.keys(application.charges).length > 1"> (charged to {{ Object.entries(application.charges).map(([code, charged]) => code + ' ' + days(charged)).join(', ') }})</template></dd>
                     </div>
                     <div v-if="application.remarks" class="sm:col-span-2"><dt class="text-text-muted">Remarks</dt><dd class="mt-0.5 whitespace-pre-line text-text">{{ application.remarks }}</dd></div>
+                    <div v-if="application.recalled_at" class="sm:col-span-2">
+                        <dt class="text-text-muted">Recalled</dt>
+                        <dd class="mt-0.5 text-text">
+                            From {{ formatCalendarDate(application.recall_from) }}, recorded by {{ application.recalled_by }} on {{ formatDateTime(application.recalled_at) }}.
+                            <span class="block whitespace-pre-line">{{ application.recall_reason }}</span>
+                            <span v-if="application.recalled_days" class="block text-sm text-text-muted">{{ days(application.recalled_days) }} credit(s) given back.</span>
+                            <a v-if="application.has_recall_scan" :href="`/leave/applications/${application.id}/recall-scan`" target="_blank" rel="noopener" class="block text-link hover:underline">{{ application.recall_scan_name }}</a>
+                        </dd>
+                    </div>
+                    <div v-if="application.has_scan" class="sm:col-span-2">
+                        <dt class="text-text-muted">Signed form</dt>
+                        <dd class="mt-0.5"><a :href="`/leave/applications/${application.id}/scan`" target="_blank" rel="noopener" class="text-link hover:underline">{{ application.scan_name }}</a></dd>
+                    </div>
                     <div v-if="application.has_attachment" class="sm:col-span-2">
                         <dt class="text-text-muted">Supporting document</dt>
                         <dd class="mt-0.5"><a :href="`/leave/applications/${application.id}/attachment`" target="_blank" rel="noopener" class="text-link hover:underline">{{ application.attachment_name }}</a></dd>
@@ -167,18 +204,18 @@ const days = (value) => Number(value ?? 0).toLocaleString(undefined, { maximumFr
             </Card>
         </div>
 
-        <Card title="Approval" icon="activity" description="CS Form No. 6, Section 7.">
+        <Card v-if="!application.on_paper || steps.length" :title="application.on_paper ? 'Decision' : 'Approval'" icon="activity" :description="application.on_paper ? 'Recorded by HRD from the signed form.' : 'CS Form No. 6, Section 7.'">
             <div v-for="round in rounds" :key="round" class="mb-4 last:mb-0">
                 <p v-if="rounds.length > 1" class="mb-2 text-xs font-semibold uppercase tracking-wide text-text-muted">{{ round === rounds[0] ? 'Current submission' : `Submission ${round}` }}</p>
                 <ol class="space-y-3">
                     <li v-for="step in stepsOf(round)" :key="step.id" class="rounded-md border border-border p-3">
                         <div class="flex items-center justify-between gap-2">
-                            <p class="text-sm font-medium text-text">Part {{ step.part }} · {{ step.role_label }}</p>
+                            <p class="text-sm font-medium text-text">{{ application.on_paper ? 'Authorized official' : `Part ${step.part} · ${step.role_label}` }}</p>
                             <StatusBadge :status="leaveActionTones[step.action]" :label="step.action_label" />
                         </div>
                         <p v-if="step.assigned_to && step.action === 'pending'" class="mt-1 text-xs text-text-muted">Waiting for {{ step.assigned_to }}</p>
                         <p v-if="step.acted_by" class="mt-1 text-xs text-text-muted">
-                            {{ step.acted_by }}<template v-if="step.acted_for"> (OIC for {{ step.acted_for }})</template> · {{ formatDateTime(step.acted_at) }}
+                            {{ application.on_paper ? 'Recorded by ' : '' }}{{ step.acted_by }}<template v-if="step.acted_for"> (OIC for {{ step.acted_for }})</template> · {{ formatDateTime(step.acted_at) }}
                         </p>
                         <p v-if="step.signed_at" class="mt-1 text-xs font-medium text-success-fg">Signed electronically · {{ formatDateTime(step.signed_at) }}</p>
                         <p v-if="step.remarks" class="mt-1 whitespace-pre-line text-sm text-text">{{ step.remarks }}</p>
@@ -190,4 +227,23 @@ const days = (value) => Number(value ?? 0).toLocaleString(undefined, { maximumFr
             </div>
         </Card>
     </div>
+    <Modal :open="cancelOpen" title="Request to cancel this leave" tone="danger" @close="cancelOpen = false">
+        <form id="cancel-request-form" class="space-y-3" @submit.prevent="sendCancellation">
+            <p class="rounded-md bg-surface-muted px-3 py-2 text-xs text-text-muted">HRD decide on your request. Your leave stands until they approve it. If they do, the days from the date you choose are taken off the leave and their credits go back to your card; the days already taken stay.</p>
+            <div>
+                <InputLabel for="cancel-from" required>Cancel from</InputLabel>
+                <input id="cancel-from" v-model="cancellation.effective_date" type="date" required :min="new Date().toISOString().slice(0, 10)" :max="application.date_to" class="form-control mt-1 block w-48 px-3 py-2" />
+                <InputError :message="cancellation.errors.effective_date" />
+            </div>
+            <div>
+                <InputLabel for="cancel-reason" required>Why do you need to cancel?</InputLabel>
+                <Textarea id="cancel-reason" v-model="cancellation.reason" class="mt-1" required :invalid="!!cancellation.errors.reason" />
+                <InputError :message="cancellation.errors.reason" />
+            </div>
+        </form>
+        <template #footer>
+            <Button variant="secondary" icon="close" @click="cancelOpen = false">Not now</Button>
+            <Button type="submit" form="cancel-request-form" variant="danger" :loading="cancellation.processing">Send request</Button>
+        </template>
+    </Modal>
 </template>

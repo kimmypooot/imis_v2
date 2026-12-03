@@ -98,6 +98,7 @@ export const portalNavItems = [
                     { label: 'My SALN', href: '/my/saln', icon: 'chartBar', keywords: 'assets liabilities net worth' },
                     { label: 'My Service Record', href: '/my/service-record', icon: 'printer' },
                     { label: 'My DTR', href: '/my/dtr', icon: 'clock', keywords: 'daily time record attendance biometric' },
+                    { label: 'My OB & Pass Slips', href: '/my/slips', icon: 'documentText', keywords: 'obas official business pass slip dtra' },
                     { label: 'DTR Entries to Verify', href: '/dtr/entries', icon: 'checkCircle', flag: 'dtrVerifier' },
                     { label: 'My Learning & Development', href: '/my/learning-development', icon: 'activity' },
                 ],
@@ -284,6 +285,8 @@ export const hrNavItems = [
             { label: 'DTR Management', href: '/admin/hr/dtr', icon: 'clipboard', permission: ['dtr.view', 'dtr.manage'] },
             { label: 'Biometric Logs', href: '/admin/hr/dtr/import', icon: 'download', permission: ['dtr.view', 'dtr.manage'] },
             { label: 'Work Schedules', href: '/admin/hr/dtr/schedules', icon: 'clock', permission: ['dtr.view', 'dtr.manage'] },
+            { label: 'Work Calendar', href: '/admin/hr/dtr/work-calendar', icon: 'calendar', permission: ['dtr.view', 'dtr.manage'] },
+            { label: 'OB & Pass Slips', href: '/admin/hr/dtr/slips', icon: 'documentText', permission: ['dtr.view', 'dtr.manage'] },
         ],
     },
     {

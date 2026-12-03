@@ -63,6 +63,16 @@ class DayCalculatorTest extends TestCase
         $this->assertSame([240, 0, 240, 'undertime'], $this->calculate($regular, '08:00', '12:00'));
     }
 
+    public function test_flexible_hours_are_on_time_from_seven_to_nine_and_still_need_eight_hours(): void
+    {
+        $flexible = $this->schedule('flexible');
+
+        $this->assertSame([480, 0, 0, 'present'], $this->calculate($flexible, '08:10', '17:10'));
+        $this->assertSame([480, 0, 0, 'present'], $this->calculate($flexible, '09:00', '18:00'));
+        $this->assertSame([465, 15, 0, 'late'], $this->calculate($flexible, '09:15', '18:15'));
+        $this->assertSame([360, 0, 120, 'undertime'], $this->calculate($flexible, '08:00', '15:00'));
+    }
+
     public function test_arriving_after_the_noon_break_does_not_count_the_break_as_late(): void
     {
         $regular = $this->schedule('regular');
@@ -110,8 +120,10 @@ class DayCalculatorTest extends TestCase
 
     private function schedule(string $kind): WorkSchedule
     {
-        return (new WorkSchedule)->forceFill($kind === 'cww'
-            ? ['start_time' => '07:00:00', 'latest_arrival' => '08:00:00', 'required_minutes' => 600, 'break_start' => '12:00:00', 'break_minutes' => 60, 'rest_weekdays' => [5]]
-            : ['start_time' => '08:00:00', 'latest_arrival' => '08:00:00', 'required_minutes' => 480, 'break_start' => '12:00:00', 'break_minutes' => 60, 'rest_weekdays' => []]);
+        return (new WorkSchedule)->forceFill(match ($kind) {
+            'cww' => ['start_time' => '07:00:00', 'latest_arrival' => '08:00:00', 'required_minutes' => 600, 'break_start' => '12:00:00', 'break_minutes' => 60, 'rest_weekdays' => [5]],
+            'flexible' => ['start_time' => '07:00:00', 'latest_arrival' => '09:00:00', 'required_minutes' => 480, 'break_start' => '12:00:00', 'break_minutes' => 60, 'rest_weekdays' => []],
+            default => ['start_time' => '08:00:00', 'latest_arrival' => '08:00:00', 'required_minutes' => 480, 'break_start' => '12:00:00', 'break_minutes' => 60, 'rest_weekdays' => []],
+        });
     }
 }

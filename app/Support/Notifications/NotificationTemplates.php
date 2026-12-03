@@ -108,6 +108,31 @@ final class NotificationTemplates
             'placeholders' => ['reference_number' => 'LV-2026-00123', 'with_pay' => '3 days with pay', 'days_with_pay' => '3', 'without_pay' => ', 1 day without pay', 'head_note' => 'Note from the Head: Enjoy your rest.', 'signed_note' => self::SIGNED],
         ],
 
+        'leave_cancellation_requested' => [
+            'group' => 'Leave',
+            'label' => 'Leave cancellation requested',
+            'description' => 'To HR, when an employee asks to cancel an approved leave.',
+            'title' => 'Leave cancellation requested – {reference_number}',
+            'message' => '{employee_name} asks to cancel the approved leave {reference_number} from {effective_date}: {reason}',
+            'placeholders' => ['reference_number' => 'LV-2026-00123', 'employee_name' => 'Juan Dela Cruz', 'effective_date' => 'December 10, 2026', 'reason' => 'The activity was moved.'],
+        ],
+        'leave_cancellation_decided' => [
+            'group' => 'Leave',
+            'label' => 'Leave cancellation decided',
+            'description' => 'To the employee, when HR approve or reject the request to cancel an approved leave.',
+            'title' => 'Leave cancellation {outcome} – {reference_number}',
+            'message' => 'Your request to cancel {reference_number} from {effective_date} was {outcome}. {remarks_note} {restored}',
+            'placeholders' => ['reference_number' => 'LV-2026-00123', 'outcome' => 'approved', 'effective_date' => 'December 10, 2026', 'remarks_note' => 'Remarks: Noted.', 'restored' => '3.75 days were given back to your credits.'],
+        ],
+        'leave_recalled' => [
+            'group' => 'Leave',
+            'label' => 'Leave recalled',
+            'description' => 'To the employee, when HR record that an approved leave was recalled and its credits given back.',
+            'title' => 'Leave recalled – {reference_number}',
+            'message' => 'Your approved leave {reference_number} was recalled from {recall_from}: {reason} {restored}',
+            'placeholders' => ['reference_number' => 'LV-2026-00123', 'recall_from' => 'December 10, 2026', 'reason' => 'Needed at the office.', 'restored' => '3.75 days were given back to your credits.'],
+        ],
+
         // HR requests.
         'monetization_approved' => [
             'group' => 'HR requests',

@@ -19,6 +19,7 @@ use App\Http\Controllers\Admin\DashboardLayoutController;
 use App\Http\Controllers\Admin\DashboardTipController;
 use App\Http\Controllers\Admin\DataCorrectionController;
 use App\Http\Controllers\Admin\DtrManagementController;
+use App\Http\Controllers\Admin\DtrSlipController as AdminDtrSlipController;
 use App\Http\Controllers\Admin\EmailTemplateController;
 use App\Http\Controllers\Admin\EmployeeAssignmentController;
 use App\Http\Controllers\Admin\EmployeeController;
@@ -78,6 +79,7 @@ use App\Http\Controllers\Admin\SystemHealthController;
 use App\Http\Controllers\Admin\TardinessController;
 use App\Http\Controllers\Admin\TestDataResetController;
 use App\Http\Controllers\Admin\UserAccessController;
+use App\Http\Controllers\Admin\WorkArrangementCalendarController;
 use App\Http\Controllers\Admin\WorkScheduleController;
 use App\Http\Controllers\AdminController;
 use App\Http\Controllers\PdsPhotoController;
@@ -380,6 +382,8 @@ Route::middleware('auth')->group(function () {
         Route::get('admin/hr/dtr', [DtrManagementController::class, 'index'])->name('admin.hr.dtr.index');
         Route::get('admin/hr/dtr/import', [BiometricImportController::class, 'show'])->name('admin.hr.dtr.import');
         Route::get('admin/hr/dtr/schedules', [WorkScheduleController::class, 'show'])->name('admin.hr.dtr.schedules');
+        Route::get('admin/hr/dtr/work-calendar', [WorkArrangementCalendarController::class, 'show'])->name('admin.hr.dtr.work-calendar');
+        Route::get('admin/hr/dtr/slips', [AdminDtrSlipController::class, 'index'])->name('admin.hr.dtr.slips');
         Route::get('admin/hr/employees/{employee}/dtr', [EmployeeDtrController::class, 'show'])->name('admin.hr.employees.dtr');
         Route::get('admin/hr/employees/{employee}/dtr/punches', [EmployeePunchController::class, 'index'])->name('admin.hr.employees.dtr.punches');
         Route::get('admin/hr/employees/{employee}/dtr/print', [EmployeeDtrController::class, 'print'])->name('admin.hr.employees.dtr.print');
@@ -397,6 +401,10 @@ Route::middleware('auth')->group(function () {
         Route::patch('admin/hr/employees/{employee}/dtr/punches/{punch}/void', [EmployeePunchController::class, 'void'])->name('admin.hr.employees.dtr.punches.void');
         Route::patch('admin/hr/employees/{employee}/dtr/punches/{punch}/restore', [EmployeePunchController::class, 'restore'])->name('admin.hr.employees.dtr.punches.restore');
         Route::post('admin/hr/dtr/schedules', [WorkScheduleController::class, 'store'])->name('admin.hr.dtr.schedules.store');
+        Route::put('admin/hr/dtr/work-calendar', [WorkArrangementCalendarController::class, 'update'])->name('admin.hr.dtr.work-calendar.update');
+        Route::post('admin/hr/dtr/slips/verify', [AdminDtrSlipController::class, 'verify'])->middleware('throttle:60,1')->name('admin.hr.dtr.slips.verify');
+        Route::post('admin/hr/dtr/slips/{slip}/guard', [AdminDtrSlipController::class, 'guard'])->middleware('throttle:60,1')->name('admin.hr.dtr.slips.guard');
+        Route::delete('admin/hr/dtr/work-calendar/{week}', [WorkArrangementCalendarController::class, 'destroy'])->where('week', '\d{4}-\d{2}-\d{2}')->name('admin.hr.dtr.work-calendar.destroy');
         Route::post('admin/hr/dtr/schedules/assign', [WorkScheduleController::class, 'assign'])->name('admin.hr.dtr.schedules.assign');
         Route::post('admin/hr/dtr/schedules/assign-many', [WorkScheduleController::class, 'assignMany'])->middleware('throttle:20,1')->name('admin.hr.dtr.schedules.assign-many');
         Route::put('admin/hr/dtr/schedules/{schedule}', [WorkScheduleController::class, 'update'])->name('admin.hr.dtr.schedules.update');
@@ -415,6 +423,9 @@ Route::middleware('auth')->group(function () {
     Route::middleware('permission:leave.manage')->scopeBindings()->group(function () {
         // HR-7: what is left before the legacy LMS and ldms are retired.
         Route::get('admin/hr/readiness', [HrReadinessController::class, 'index'])->name('admin.hr.readiness');
+        Route::post('admin/hr/leave/applications/{application}/decision', [AdminLeaveApplicationController::class, 'decide'])->middleware('throttle:60,1')->name('admin.hr.leave.applications.decide');
+        Route::post('admin/hr/leave/cancellations/{cancellation}/decision', [AdminLeaveApplicationController::class, 'decideCancellation'])->middleware('throttle:60,1')->name('admin.hr.leave.cancellations.decide');
+        Route::post('admin/hr/leave/applications/{application}/recall', [AdminLeaveApplicationController::class, 'recall'])->middleware('throttle:30,1')->name('admin.hr.leave.applications.recall');
         Route::post('admin/hr/leave/tardiness', [TardinessController::class, 'store'])->name('admin.hr.leave.tardiness.store');
         Route::post('admin/hr/leave/tardiness/reviewed', [TardinessController::class, 'storeReviewed'])->middleware('throttle:6,1')->name('admin.hr.leave.tardiness.reviewed');
         Route::post('admin/hr/leave/tardiness/sync', [TardinessController::class, 'sync'])->middleware('throttle:6,1')->name('admin.hr.leave.tardiness.sync');

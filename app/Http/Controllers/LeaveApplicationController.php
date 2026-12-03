@@ -41,6 +41,7 @@ class LeaveApplicationController extends Controller
             'trail' => $applications->trail($application),
             'isOwn' => $application->employee->user_id === $viewer->id,
             'canUpdate' => $viewer->can('update', $application),
+            'canRequestCancellation' => $viewer->can('requestCancellation', $application),
             'hasSignature' => $viewer->signature_path !== null,
             // The step waiting for this viewer, with what they may do.
             'action' => $authority['can'] ? [
@@ -107,15 +108,32 @@ class LeaveApplicationController extends Controller
         return $this->file($request, $application, 'clearance');
     }
 
+    /** The scan of the signed form, kept by HRD when it recorded the decision. */
+    public function scan(Request $request, LeaveApplication $application): StreamedResponse
+    {
+        return $this->file($request, $application, 'scan');
+    }
+
+    /** The signed recall of an approved leave, kept by HRD. */
+    public function recallScan(Request $request, LeaveApplication $application): StreamedResponse
+    {
+        return $this->file($request, $application, 'recall');
+    }
+
     /**
-     * @param  'attachment'|'clearance'  $slot
+     * @param  'attachment'|'clearance'|'scan'|'recall'  $slot
      */
     private function file(Request $request, LeaveApplication $application, string $slot): StreamedResponse
     {
         $this->authorize('view', $application);
         $path = $application->{"{$slot}_path"};
         abort_unless($path && Storage::disk(LeaveApplications::DISK)->exists($path), 404);
-        $this->trail($request, $application, AuditEvent::LeaveAttachmentViewed, $slot === 'clearance' ? 'Opened the clearance of' : 'Opened the attachment of');
+        $this->trail($request, $application, AuditEvent::LeaveAttachmentViewed, match ($slot) {
+            'clearance' => 'Opened the clearance of',
+            'scan' => 'Opened the signed form of',
+            'recall' => 'Opened the signed recall of',
+            default => 'Opened the attachment of',
+        });
 
         return Storage::disk(LeaveApplications::DISK)->response($path, $application->{"{$slot}_name"}, [
             'Content-Type' => $application->{"{$slot}_mime"},

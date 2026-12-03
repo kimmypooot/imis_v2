@@ -34,7 +34,8 @@ class HrSettingController extends Controller
             'group' => $forms->group(SettingGroup::HumanResources, $settings),
             'reminders' => [
                 'urgent_after_days' => (int) Settings::get('attention_urgent_after_days'),
-                'dtr_due_working_day' => (int) Settings::get('attention_dtr_sign_due_working_day'),
+                'dtr_due_day' => (int) Settings::get('attention_dtr_sign_due_day'),
+                'dtr_due_basis' => (string) Settings::get('attention_dtr_sign_due_basis'),
                 'dtr_due' => $attention->dtrSignDue()->toDateString(),
                 'dtr_month' => $last->format('F Y'),
             ],

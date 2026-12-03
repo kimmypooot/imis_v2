@@ -21,7 +21,7 @@ defineOptions({ layout: AdminLayout });
  */
 const props = defineProps({
     group: { type: Object, required: true },
-    // { urgent_after_days, dtr_due_working_day, dtr_due (Y-m-d), dtr_month }
+    // { urgent_after_days, dtr_due_day, dtr_due_basis, dtr_due (Y-m-d), dtr_month }
     reminders: { type: Object, required: true },
     // [{ id, setting, from, to, by, at }], newest first.
     history: { type: Array, default: () => [] },
@@ -64,8 +64,8 @@ const dtrDue = computed(() => formatCalendarDate(props.reminders.dtr_due));
                     <li class="flex gap-3">
                         <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-success-bg text-success-fg" aria-hidden="true"><Icon name="pencil" size="sm" /></span>
                         <span class="min-w-0 text-text">
-                            {{ reminders.dtr_month }} DTR is due <strong>{{ dtrDue }}</strong>, the {{ ordinal(reminders.dtr_due_working_day) }} working day.
-                            <span class="block text-xs text-text-muted">After that, unsigned DTRs show as Overdue. Weekends and holidays are skipped.</span>
+                            {{ reminders.dtr_month }} DTR is due <strong>{{ dtrDue }}</strong>, the {{ ordinal(reminders.dtr_due_day) }} {{ reminders.dtr_due_basis === 'working' ? 'working day' : 'calendar day' }}.
+                            <span class="block text-xs text-text-muted">After that, unsigned DTRs show as Overdue.{{ reminders.dtr_due_basis === 'working' ? ' Weekends and holidays are skipped.' : '' }}</span>
                         </span>
                     </li>
                     <li class="flex gap-3">

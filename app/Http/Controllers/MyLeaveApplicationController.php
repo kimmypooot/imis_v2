@@ -6,6 +6,7 @@ use App\Enums\AuditEvent;
 use App\Enums\LeaveDetail;
 use App\Models\Employee;
 use App\Models\LeaveApplication;
+use App\Models\LeaveCancellationRequest;
 use App\Models\LeaveType;
 use App\Support\HR\Leave\LeaveApplications;
 use App\Support\HR\Leave\LeaveCredits;
@@ -108,7 +109,9 @@ class MyLeaveApplicationController extends Controller
             'type' => $application->leaveType->code, 'days' => (float) $application->days, 'e_signed' => $application->signed_at ? true : null,
         ]);
 
-        return to_route('leave.applications.show', $application)->with('status', "Application {$application->reference_number} was submitted.");
+        return to_route('leave.applications.show', $application)->with('status', $applications->onPaper()
+            ? "Application {$application->reference_number} is ready. Print CS Form No. 6, have it signed, and submit it to HRD."
+            : "Application {$application->reference_number} was submitted.");
     }
 
     /** Correcting and resubmitting a returned application (a new round). */
@@ -121,6 +124,32 @@ class MyLeaveApplicationController extends Controller
         $this->audit()->record(AuditEvent::LeaveApplicationResubmitted, "Resubmitted {$application->label}", $application);
 
         return to_route('leave.applications.show', $application)->with('status', "Application {$application->reference_number} was resubmitted.");
+    }
+
+    /** Asking HRD to cancel an approved leave from a date, with the reason. */
+    public function requestCancellation(Request $request, LeaveApplication $application, LeaveApplications $applications): RedirectResponse
+    {
+        $this->authorize('requestCancellation', $application);
+
+        $data = $request->validate([
+            'effective_date' => ['required', 'date', 'after_or_equal:today'],
+            'reason' => ['required', 'string', 'max:1000'],
+        ], ['effective_date.after_or_equal' => 'Days that have passed were taken: choose today or a later date.', 'reason.required' => 'Say why you are cancelling, so HRD can decide.'], ['effective_date' => 'date']);
+
+        $cancellation = $applications->requestCancellation($application, $request->user(), $data);
+        $this->audit()->record(AuditEvent::LeaveCancellationRequested, "Asked to cancel {$application->label} from {$cancellation->effective_date->toDateString()}", $application, ['from' => $cancellation->effective_date->toDateString()]);
+
+        return back()->with('status', 'Your request to cancel '.$application->reference_number.' was sent to HRD. The leave stands until they approve it.');
+    }
+
+    /** Taking back a cancellation request HRD have not decided yet. */
+    public function withdrawCancellation(Request $request, LeaveCancellationRequest $cancellation, LeaveApplications $applications): RedirectResponse
+    {
+        abort_unless($cancellation->requested_by === $request->user()->id, 403);
+
+        $applications->withdrawCancellation($cancellation);
+
+        return back()->with('status', 'Your request to cancel the leave was withdrawn.');
     }
 
     public function cancel(Request $request, LeaveApplication $application, LeaveApplications $applications): RedirectResponse

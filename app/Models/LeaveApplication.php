@@ -35,9 +35,13 @@ class LeaveApplication extends Model
             'dates' => 'array',
             'event_date' => 'date:Y-m-d',
             'charges' => 'array',
+            'signatories' => 'array',
+            'certified_credits' => 'array',
+            'certified_at' => 'datetime',
             'deadline_notices' => 'integer',
             'is_half_day' => 'boolean',
             'days' => 'decimal:3',
+            'working_days' => 'decimal:3',
             'days_with_pay' => 'decimal:3',
             'days_without_pay' => 'decimal:3',
             'detail' => LeaveDetail::class,
@@ -48,6 +52,9 @@ class LeaveApplication extends Model
             'submitted_at' => 'datetime',
             'signed_at' => 'datetime',
             'decided_at' => 'datetime',
+            'recalled_at' => 'datetime',
+            'recall_from' => 'date:Y-m-d',
+            'recalled_days' => 'decimal:3',
         ];
     }
 
@@ -55,6 +62,24 @@ class LeaveApplication extends Model
     public function employee(): BelongsTo
     {
         return $this->belongsTo(Employee::class);
+    }
+
+    /** @return HasMany<LeaveCancellationRequest, $this> */
+    public function cancellationRequests(): HasMany
+    {
+        return $this->hasMany(LeaveCancellationRequest::class);
+    }
+
+    /** The employee's request to cancel this approved leave that HRD have yet to decide, if any. */
+    public function pendingCancellation(): ?LeaveCancellationRequest
+    {
+        return $this->cancellationRequests()->where('status', LeaveCancellationRequest::PENDING)->latest('id')->first();
+    }
+
+    /** @return BelongsTo<User, $this> */
+    public function recaller(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'recalled_by');
     }
 
     /** @return BelongsTo<LeaveType, $this> */

@@ -3,10 +3,12 @@
 namespace App\Support\HR\Leave;
 
 use App\Models\Employee;
+use App\Models\EmployeeWorkSchedule;
 use App\Models\FwaArrangement;
 use App\Models\Holiday;
 use Carbon\CarbonPeriod;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 
 /**
  * HR-6: counts leave days as the legacy WorkingDayService did — weekdays
@@ -15,7 +17,8 @@ use Illuminate\Support\Carbon;
  * in calendar days (maternity) counts every day.
  *
  * Given the employee, an approved compressed work week's rest days are
- * skipped too (HR-6c).
+ * skipped too (HR-6c), and so is the rest weekday of the work schedule
+ * they follow (CSC OM No. 26, s. 2026: Friday is a non-working day).
  */
 class WorkingDays
 {
@@ -34,8 +37,11 @@ class WorkingDays
 
         $daysOff = $this->holidaysBetween($from, $to);
         $restDays = $employee ? $this->restDays($employee, $from, $to) : [];
+        $scheduled = $employee ? $this->scheduleRestDays($employee, $from, $to) : collect();
         $working = collect(CarbonPeriod::create($from, $to))
-            ->filter(fn (Carbon $day) => ! $day->isWeekend() && ! isset($daysOff[$day->toDateString()]) && ! in_array($day->isoWeekday(), $restDays, true))
+            ->filter(fn (Carbon $day) => ! $day->isWeekend() && ! isset($daysOff[$day->toDateString()]) && ! in_array($day->isoWeekday(), $restDays, true)
+                && ! $scheduled->contains(fn (EmployeeWorkSchedule $assignment) => $assignment->valid_from->lte($day) && ($assignment->valid_to === null || $assignment->valid_to->gte($day))
+                    && in_array($day->isoWeekday(), $assignment->schedule->rest_weekdays ?? [], true)))
             ->count();
 
         if ($halfDay) {
@@ -73,6 +79,20 @@ class WorkingDays
     {
         return FwaArrangement::query()->where('employee_id', $employee->id)->where('type', 'cww')
             ->inEffect($from, $to)->latest('effective_from')->first()?->restDays() ?? [];
+    }
+
+    /**
+     * The schedules the employee follows in the period that have a rest
+     * weekday (a compressed workweek's Friday), which is not a working day.
+     *
+     * @return Collection<int, EmployeeWorkSchedule>
+     */
+    private function scheduleRestDays(Employee $employee, Carbon $from, Carbon $to): Collection
+    {
+        return EmployeeWorkSchedule::query()->with('schedule')->where('employee_id', $employee->id)
+            ->where('valid_from', '<=', $to->toDateString())
+            ->where(fn ($query) => $query->whereNull('valid_to')->orWhere('valid_to', '>=', $from->toDateString()))
+            ->get()->filter(fn (EmployeeWorkSchedule $assignment) => ($assignment->schedule->rest_weekdays ?? []) !== []);
     }
 
     /**

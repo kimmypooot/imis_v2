@@ -14,6 +14,7 @@ use App\Models\DtrAdjustment;
 use App\Models\Employee;
 use App\Models\LeaveApplication;
 use App\Models\LeaveApplicationStep;
+use App\Models\LeaveCancellationRequest;
 use App\Models\PayrollRun;
 use App\Models\PayslipRequest;
 use App\Models\Pds\PdsLearningDevelopment;
@@ -48,8 +49,8 @@ use Illuminate\Support\Collection;
  * oldest thing in it) and carries a `flag` when it is urgent: a leave that
  * starts today or tomorrow, anything waiting `attention_urgent_after_days`
  * or more, or last month's DTR still unsigned after the
- * `attention_dtr_sign_due_working_day`-th working day (both set by HRD in
- * HR Settings). Urgent items come first in their group, then the longest
+ * day set in HR Settings (the 5th calendar day under ROO No. 299, s. 2026),
+ * both set by HRD in HR Settings. Urgent items come first in their group, then the longest
  * waiting. Only what they can act on; news and figures stay in the tiles
  * and the bell.
  */
@@ -108,6 +109,42 @@ class NeedsAttention
                 $queue->map(fn (LeaveApplicationStep $step) => $this->turnStartedAt($step))->min(),
                 $this->startsSoon($queue->map(fn (LeaveApplicationStep $step) => $step->application)),
             );
+        }
+
+        if ($user->hasPermission(PermissionName::LeaveManage->value)) {
+            // Leave decided on paper: printed forms whose signed copy HRD has yet to record.
+            $paper = LeaveApplication::query()->where('status', LeaveApplicationStatus::ForReview)->whereNotNull('signatories')
+                ->with(['employee.user', 'leaveType'])->orderBy('submitted_at')->get();
+            if ($paper->isNotEmpty()) {
+                $count = $paper->count();
+                $names = $paper->take(2)->map(fn (LeaveApplication $application): string => sprintf(
+                    '%s (%s, %s)', $application->employee->user->name, $application->leaveType->code, $this->days((float) $application->days),
+                ))->implode(' · ');
+
+                $items[] = $this->item('leave-decisions', 'others', 'review',
+                    $count === 1 ? 'Record the decision on 1 leave form' : "Record the decision on {$count} leave forms",
+                    $names.($count > 2 ? ' and '.($count - 2).' more' : ''),
+                    '/admin/hr/leave/applications?status=for_review', 'Record', $count,
+                    $paper->min(fn (LeaveApplication $application) => $application->submitted_at),
+                    // Leave from last month or earlier still undecided after the DTR is due holds up that DTR (ROO No. 299, s. 2026).
+                    today()->gt($this->dtrSignDue()) && $paper->contains(fn (LeaveApplication $application) => $application->date_from->lt(today()->startOfMonth())) ? 'Holds up last month\'s DTR' : null,
+                );
+            }
+        }
+
+        if ($user->hasPermission(PermissionName::LeaveManage->value)) {
+            $requests = LeaveCancellationRequest::query()->where('status', LeaveCancellationRequest::PENDING)->with('application.employee.user')->orderBy('created_at')->get();
+            if ($requests->isNotEmpty()) {
+                $count = $requests->count();
+                $names = $requests->take(2)->map(fn (LeaveCancellationRequest $request): string => $request->application->employee->user->name)->implode(' · ');
+
+                $items[] = $this->item('leave-cancellations', 'others', 'review',
+                    $count === 1 ? 'Decide 1 leave cancellation request' : "Decide {$count} leave cancellation requests",
+                    $names.($count > 2 ? ' and '.($count - 2).' more' : ''),
+                    '/admin/hr/leave/applications?status=approved', 'Review', $count,
+                    $requests->min(fn (LeaveCancellationRequest $request) => $request->created_at),
+                );
+            }
         }
 
         $payslips = $this->payslips->queueFor($user);
@@ -279,14 +316,21 @@ class NeedsAttention
     }
 
     /**
-     * The day this month's DTR signing is due: the Nth working day (HR
-     * Settings), counting weekdays that are not holidays. Also shown on HR
-     * Settings, so HRD sees what the setting means this month.
+     * The day last month's DTR is due this month (HR Settings): the Nth
+     * calendar day of the month (ROO No. 299, s. 2026: the 5th, on or
+     * before), or the Nth working day, counting weekdays that are not
+     * holidays. Also shown on HR Settings, so HRD sees what the settings
+     * mean this month.
      */
     public function dtrSignDue(): CarbonInterface
     {
-        $wanted = max(1, (int) Settings::get('attention_dtr_sign_due_working_day'));
+        $wanted = max(1, (int) Settings::get('attention_dtr_sign_due_day'));
         $day = today()->startOfMonth();
+
+        if (Settings::get('attention_dtr_sign_due_basis') !== 'working') {
+            return $day->addDays(min($wanted, $day->daysInMonth) - 1);
+        }
+
         $found = 0;
 
         while (true) {

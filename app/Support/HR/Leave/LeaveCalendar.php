@@ -64,6 +64,7 @@ class LeaveCalendar
                     'is_half_day' => $application->is_half_day,
                     'half_day_period' => $application->half_day_period,
                     'days' => (float) $application->days,
+                    'working_days' => (float) ($application->working_days ?? $application->days),
                     'status' => $application->status->value,
                     'status_label' => $application->status->label(),
                     'dates' => $dates,
@@ -92,7 +93,7 @@ class LeaveCalendar
 
         return $this->leave($month, ['office' => $everyone ? null : $office, 'pending' => true])
             ->reject(fn (array $entry) => $entry['employee_id'] === $employee->id)
-            ->map(fn (array $entry) => collect($entry)->only(['id', 'name', 'surname', 'office', 'date_from', 'date_to', 'is_half_day', 'half_day_period', 'days', 'status', 'status_label', 'dates', 'type_code', 'type_name'])->all())
+            ->map(fn (array $entry) => collect($entry)->only(['id', 'name', 'surname', 'office', 'date_from', 'date_to', 'is_half_day', 'half_day_period', 'days', 'working_days', 'status', 'status_label', 'dates', 'type_code', 'type_name'])->all())
             ->values();
     }
 

@@ -7,6 +7,7 @@ export const leaveStatusTones = {
     approved: 'active',
     disapproved: 'inactive',
     cancelled: 'logged_out',
+    recalled: 'logged_out',
 };
 
 export const leaveActionTones = {
@@ -30,7 +31,9 @@ export const leaveDates = (application, format) => {
         : application.date_from === application.date_to
             ? format(application.date_from)
             : `${format(application.date_from)} – ${format(application.date_to)}`;
-    const days = Number(application.days).toLocaleString(undefined, { maximumFractionDigits: 3 });
+    // The working days applied for; what is charged to the credits can be more (a compressed workweek day is 1.25).
+    const counted = Number(application.working_days ?? application.days);
+    const days = counted.toLocaleString(undefined, { maximumFractionDigits: 3 });
 
-    return application.is_half_day ? `${range} (half day, ${application.half_day_period})` : `${range} (${days} ${Number(application.days) === 1 ? 'day' : 'days'})`;
+    return application.is_half_day ? `${range} (half day, ${application.half_day_period})` : `${range} (${days} ${counted === 1 ? 'day' : 'days'})`;
 };

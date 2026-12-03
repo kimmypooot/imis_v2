@@ -10,14 +10,17 @@ use App\Models\ApprovalDelegation;
 use App\Models\Employee;
 use App\Models\LeaveApplication;
 use App\Models\LeaveApplicationStep;
+use App\Models\LeaveCancellationRequest;
 use App\Models\LeaveDesignation;
 use App\Models\LeaveType;
 use App\Models\User;
 use App\Notifications\LeaveApplicationUpdate;
 use App\Support\ApprovalTrail;
+use App\Support\HR\CertifyingOfficer;
 use App\Support\HR\PositionTitles;
 use App\Support\HR\Signatures;
 use App\Support\Notifications\NotificationTemplates;
+use App\Support\Settings\Settings;
 use Carbon\CarbonPeriod;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
@@ -70,6 +73,7 @@ class LeaveApplications
         private readonly LeaveCredits $credits,
         private readonly WorkingDays $workingDays,
         private readonly Supervisors $supervisors,
+        private readonly LeaveCharge $leaveCharge,
     ) {}
 
     // ── Filing ───────────────────────────────────────────────────────
@@ -125,23 +129,26 @@ class LeaveApplications
         $to = $chosen ? Carbon::parse(end($chosen)) : ($this->date($input['date_to'] ?? null) ?? $from);
 
         if (! $type || ! $from || ! $to || $to->lt($from)) {
-            return ['days' => 0.0, 'credit' => null, 'issues' => [], 'notices' => [], 'needs' => [], 'pay' => null];
+            return ['days' => 0.0, 'working_days' => 0.0, 'credit' => null, 'issues' => [], 'notices' => [], 'needs' => [], 'pay' => null];
         }
 
         $halfDay = (bool) ($input['is_half_day'] ?? false);
         $days = $chosen
             ? (float) collect($chosen)->sum(fn (string $date) => $this->workingDays->count($date, $date, false, $type->counts_calendar_days, $employee))
             : $this->workingDays->count($from, $to, $halfDay, $type->counts_calendar_days, $employee);
+        $covered = $chosen ?: collect(CarbonPeriod::create($from, $to))->map(fn (Carbon $day) => $day->toDateString())->all();
+        $charge = $this->leaveCharge->forDates($employee, $type, $covered, $halfDay && ! $chosen);
         $credit = $type->requires_balance ? $this->available($employee, $type, $ignore) : null;
-        $pay = $this->payPlan($employee, $type, $days, $from, fn (LeaveType $credits) => $this->available($employee, $credits, $ignore)['available']);
+        $pay = $this->payPlan($employee, $type, $charge, $from, fn (LeaveType $credits) => $this->available($employee, $credits, $ignore)['available']);
         $needs = $this->needs($type, $from, $to, $chosen, $input);
 
         return [
-            'days' => $days,
+            'days' => $charge,
+            'working_days' => $days,
             'credit' => $credit,
             'pay' => $pay,
             'needs' => $needs,
-            'issues' => $this->issues($employee, $type, $from, $to, $chosen, $halfDay, $days, $input, $credit, $ignore, $needs),
+            'issues' => $this->issues($employee, $type, $from, $to, $chosen, $halfDay, $days, $charge, $input, $credit, $ignore, $needs),
             'notices' => $this->notices($type, $pay, $input),
             'date_from' => $from->toDateString(),
             'date_to' => $halfDay && ! $chosen ? $from->toDateString() : $to->toDateString(),
@@ -178,6 +185,7 @@ class LeaveApplications
                 'is_half_day' => (bool) ($data['is_half_day'] ?? false),
                 'half_day_period' => ($data['is_half_day'] ?? false) ? $data['half_day_period'] : null,
                 'days' => $preview['days'],
+                'working_days' => $preview['working_days'],
                 'days_with_pay' => null,
                 'days_without_pay' => null,
                 'detail' => $detail,
@@ -206,6 +214,18 @@ class LeaveApplications
 
             $this->storeAttachment($application, $data['attachment'] ?? null);
             $this->storeAttachment($application, $data['clearance'] ?? null, 'clearance');
+
+            if ($this->onPaper()) {
+                // The form is generated with the signatories named and the credits as they stand now, kept so a reprint is the same form.
+                $application->forceFill([
+                    'current_step' => null,
+                    'signatories' => $this->signatories($employee),
+                    'certified_credits' => $this->credits->balances($employee)->pluck('balance', 'code')->all(),
+                    'certified_at' => now(),
+                ])->save();
+
+                return $application;
+            }
 
             // A new round of steps; earlier rounds stay as the history.
             $round = $resubmitting ? $resubmitting->currentRound() + 1 : 1;
@@ -240,6 +260,325 @@ class LeaveApplications
 
         $application->forceFill(['status' => LeaveApplicationStatus::Cancelled, 'current_step' => null])->save();
         $application->currentSteps()->where('action', LeaveStepAction::Pending)->delete();
+    }
+
+    /**
+     * Whether leave is decided on paper: the form is signed by hand (COA
+     * requires wet signatures) and HRD records the decision, instead of the
+     * supervisor, HR and the Head acting in IMIS.
+     */
+    public function onPaper(): bool
+    {
+        return Settings::get('leave_approval_mode') !== 'system';
+    }
+
+    /**
+     * Who signs the printed form, named when it is generated: the
+     * immediate supervisor (recommendation), the certifying officer of HR
+     * (credits) and the Head of Agency, or the officer-in-charge for the day.
+     *
+     * @return array{recommender: ?array{name: string, position: string}, certifier: ?array{name: string, position: string}, approver: ?array{name: string, position: string, acting_for: string}}
+     */
+    public function signatories(Employee $employee): array
+    {
+        $supervisor = $this->supervisors->for($employee);
+        $certifying = app(CertifyingOfficer::class);
+        $officer = $certifying->current();
+        // Not set in HR Settings: the Chief of HRD, if the plantilla item has one holder.
+        if (blank($officer['name'])) {
+            $position = array_key_first(CertifyingOfficer::POSITIONS);
+            $officer = ['name' => $certifying->holderOf($position), 'position' => CertifyingOfficer::POSITIONS[$position]['title']];
+        }
+        $designation = LeaveDesignation::query()->activeOn()->with(['designee', 'actingFor'])->latest('id')->first();
+        // The authorized official is always the Head of Agency (or the officer-in-charge acting for the head), never whoever holds the permission.
+        $head = $designation?->actingFor ?? $this->supervisors->headOfAgency();
+        $approver = $designation?->designee ?? $head;
+        $title = fn (?string $position): string => trim((string) preg_replace('/\s*[(,].*$/', '', (string) $position));
+
+        // The Head's own leave goes to the Chairperson, who is outside IMIS.
+        $headOwn = $approver !== null && $approver->id === $employee->user_id;
+
+        return [
+            'recommender' => $supervisor['name'] ? ['name' => (string) $supervisor['name'], 'position' => $title($supervisor['position'])] : null,
+            'certifier' => $officer['name'] ? ['name' => (string) $officer['name'], 'position' => $title($officer['position'])] : null,
+            'approver' => $headOwn && filled(Settings::get(Supervisors::CHAIRPERSON_SETTING)) ? [
+                'name' => (string) Settings::get(Supervisors::CHAIRPERSON_SETTING),
+                'position' => 'Chairperson',
+                'acting_for' => '',
+            ] : ($approver && ! $headOwn ? [
+                'name' => $approver->name,
+                'position' => $title(PositionTitles::withoutFormer($approver->position)),
+                'acting_for' => $designation ? (string) $head?->name : '',
+            ] : null),
+        ];
+    }
+
+    /**
+     * HRD records what the authorized official decided, from the returned
+     * paper form (with a scan of it). Approving charges the credits.
+     *
+     * @param  array<string, mixed>  $data  validated: decision (approved, disapproved, cancelled), remarks, days_with_pay, scan
+     */
+    public function record(LeaveApplication $application, User $by, array $data): LeaveApplication
+    {
+        if (! $application->status->isOpen()) {
+            throw ValidationException::withMessages(['decision' => 'This application has already been decided.']);
+        }
+
+        $decision = (string) ($data['decision'] ?? '');
+        $remarks = trim((string) ($data['remarks'] ?? ''));
+        if ($decision === 'disapproved' && $remarks === '') {
+            throw ValidationException::withMessages(['remarks' => 'Give the reason written on the form, so the employee knows.']);
+        }
+
+        return DB::transaction(function () use ($application, $by, $data, $decision, $remarks) {
+            if ($decision === 'cancelled') {
+                $application->forceFill(['status' => LeaveApplicationStatus::Cancelled, 'current_step' => null])->save();
+                $this->storeAttachment($application, $data['scan'] ?? null, 'scan');
+
+                return $application->fresh();
+            }
+
+            $action = $decision === 'approved' ? LeaveStepAction::Approved : LeaveStepAction::Disapproved;
+            $application->steps()->create([
+                'round' => $application->currentRound(),
+                'step' => 1,
+                'part' => 'C',
+                'role' => 'head',
+                'action' => $action,
+                'remarks' => $remarks !== '' ? $remarks : null,
+                'acted_by' => $by->id,
+                'acted_at' => now(),
+            ]);
+            $this->storeAttachment($application, $data['scan'] ?? null, 'scan');
+
+            if ($action === LeaveStepAction::Approved) {
+                $this->approve($application, $by, $data);
+            } else {
+                $this->decide($application, LeaveApplicationStatus::Disapproved, $by, $remarks);
+            }
+
+            return $application->fresh();
+        });
+    }
+
+    /**
+     * Recalls an approved leave: the employee is called back to work, or the
+     * leave is cut short. The days from the recall date on come off the leave
+     * and their credits go back to the card; the days already taken stay.
+     * Recalled from its first day (or a half day), the whole leave is
+     * `recalled`. HRD record it, with a scan of the signed recall if there is
+     * one.
+     *
+     * @param  array<string, mixed>  $data  validated: effective_date, reason, scan
+     */
+    public function recall(LeaveApplication $application, User $by, array $data, bool $asCancellation = false): LeaveApplication
+    {
+        if ($application->status !== LeaveApplicationStatus::Approved) {
+            throw ValidationException::withMessages(['effective_date' => 'Only an approved leave can be recalled.']);
+        }
+
+        $reason = trim((string) ($data['reason'] ?? ''));
+        if ($reason === '') {
+            throw ValidationException::withMessages(['reason' => 'Give the reason for the recall.']);
+        }
+
+        $effective = Carbon::parse($data['effective_date'])->startOfDay();
+        $employee = $application->employee;
+        $type = $application->leaveType()->with(['chargedTo', 'excessChargedTo'])->first();
+        $covered = collect($application->coveredDates());
+        $removed = $covered->filter(fn (string $date) => $date >= $effective->toDateString())->values();
+
+        if ($removed->isEmpty()) {
+            throw ValidationException::withMessages(['effective_date' => 'The leave ended before that date: nothing is left to recall.']);
+        }
+
+        $kept = $covered->diff($removed)->values();
+        $keptWorking = (float) $kept->sum(fn (string $date) => $this->workingDays->count($date, $date, false, $type->counts_calendar_days, $employee));
+        $full = $application->is_half_day || $keptWorking <= 0;
+
+        $days = (float) $application->days;
+        if ($full) {
+            $removedCredits = $days;
+        } else {
+            // The same share of the credits as of the days: each day costs what it did when filed.
+            $all = $this->leaveCharge->forDates($employee, $type, $covered->all());
+            $part = $this->leaveCharge->forDates($employee, $type, $removed->all());
+            $removedCredits = $all > 0 ? round($days * $part / $all, 3) : 0.0;
+        }
+
+        // The without-pay days are the last ones the credits could not cover, so they go first.
+        $withPay = (float) $application->days_with_pay;
+        $withoutPay = (float) $application->days_without_pay;
+        $removedWithout = min($removedCredits, $withoutPay);
+        $removedWith = min(round($removedCredits - $removedWithout, 3), $withPay);
+
+        // Credits go back to what was used last (VL after SL) first, as approving took them.
+        $charges = $application->charges ?? [];
+        $restore = [];
+        $left = $removedWith;
+        foreach (array_reverse(array_keys($charges)) as $code) {
+            $take = min($left, (float) $charges[$code]);
+            if ($take > 0) {
+                $restore[$code] = round($take, 3);
+                $charges[$code] = round($charges[$code] - $take, 3);
+                $left = round($left - $take, 3);
+            }
+        }
+
+        $when = $removed->count() === 1 ? Carbon::parse($removed->first())->format('M j') : Carbon::parse($removed->first())->format('M j').'–'.Carbon::parse($removed->last())->format('M j');
+
+        return DB::transaction(function () use ($application, $by, $data, $reason, $effective, $employee, $type, $kept, $keptWorking, $full, $removedCredits, $removedWith, $removedWithout, $restore, $charges, $when, $asCancellation) {
+            foreach ($restore as $code => $amount) {
+                $credits = LeaveType::query()->where('code', $code)->first();
+                if ($credits) {
+                    $this->credits->restoreLeave($employee, $credits, $amount, today(),
+                        "{$type->code} recalled, {$application->reference_number} ({$when}): {$reason}", $by);
+                }
+            }
+
+            $changes = [
+                'recalled_at' => now(),
+                'recalled_by' => $by->id,
+                'recall_from' => $effective->toDateString(),
+                'recall_reason' => $reason,
+                'recalled_days' => array_sum($restore),
+            ];
+
+            if ($full) {
+                // A leave the employee asked to cancel is cancelled; one HRD took back on their own is recalled.
+                $changes['status'] = $asCancellation ? LeaveApplicationStatus::Cancelled : LeaveApplicationStatus::Recalled;
+            } else {
+                $changes += [
+                    'dates' => $application->hasChosenDates() ? $kept->all() : $application->dates,
+                    'date_to' => $kept->last(),
+                    'days' => round((float) $application->days - $removedCredits, 3),
+                    'working_days' => $keptWorking,
+                    'days_with_pay' => round((float) $application->days_with_pay - $removedWith, 3),
+                    'days_without_pay' => round((float) $application->days_without_pay - $removedWithout, 3),
+                    'charges' => array_filter($charges, fn ($charged) => $charged > 0) ?: null,
+                ];
+            }
+
+            $application->forceFill($changes)->save();
+            $this->storeAttachment($application, $data['scan'] ?? null, 'recall');
+
+            $restored = array_sum($restore);
+            if ($asCancellation) {
+                return $application->fresh();
+            }
+
+            $this->notifyEmployee($application, 'leave_recalled', [
+                'recall_from' => $effective->format('F j, Y'),
+                'reason' => $reason,
+                'restored' => $restored > 0 ? self::days($restored).' given back to your credits.' : '',
+            ]);
+
+            return $application->fresh();
+        });
+    }
+
+    /**
+     * The employee asks HRD to cancel an approved leave from a date, with the
+     * reason. Nothing changes until HRD approve it.
+     *
+     * @param  array<string, mixed>  $data  validated: effective_date, reason
+     */
+    public function requestCancellation(LeaveApplication $application, User $by, array $data): LeaveCancellationRequest
+    {
+        if ($application->status !== LeaveApplicationStatus::Approved || $application->pendingCancellation() !== null) {
+            throw ValidationException::withMessages(['effective_date' => 'Only an approved leave without a request already waiting can be cancelled.']);
+        }
+
+        $reason = trim((string) ($data['reason'] ?? ''));
+        if ($reason === '') {
+            throw ValidationException::withMessages(['reason' => 'Say why you are cancelling, so HRD can decide.']);
+        }
+
+        $effective = Carbon::parse($data['effective_date'])->startOfDay();
+        if ($effective->lt(today())) {
+            throw ValidationException::withMessages(['effective_date' => 'Days that have passed were taken: choose today or a later date.']);
+        }
+        if (collect($application->coveredDates())->every(fn (string $date) => $date < $effective->toDateString())) {
+            throw ValidationException::withMessages(['effective_date' => 'The leave ends before that date.']);
+        }
+
+        $request = $application->cancellationRequests()->create([
+            'requested_by' => $by->id,
+            'effective_date' => $effective->toDateString(),
+            'reason' => $reason,
+            'status' => LeaveCancellationRequest::PENDING,
+        ]);
+
+        $recipients = $this->withPermission(PermissionName::LeaveManage);
+        Notification::send($recipients->reject(fn (User $user) => $user->id === $by->id), new LeaveApplicationUpdate($application, ...NotificationTemplates::render('leave_cancellation_requested', [
+            'reference_number' => $application->reference_number,
+            'employee_name' => $application->employee->user->name,
+            'effective_date' => $effective->format('F j, Y'),
+            'reason' => $reason,
+        ]), url: '/admin/hr/leave/applications?status=approved'));
+
+        return $request;
+    }
+
+    /** The employee takes back a request HRD has not decided yet. */
+    public function withdrawCancellation(LeaveCancellationRequest $request): void
+    {
+        if ($request->status !== LeaveCancellationRequest::PENDING) {
+            throw ValidationException::withMessages(['status' => 'That request has already been decided.']);
+        }
+
+        $request->forceFill(['status' => LeaveCancellationRequest::WITHDRAWN])->save();
+    }
+
+    /**
+     * HRD approve a cancellation (the leave is cut from the date, which they
+     * may change, and the credits go back) or reject it with the reason.
+     *
+     * @param  array<string, mixed>  $data  validated: decision (approved, rejected), remarks, effective_date
+     */
+    public function decideCancellation(LeaveCancellationRequest $request, User $by, array $data): LeaveCancellationRequest
+    {
+        if ($request->status !== LeaveCancellationRequest::PENDING) {
+            throw ValidationException::withMessages(['decision' => 'That request has already been decided.']);
+        }
+
+        $approved = ($data['decision'] ?? '') === 'approved';
+        $remarks = trim((string) ($data['remarks'] ?? ''));
+        if (! $approved && $remarks === '') {
+            throw ValidationException::withMessages(['remarks' => 'Give the reason, so the employee knows.']);
+        }
+
+        return DB::transaction(function () use ($request, $by, $approved, $remarks, $data) {
+            $application = $request->application()->with('employee.user')->first();
+            $effective = Carbon::parse($data['effective_date'] ?? $request->effective_date)->startOfDay();
+            $restored = 0.0;
+
+            if ($approved) {
+                $application = $this->recall($application, $by, [
+                    'effective_date' => $effective->toDateString(),
+                    'reason' => 'Cancellation requested by the employee: '.$request->reason,
+                ], asCancellation: true);
+                $restored = (float) $application->recalled_days;
+            }
+
+            $request->forceFill([
+                'status' => $approved ? LeaveCancellationRequest::APPROVED : LeaveCancellationRequest::REJECTED,
+                'decided_by' => $by->id,
+                'decided_at' => now(),
+                'decision_remarks' => $remarks !== '' ? $remarks : null,
+                'effective_date' => $approved ? $effective->toDateString() : $request->effective_date,
+            ])->save();
+
+            $this->notifyEmployee($application, 'leave_cancellation_decided', [
+                'outcome' => $approved ? 'approved' : 'rejected',
+                'effective_date' => $effective->format('F j, Y'),
+                'remarks_note' => $remarks !== '' ? "Remarks: {$remarks}" : '',
+                'restored' => $restored > 0 ? self::days($restored).' given back to your credits.' : '',
+            ]);
+
+            return $request->fresh();
+        });
     }
 
     // ── Approving ────────────────────────────────────────────────────
@@ -393,6 +732,7 @@ class LeaveApplications
             'is_half_day' => $application->is_half_day,
             'half_day_period' => $application->half_day_period,
             'days' => (float) $application->days,
+            'working_days' => (float) ($application->working_days ?? $application->days),
             'days_with_pay' => $application->days_with_pay !== null ? (float) $application->days_with_pay : null,
             'days_without_pay' => $application->days_without_pay !== null ? (float) $application->days_without_pay : null,
             'detail' => $application->detail?->value,
@@ -402,7 +742,23 @@ class LeaveApplications
             'is_emergency' => $application->is_emergency,
             'remarks' => $application->remarks,
             'status' => $application->status->value,
-            'status_label' => $application->status->label(),
+            'status_label' => $application->status === LeaveApplicationStatus::ForReview && $application->signatories !== null ? 'Awaiting Decision' : $application->status->label(),
+            'on_paper' => $application->signatories !== null,
+            'recalled_at' => $application->recalled_at?->toIso8601String(),
+            'recall_from' => $application->recall_from?->toDateString(),
+            'recall_reason' => $application->recall_reason,
+            'recalled_days' => $application->recalled_days !== null ? (float) $application->recalled_days : null,
+            'recalled_by' => $application->recalled_at ? $application->recaller()->value('name') : null,
+            'has_recall_scan' => $application->recall_path !== null,
+            'cancellation_request' => ($request = $application->status === LeaveApplicationStatus::Approved ? $application->pendingCancellation() : null) ? [
+                'id' => $request->id,
+                'effective_date' => $request->effective_date->toDateString(),
+                'reason' => $request->reason,
+                'requested_at' => $request->created_at->toIso8601String(),
+            ] : null,
+            'recall_scan_name' => $application->recall_name,
+            'has_scan' => $application->scan_path !== null,
+            'scan_name' => $application->scan_name,
             'submitted_at' => $application->submitted_at?->toIso8601String(),
             'signed_at' => $application->signed_at?->toIso8601String(),
             'decided_at' => $application->decided_at?->toIso8601String(),
@@ -417,6 +773,40 @@ class LeaveApplications
             'deemed_approved' => $this->isDeemedApproved($application),
             'attachment_name' => $application->attachment_name,
         ];
+    }
+
+    /**
+     * Leave on paper: filed and printed, signed by hand, then HRD records the decision.
+     *
+     * @return array<string, mixed>
+     */
+    private function paperTrail(LeaveApplication $application): array
+    {
+        $status = $application->status;
+        $recorded = $application->steps()->with('actor:id,name')->latest('id')->first();
+        $waiting = $status === LeaveApplicationStatus::ForReview;
+
+        $trail = [
+            ApprovalTrail::step('Filed and printed', ApprovalTrail::Done, ApprovalTrail::date($application->submitted_at)),
+            ApprovalTrail::step('Signed by hand', $waiting ? ApprovalTrail::Current : ApprovalTrail::Done, $waiting ? 'Supervisor, HR and the authorized official' : null),
+            match ($status) {
+                LeaveApplicationStatus::Approved => ApprovalTrail::step('Approved', ApprovalTrail::Done, ApprovalTrail::byOn($recorded?->actor?->name, $application->decided_at)),
+                LeaveApplicationStatus::Disapproved => ApprovalTrail::step('Disapproved', ApprovalTrail::Declined, ApprovalTrail::byOn($recorded?->actor?->name, $application->decided_at)),
+                LeaveApplicationStatus::Cancelled => ApprovalTrail::step('Cancelled', ApprovalTrail::Declined),
+                LeaveApplicationStatus::Recalled => ApprovalTrail::step('Recalled', ApprovalTrail::Declined, ApprovalTrail::date($application->recalled_at)),
+                default => ApprovalTrail::step('Decision recorded by HRD', ApprovalTrail::Upcoming),
+            },
+        ];
+
+        $summary = match ($status) {
+            LeaveApplicationStatus::Approved => 'Approved. HRD recorded the decision on '.ApprovalTrail::date($application->decided_at).'.',
+            LeaveApplicationStatus::Disapproved => 'Disapproved. HRD recorded the decision on '.ApprovalTrail::date($application->decided_at).'.',
+            LeaveApplicationStatus::Cancelled => $application->recalled_at ? 'Cancelled on '.ApprovalTrail::date($application->recalled_at).': '.$application->recall_reason : 'Cancelled.',
+            LeaveApplicationStatus::Recalled => 'Recalled on '.ApprovalTrail::date($application->recalled_at).': '.$application->recall_reason,
+            default => 'Print the form, have it signed, and submit it to HRD. They record the decision of the authorized official when it is back; your credits are held for it until then.',
+        };
+
+        return ApprovalTrail::make($trail, $summary);
     }
 
     /**
@@ -503,6 +893,9 @@ class LeaveApplications
      */
     public function trail(LeaveApplication $application): array
     {
+        if ($application->signatories !== null) {
+            return $this->paperTrail($application);
+        }
         $steps = $application->currentSteps()->with(['assignee:id,name', 'actor:id,name'])->get();
         $status = $application->status;
         $waiting = $status === LeaveApplicationStatus::ForReview ? $steps->firstWhere('action', LeaveStepAction::Pending) : null;
@@ -536,6 +929,7 @@ class LeaveApplications
             LeaveApplicationStatus::Approved => ApprovalTrail::step('Approved', ApprovalTrail::Done, ApprovalTrail::date($application->decided_at)),
             LeaveApplicationStatus::Disapproved => ApprovalTrail::step('Disapproved', ApprovalTrail::Declined, ApprovalTrail::date($application->decided_at)),
             LeaveApplicationStatus::Cancelled => ApprovalTrail::step('Cancelled', ApprovalTrail::Declined),
+            LeaveApplicationStatus::Recalled => ApprovalTrail::step('Recalled', ApprovalTrail::Declined, ApprovalTrail::date($application->recalled_at)),
             default => ApprovalTrail::step('Decision', ApprovalTrail::Upcoming),
         };
 
@@ -544,7 +938,8 @@ class LeaveApplications
             LeaveApplicationStatus::Returned => 'Returned to the employee for correction. Once it is fixed and resubmitted, it starts again from the first step.',
             LeaveApplicationStatus::Approved => 'Approved on '.ApprovalTrail::date($application->decided_at).'.',
             LeaveApplicationStatus::Disapproved => 'Disapproved on '.ApprovalTrail::date($application->decided_at).'.',
-            LeaveApplicationStatus::Cancelled => 'Cancelled by the employee.',
+            LeaveApplicationStatus::Cancelled => $application->recalled_at ? 'Cancelled on '.ApprovalTrail::date($application->recalled_at).': '.$application->recall_reason : 'Cancelled by the employee.',
+            LeaveApplicationStatus::Recalled => 'Recalled on '.ApprovalTrail::date($application->recalled_at).': '.$application->recall_reason,
         };
 
         return ApprovalTrail::make($trail, $summary);
@@ -701,7 +1096,7 @@ class LeaveApplications
      */
     public function isDeemedApproved(LeaveApplication $application): bool
     {
-        return ($this->waitingWorkingDays($application) ?? 0) >= self::DEEMED_APPROVED_WORKING_DAYS;
+        return $application->signatories === null && ($this->waitingWorkingDays($application) ?? 0) >= self::DEEMED_APPROVED_WORKING_DAYS;
     }
 
     /**
@@ -855,7 +1250,7 @@ class LeaveApplications
      * @param  array{late_reason: bool, clearance: bool, attachment: bool, event_label: ?string}  $needs
      * @return array<string, string> field => message
      */
-    private function issues(Employee $employee, LeaveType $type, Carbon $from, Carbon $to, array $chosen, bool $halfDay, float $days, array $input, ?array $credit, ?LeaveApplication $ignore, array $needs): array
+    private function issues(Employee $employee, LeaveType $type, Carbon $from, Carbon $to, array $chosen, bool $halfDay, float $days, float $charge, array $input, ?array $credit, ?LeaveApplication $ignore, array $needs): array
     {
         $issues = [];
         // With chosen dates, every date problem is reported on the dates.
@@ -865,7 +1260,7 @@ class LeaveApplications
         if ($reasons = $this->credits->ineligibilityReasons($employee, $type, $from)) {
             $issues['leave_type_id'] = implode(' ', $reasons);
         }
-        if ($type->workflow === 'standard' && ! ($supervisor = $this->supervisors->for($employee))['id']) {
+        if (! $this->onPaper() && $type->workflow === 'standard' && ! ($supervisor = $this->supervisors->for($employee))['id']) {
             $issues['leave_type_id'] = $supervisor['source'] === 'external'
                 ? "Your leave is recommended by the {$supervisor['position']}, outside IMIS; file it with HR."
                 : 'Your immediate supervisor isn\'t set yet. Ask HR to set it before filing.';
@@ -922,13 +1317,13 @@ class LeaveApplications
                 ->whereYear('date_from', $from->year)
                 ->when($ignore, fn ($query) => $query->whereKeyNot($ignore->id))
                 ->sum('days');
-            if ($taken + $days > (float) $type->max_days_per_year) {
+            if ($taken + $charge > (float) $type->max_days_per_year) {
                 $issues[$end] = "{$type->name} is at most ".(float) $type->max_days_per_year." days a year; {$taken} already filed or taken.";
             }
         }
         // Leave the credits can't cover is refused, unless the excess is without pay (VL, FL, SL).
-        if ($credit !== null && $days > $credit['available'] && ! $type->excess_without_pay) {
-            $issues[$end] = "Not enough {$credit['code']} credits: {$credit['available']} available (balance {$credit['balance']} less {$credit['pending']} pending), {$days} asked.";
+        if ($credit !== null && $charge > $credit['available'] && ! $type->excess_without_pay) {
+            $issues[$end] = "Not enough {$credit['code']} credits: {$credit['available']} available (balance {$credit['balance']} less {$credit['pending']} pending), {$charge} asked.";
         }
         $covered = $chosen ?: collect(CarbonPeriod::create($from, $to))->map(fn (Carbon $day) => $day->toDateString())->all();
         if ($overlap = $this->overlapping($employee, $covered, $ignore)) {
