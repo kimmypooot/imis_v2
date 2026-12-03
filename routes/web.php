@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\CspReportController;
+use App\Http\Controllers\DtrSlipController;
 use App\Http\Controllers\DtrVerificationController;
 use App\Http\Controllers\PrivacyNoticeController;
 use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
@@ -25,6 +26,7 @@ Route::post('csp-report', CspReportController::class)
 // DTR: what a printed DTR's QR code opens. Open to everyone (it shows only a
 // status, the name, the period and the signing time) and rate-limited.
 Route::get('dtr/verify/{code}', DtrVerificationController::class)->middleware('throttle:30,1')->name('dtr.verify');
+Route::get('slips/verify/{code}', [DtrSlipController::class, 'verify'])->middleware('throttle:30,1')->name('slips.verify');
 
 require __DIR__.'/auth.php';
 require __DIR__.'/portal.php';

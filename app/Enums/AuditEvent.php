@@ -163,6 +163,9 @@ enum AuditEvent: string
     case DtrPunchVoided = 'dtr_punch.voided';
     case DtrPunchRestored = 'dtr_punch.restored';
     case DtrEntryVerified = 'dtr_entry.verified';
+    case DtrSlipFiled = 'dtr_slip.filed';
+    case DtrSlipCancelled = 'dtr_slip.cancelled';
+    case DtrSlipVerified = 'dtr_slip.verified';
     // HR-6b leave applications.
     case LeaveApplicationFiled = 'leave_application.filed';
     case LeaveApplicationResubmitted = 'leave_application.resubmitted';

@@ -4620,6 +4620,20 @@ sets the work arrangements and how leave is charged.
   OBAS, Pass Slips and Regional Office Orders are not in IMIS yet (HRD is to
   provide the templates).
 
+- **OBAS and pass slips** (`DtrSlip`, `Support/HR/Dtr/DtrSlips`; `/my/slips`,
+  Admin → HR → DTR → OB & Pass Slips): filed before the business (control
+  numbers OB-yyyy-nnnnn and PS-yyyy-nnnnn, the immediate supervisor as the
+  approver), printed twice on a page like the legacy forms with a QR code to
+  `/slips/verify/{code}` (no purpose shown), signed by hand and attached to
+  the DTR when it goes to HRD, who verify them (`verified_at`). Official
+  business (an OBAS, or a pass slip for official business) is time rendered:
+  `DayCalculator` joins its window to the time on site, so it is not late or
+  undertime and is never charged to leave credits. A personal pass slip is
+  deducted as undertime (so it reaches leave credits through the monthly
+  tardiness charge) except the part in the 12:00 to 1:00 lunch hour. Regional
+  Office Orders for a whole day and the Certificate of Appearance are not in
+  IMIS.
+
 ## Human Resources: Monetization, flexible work, reports, calendar — IMPLEMENTED (HR-6c)
 
 This completes the port of the legacy LMS (HR-6).

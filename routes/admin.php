@@ -19,6 +19,7 @@ use App\Http\Controllers\Admin\DashboardLayoutController;
 use App\Http\Controllers\Admin\DashboardTipController;
 use App\Http\Controllers\Admin\DataCorrectionController;
 use App\Http\Controllers\Admin\DtrManagementController;
+use App\Http\Controllers\Admin\DtrSlipController as AdminDtrSlipController;
 use App\Http\Controllers\Admin\EmailTemplateController;
 use App\Http\Controllers\Admin\EmployeeAssignmentController;
 use App\Http\Controllers\Admin\EmployeeController;
@@ -382,6 +383,7 @@ Route::middleware('auth')->group(function () {
         Route::get('admin/hr/dtr/import', [BiometricImportController::class, 'show'])->name('admin.hr.dtr.import');
         Route::get('admin/hr/dtr/schedules', [WorkScheduleController::class, 'show'])->name('admin.hr.dtr.schedules');
         Route::get('admin/hr/dtr/work-calendar', [WorkArrangementCalendarController::class, 'show'])->name('admin.hr.dtr.work-calendar');
+        Route::get('admin/hr/dtr/slips', [AdminDtrSlipController::class, 'index'])->name('admin.hr.dtr.slips');
         Route::get('admin/hr/employees/{employee}/dtr', [EmployeeDtrController::class, 'show'])->name('admin.hr.employees.dtr');
         Route::get('admin/hr/employees/{employee}/dtr/punches', [EmployeePunchController::class, 'index'])->name('admin.hr.employees.dtr.punches');
         Route::get('admin/hr/employees/{employee}/dtr/print', [EmployeeDtrController::class, 'print'])->name('admin.hr.employees.dtr.print');
@@ -400,6 +402,7 @@ Route::middleware('auth')->group(function () {
         Route::patch('admin/hr/employees/{employee}/dtr/punches/{punch}/restore', [EmployeePunchController::class, 'restore'])->name('admin.hr.employees.dtr.punches.restore');
         Route::post('admin/hr/dtr/schedules', [WorkScheduleController::class, 'store'])->name('admin.hr.dtr.schedules.store');
         Route::put('admin/hr/dtr/work-calendar', [WorkArrangementCalendarController::class, 'update'])->name('admin.hr.dtr.work-calendar.update');
+        Route::post('admin/hr/dtr/slips/verify', [AdminDtrSlipController::class, 'verify'])->middleware('throttle:60,1')->name('admin.hr.dtr.slips.verify');
         Route::delete('admin/hr/dtr/work-calendar/{week}', [WorkArrangementCalendarController::class, 'destroy'])->where('week', '\d{4}-\d{2}-\d{2}')->name('admin.hr.dtr.work-calendar.destroy');
         Route::post('admin/hr/dtr/schedules/assign', [WorkScheduleController::class, 'assign'])->name('admin.hr.dtr.schedules.assign');
         Route::post('admin/hr/dtr/schedules/assign-many', [WorkScheduleController::class, 'assignMany'])->middleware('throttle:20,1')->name('admin.hr.dtr.schedules.assign-many');

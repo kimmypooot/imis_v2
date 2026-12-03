@@ -13,6 +13,7 @@ use App\Http\Controllers\ApplicationLaunchController;
 use App\Http\Controllers\DashboardTipController;
 use App\Http\Controllers\DtrEntryVerificationController;
 use App\Http\Controllers\DtrSignatureController;
+use App\Http\Controllers\DtrSlipController;
 use App\Http\Controllers\EmployeeDocumentFileController;
 use App\Http\Controllers\ExecutiveDashboardController;
 use App\Http\Controllers\ExecutiveSettingsController;
@@ -25,6 +26,7 @@ use App\Http\Controllers\My201FileController;
 use App\Http\Controllers\MyDataCorrectionController;
 use App\Http\Controllers\MyDataExportController;
 use App\Http\Controllers\MyDtrController;
+use App\Http\Controllers\MyDtrSlipController;
 use App\Http\Controllers\MyEarningsController;
 use App\Http\Controllers\MyEmployeeRecordController;
 use App\Http\Controllers\MyFlexibleWorkController;
@@ -213,6 +215,10 @@ Route::middleware('auth')->group(function () {
 
     // DTR: your own monthly Daily Time Record (read-only).
     Route::get('my/dtr', [MyDtrController::class, 'show'])->name('my.dtr');
+    Route::get('my/slips', [MyDtrSlipController::class, 'index'])->name('my.slips');
+    Route::post('my/slips', [MyDtrSlipController::class, 'store'])->middleware('throttle:30,1')->name('my.slips.store');
+    Route::post('my/slips/{slip}/cancel', [MyDtrSlipController::class, 'cancel'])->name('my.slips.cancel');
+    Route::get('slips/{slip}/form', [DtrSlipController::class, 'print'])->name('slips.form');
     Route::get('dtr/entries', [DtrEntryVerificationController::class, 'index'])->name('dtr.entries');
     Route::post('dtr/entries', [DtrEntryVerificationController::class, 'store'])->middleware('throttle:30,1')->name('dtr.entries.store');
     Route::get('my/dtr/print', [MyDtrController::class, 'print'])->name('my.dtr.print');

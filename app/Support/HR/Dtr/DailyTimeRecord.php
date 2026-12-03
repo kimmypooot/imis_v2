@@ -4,12 +4,14 @@ namespace App\Support\HR\Dtr;
 
 use App\Enums\LeaveApplicationStatus;
 use App\Models\DtrAdjustment;
+use App\Models\DtrSlip;
 use App\Models\Employee;
 use App\Models\EmployeeWorkSchedule;
 use App\Models\Holiday;
 use App\Models\LeaveApplication;
 use App\Models\WorkSchedule;
 use App\Support\HR\Leave\HolidayCalendar;
+use App\Support\HR\Leave\Supervisors;
 use Carbon\CarbonPeriod;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -75,6 +77,9 @@ class DailyTimeRecord
             ->groupBy('employee_id');
         $leave = $this->leaveByDay($ids, $from, $to);
         $pending = $this->pendingLeaveByDay($ids, $from, $to);
+        $slips = new DtrSlips(app(Supervisors::class));
+        $official = $slips->officialByDay($ids, $from, $to);
+        $personal = $slips->personalByDay($ids, $from, $to);
         $assignments = $this->forEach($ids, fn (array $chunk) => EmployeeWorkSchedule::query()->with('schedule.fallback')->whereIn('employee_id', $chunk)
             ->where('valid_from', '<=', $to->toDateString())
             ->where(fn ($query) => $query->whereNull('valid_to')->orWhere('valid_to', '>=', $from->toDateString()))
@@ -97,6 +102,8 @@ class DailyTimeRecord
                 $leave[$employee->id][$day->toDateString()] ?? null,
                 $own->get($day->toDateString()),
                 $pending[$employee->id][$day->toDateString()] ?? null,
+                $official[$employee->id][$day->toDateString()] ?? [],
+                $personal[$employee->id][$day->toDateString()] ?? [],
             ))->values();
 
             $records[$employee->id] = ['days' => $days, 'totals' => $this->totals($days, $holidays)];
@@ -124,7 +131,7 @@ class DailyTimeRecord
      * @param  array{fraction: float, name: string, without_pay: bool}|null  $leave
      * @return array<string, mixed>
      */
-    private function day(Carbon $day, ?array $punch, ?WorkSchedule $schedule, ?Holiday $holiday, ?array $leave, ?DtrAdjustment $adjustment, ?string $pendingLeave = null): array
+    private function day(Carbon $day, ?array $punch, ?WorkSchedule $schedule, ?Holiday $holiday, ?array $leave, ?DtrAdjustment $adjustment, ?string $pendingLeave = null, array $officialBusiness = [], array $personalPassSlips = []): array
     {
         $in = $punch['in'] ?? null;
         $out = $punch['out'] ?? null;
@@ -214,7 +221,7 @@ class DailyTimeRecord
         }
 
         // A leave filed for the day that nobody has decided yet: not credited, and not final until HRD records the decision.
-        if ($pendingLeave !== null && ! $punch && ! $adjustment) {
+        if ($pendingLeave !== null && ! $punch && ! $adjustment && $officialBusiness === []) {
             $flags[] = 'leave_pending';
 
             return $row('absent', 0, "Leave filed, awaiting decision ({$pendingLeave})");
@@ -226,7 +233,16 @@ class DailyTimeRecord
             return $row($counted < $required ? 'undertime' : 'present', $counted, $adjustment->remark, 0, $required - $counted);
         }
 
-        $result = $this->calculator->forWorkingDay($schedule, $day, $in, $out, $count, $leave && ! $adjustment ? $leave['fraction'] : 0.0);
+        // Official business (an OBAS, or a pass slip for official business) is time rendered. HRD's own times replace it.
+        $windows = $adjustment ? [] : array_map(fn (array $entry) => [$entry[0], $entry[1]], $officialBusiness);
+        $result = $this->calculator->forWorkingDay($schedule, $day, $in, $out, $count, $leave && ! $adjustment ? $leave['fraction'] : 0.0, $windows);
+        if ($windows !== []) {
+            $flags[] = 'official_business';
+            if (collect($officialBusiness)->contains(fn (array $entry) => $entry[2]->verified_at === null)) {
+                $flags[] = 'slip_unverified';
+            }
+        }
+        $ob = collect($officialBusiness)->map(fn (array $entry) => $entry[0]->format('H:i').'–'.$entry[1]->format('H:i'))->implode(', ');
 
         if ($leave && ! $adjustment) {
             $credit = $leave['without_pay'] ? 0 : (int) round($required * $leave['fraction']);
@@ -242,7 +258,60 @@ class DailyTimeRecord
             ? $adjustment->remark
             : $this->remark($result['status']);
 
+        if ($windows !== [] && $ob !== '') {
+            $remark = $result['status'] === 'present' ? "Official business {$ob}" : trim($remark.' · Official business '.$ob, ' ·');
+        }
+
+        // A personal pass slip is time out of the office, deducted as undertime; the lunch hour is not.
+        $away = $adjustment || $personalPassSlips === [] ? 0 : $this->personalPassSlipMinutes($schedule, $day, $personalPassSlips, $in, $count > 1 ? $out : null);
+        if ($away > 0) {
+            $flags[] = 'personal_pass_slip';
+            if (collect($personalPassSlips)->contains(fn (array $entry) => $entry[2]->verified_at === null)) {
+                $flags[] = 'slip_unverified';
+            }
+            $status = $result['status'] === 'present' ? 'undertime' : $result['status'];
+            $remark = trim($remark === 'OK' ? 'Personal pass slip' : $remark.' · Personal pass slip', ' ·');
+
+            return $row($status, max(0, $result['minutes'] - $away), $remark, $result['late_minutes'], $result['undertime_minutes'] + $away);
+        }
+
         return $row($result['status'], $result['minutes'], $remark, $result['late_minutes'], $result['undertime_minutes']);
+    }
+
+    /**
+     * Minutes of personal pass slips spent out of the office while on site
+     * (between the first and last punch), less any that fall in the lunch
+     * hour, which is not worked time anyway.
+     *
+     * @param  array<int, array{0: Carbon, 1: Carbon, 2: DtrSlip}>  $slips
+     */
+    private function personalPassSlipMinutes(WorkSchedule $schedule, Carbon $day, array $slips, ?Carbon $in, ?Carbon $out): int
+    {
+        if ($in === null || $out === null) {
+            return 0;
+        }
+
+        $lunch = $schedule->breakWindow($day);
+        $minutes = 0;
+
+        foreach ($slips as [$from, $to]) {
+            $start = $from->copy()->max($in);
+            $end = $to->copy()->min($out);
+            if ($end->lte($start)) {
+                continue;
+            }
+
+            $away = intdiv($end->timestamp - $start->timestamp, 60);
+            if ($lunch !== null) {
+                $overlapStart = $start->copy()->max($lunch[0]);
+                $overlapEnd = $end->copy()->min($lunch[1]);
+                $away -= $overlapEnd->gt($overlapStart) ? intdiv($overlapEnd->timestamp - $overlapStart->timestamp, 60) : 0;
+            }
+
+            $minutes += max(0, $away);
+        }
+
+        return $minutes;
     }
 
     /**
@@ -363,6 +432,8 @@ class DailyTimeRecord
             'late_count' => $days->where('late_minutes', '>', 0)->count(),
             'undertime_count' => $days->where('undertime_minutes', '>', 0)->count(),
             'half_day_absences' => $days->where('absent_minutes', '>', 0)->count(),
+            'official_business_days' => $days->filter(fn (array $day) => in_array('official_business', $day['flags'], true))->count(),
+            'slips_to_verify' => $days->filter(fn (array $day) => in_array('slip_unverified', $day['flags'], true))->count(),
             'pending_leave_days' => $days->filter(fn (array $day) => in_array('leave_pending', $day['flags'], true))->count(),
             'leave_days' => (float) $days->filter(fn (array $day) => $day['status'] === 'leave')
                 ->sum(fn (array $day) => str_starts_with($day['remark'], 'Half-day') ? 0.5 : 1.0),

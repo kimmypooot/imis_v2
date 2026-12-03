@@ -108,6 +108,7 @@ class DtrOverview
                 'adjusted_days' => (int) ($adjusted[$employee->id] ?? 0),
                 'unverified_days' => (int) ($unverified[$employee->id] ?? 0),
                 'pending_leave_days' => (int) $totals['pending_leave_days'],
+                'slips_to_verify' => (int) $totals['slips_to_verify'],
                 'charged' => $charged->has($employee->id),
             ];
         });
