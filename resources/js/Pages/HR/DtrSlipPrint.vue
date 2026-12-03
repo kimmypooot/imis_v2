@@ -111,8 +111,8 @@ const print = () => window.print();
                         </div>
                         <div class="cells two"><p class="cell"><strong>Control No.: {{ slip.control_number }}</strong></p><p class="cell"><strong>Employee No.: {{ slip.employee_number }}</strong></p></div>
                         <div class="cells name">
-                            <p class="cell small"><span>Name:</span><br />{{ slip.employee_name }}</p>
-                            <p class="cell small"><span>Date/Time of Filing</span><br />{{ slip.filed_at }}</p>
+                            <p class="cell small"><span class="lab">Name:</span><span>{{ slip.employee_name }}</span></p>
+                            <p class="cell small"><span class="lab">Date/Time of Filing</span><span>{{ slip.filed_at }}</span></p>
                         </div>
                         <p class="band">Details of DTR Adjustment</p>
                         <table class="times">
@@ -189,10 +189,10 @@ p { margin: 0; }
 /* OBAS */
 .obas { width: 100%; }
 .tbl { width: 100%; border-collapse: collapse; table-layout: fixed; }
-.tbl th, .tbl td { border: 1px solid #000; padding: 2px 5px; vertical-align: top; text-align: left; font-size: 7.5pt; }
+.tbl th, .tbl td { border: 1px solid #000; padding: 2px 5px; vertical-align: middle; text-align: left; font-size: 7.5pt; }
 .tbl th { background: #ebebeb; font-weight: 700; }
 .tbl .office { font-size: 7.5pt; line-height: 1.1; }
-.tbl .purpose { height: 0.85in; }
+.tbl .purpose { height: 0.85in; vertical-align: top; }
 .signs { margin-top: 0; border-top: 0; }
 .signs thead th { text-align: center; border-top: 0; }
 .signer { height: 0.5in; text-align: center !important; vertical-align: bottom !important; }
@@ -210,13 +210,13 @@ p { margin: 0; }
 .pass .title { font-size: 6pt; font-weight: 700; margin-top: 3px; }
 .cells { display: grid; border-bottom: 1px solid #000; }
 .cells.two, .cells.name { grid-template-columns: 1.4fr 1fr; }
-.cells .cell { padding: 2px 3px; font-size: 7pt; }
+.cells .cell { display: flex; flex-direction: column; justify-content: center; padding: 2px 3px; font-size: 7pt; min-height: 0.2in; }
 .cells .cell + .cell { border-left: 1px solid #000; }
 .cells .small { font-size: 6.5pt; line-height: 1.3; }
-.cells .small span { font-size: 6pt; }
-.band { text-align: center; font-weight: 700; font-size: 7pt; padding: 1px 0; border-bottom: 1px solid #000; }
+.cells .small .lab { font-size: 6pt; }
+.band { display: flex; align-items: center; justify-content: center; min-height: 0.17in; text-align: center; font-weight: 700; font-size: 7pt; padding: 1px 0; border-bottom: 1px solid #000; }
 .times { width: 100%; border-collapse: collapse; table-layout: fixed; border-bottom: 1px solid #000; }
-.times th, .times td { border: 1px solid #000; border-top: 0; border-bottom: 0; text-align: center; font-size: 6pt; font-weight: 700; padding: 0 1px; }
+.times th, .times td { border: 1px solid #000; border-top: 0; border-bottom: 0; text-align: center; vertical-align: middle; font-size: 6pt; font-weight: 700; padding: 0 1px; }
 .times td { font-weight: 400; height: 0.17in; border-top: 1px solid #000; }
 .times .dates { width: 24%; border-left: 0; }
 /* The box already draws the outer edges: no second line down either side. */
