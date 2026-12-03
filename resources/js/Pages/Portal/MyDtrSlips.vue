@@ -31,9 +31,9 @@ const props = defineProps({
 });
 
 const today = new Date().toISOString().slice(0, 10);
-const form = useForm({ type: 'obas', date_from: today, date_to: '', time_from: '08:00', time_to: '12:00', purpose: '', destination: '', is_official: true });
+const form = useForm({ type: 'obas', date_from: today, date_to: '', time_from: '08:00', time_to: '12:00', purpose: '', destination: '', reason_kind: '' });
 const isPassSlip = computed(() => form.type === 'pass_slip');
-const submit = () => form.post('/my/slips', { preserveScroll: true, onSuccess: () => form.reset('purpose', 'destination', 'date_to') });
+const submit = () => form.post('/my/slips', { preserveScroll: true, onSuccess: () => form.reset('purpose', 'destination', 'date_to', 'reason_kind') });
 
 const cancel = async (row) => {
     if (await confirm({ title: `Cancel ${row.control_number}?`, text: 'It is withdrawn; the time stops counting.', tone: 'danger', confirmText: 'Cancel slip' })) {
@@ -114,11 +114,15 @@ const state = (row) => (row.status === 'cancelled' ? { tone: 'neutral', label: '
                 </div>
                 <div v-if="isPassSlip">
                     <TextInput id="slip-destination" v-model="form.destination" label="Name of office or place" maxlength="150" required :error="form.errors.destination" />
-                    <label class="mt-3 flex items-center gap-2 text-sm text-text">
-                        <input v-model="form.is_official" type="checkbox" class="h-4 w-4 rounded-sm border-border-strong text-link focus:ring-2 focus:ring-focus-ring" />
-                        On official business
-                    </label>
-                    <HelperText>Leave unticked for a personal pass slip.</HelperText>
+                    <fieldset class="mt-3">
+                        <legend class="text-sm font-medium text-text">Reason for the pass slip <span class="text-danger-fg" aria-hidden="true">*</span></legend>
+                        <div class="mt-1 flex flex-wrap gap-x-6 gap-y-2">
+                            <label class="inline-flex items-center gap-2 text-sm text-text"><input v-model="form.reason_kind" type="radio" value="official" class="h-4 w-4 border-border-strong text-link focus:ring-2 focus:ring-focus-ring" />On official business</label>
+                            <label class="inline-flex items-center gap-2 text-sm text-text"><input v-model="form.reason_kind" type="radio" value="personal" class="h-4 w-4 border-border-strong text-link focus:ring-2 focus:ring-focus-ring" />Personal</label>
+                        </div>
+                        <HelperText>Official business is time rendered and is not deducted. A personal pass slip is deducted from your time (the lunch hour excepted).</HelperText>
+                        <InputError :message="form.errors.reason_kind" />
+                    </fieldset>
                 </div>
                 <div>
                     <InputLabel for="slip-purpose" required>Reason / purpose</InputLabel>

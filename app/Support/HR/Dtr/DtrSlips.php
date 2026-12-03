@@ -48,7 +48,8 @@ class DtrSlips
             'time_to' => ['required', 'date_format:H:i', 'after:time_from'],
             'purpose' => ['required', 'string', 'max:1000'],
             'destination' => ['nullable', 'required_if:type,'.DtrSlip::PASS_SLIP, 'string', 'max:150'],
-            'is_official' => ['nullable', 'boolean'],
+            // A pass slip is either for official business (time rendered) or personal (deducted): the employee must say which.
+            'reason_kind' => ['nullable', 'required_if:type,'.DtrSlip::PASS_SLIP, Rule::in(['official', 'personal'])],
         ];
     }
 
@@ -61,6 +62,7 @@ class DtrSlips
             'date_from.after_or_equal' => 'A slip is filed before the official business, not after it: choose today or a later date.',
             'time_to.after' => 'The time back must be after the time out.',
             'destination.required_if' => 'Name the office or place you are going to.',
+            'reason_kind.required_if' => 'Choose whether the pass slip is for official business or personal.',
         ];
     }
 
@@ -92,7 +94,7 @@ class DtrSlips
             'time_to' => $data['time_to'].':00',
             'purpose' => trim((string) $data['purpose']),
             'destination' => $isPassSlip ? trim((string) ($data['destination'] ?? '')) : null,
-            'is_official' => $isPassSlip ? (bool) ($data['is_official'] ?? false) : true,
+            'is_official' => $isPassSlip ? (($data['reason_kind'] ?? '') === 'official') : true,
             'approver' => $supervisor['name'] ? ['name' => $supervisor['name'], 'position' => $supervisor['position']] : null,
             'status' => DtrSlip::FILED,
         ]);

@@ -62,8 +62,14 @@ class DtrSlipTest extends TestCase
         $this->actingAs($user)->post('/my/slips', $this->obas(['purpose' => '']))->assertSessionHasErrors('purpose');
         // A pass slip names where you are going; an OBAS does not need to.
         $this->actingAs($user)->post('/my/slips', $this->obas(['type' => 'pass_slip']))->assertSessionHasErrors('destination');
-        $this->actingAs($user)->post('/my/slips', $this->obas(['type' => 'pass_slip', 'destination' => 'Bank']))->assertSessionHasNoErrors();
+        $this->actingAs($user)->post('/my/slips', $this->obas(['type' => 'pass_slip', 'destination' => 'Bank', 'reason_kind' => 'personal']))->assertSessionHasNoErrors();
         $this->assertSame('PS-2026-', substr((string) DtrSlip::query()->sole()->control_number, 0, 8));
+
+        // The employee must say whether it is official business or personal, and that is what the slip records.
+        $this->actingAs($user)->post('/my/slips', $this->obas(['type' => 'pass_slip', 'destination' => 'Bank']))->assertSessionHasErrors('reason_kind');
+        $this->actingAs($user)->post('/my/slips', $this->obas(['type' => 'pass_slip', 'destination' => 'Bank', 'reason_kind' => 'maybe']))->assertSessionHasErrors('reason_kind');
+        $this->actingAs($user)->post('/my/slips', $this->obas(['type' => 'pass_slip', 'destination' => 'Bank', 'reason_kind' => 'official']))->assertSessionHasNoErrors();
+        $this->assertSame([false, true], DtrSlip::query()->orderBy('id')->pluck('is_official')->all());
     }
 
     public function test_official_business_before_the_first_punch_is_not_late_and_shows_to_verify(): void
@@ -86,7 +92,7 @@ class DtrSlipTest extends TestCase
     public function test_an_obas_with_no_punches_is_the_day_and_a_personal_pass_slip_is_not_credited(): void
     {
         $this->actingAs($this->employee->user)->post('/my/slips', $this->obas(['date_from' => '2026-06-16', 'time_from' => '08:00', 'time_to' => '17:00']))->assertSessionHasNoErrors();
-        $this->actingAs($this->employee->user)->post('/my/slips', $this->obas(['type' => 'pass_slip', 'destination' => 'Bank', 'date_from' => '2026-06-17', 'time_from' => '08:00', 'time_to' => '17:00']))->assertSessionHasNoErrors();
+        $this->actingAs($this->employee->user)->post('/my/slips', $this->obas(['type' => 'pass_slip', 'destination' => 'Bank', 'reason_kind' => 'personal', 'date_from' => '2026-06-17', 'time_from' => '08:00', 'time_to' => '17:00']))->assertSessionHasNoErrors();
         $this->travelTo('2026-06-20 09:00:00');
 
         $this->assertSame(['present', 480], [$this->day('2026-06-16')['status'], $this->day('2026-06-16')['minutes']]);
@@ -96,7 +102,7 @@ class DtrSlipTest extends TestCase
     public function test_a_personal_pass_slip_is_deducted_as_undertime_except_the_lunch_hour(): void
     {
         foreach ([['2026-06-15', '14:00', '15:00'], ['2026-06-16', '12:00', '13:00'], ['2026-06-17', '11:30', '13:30']] as [$date, $from, $to]) {
-            $this->actingAs($this->employee->user)->post('/my/slips', $this->obas(['type' => 'pass_slip', 'destination' => 'Bank', 'date_from' => $date, 'time_from' => $from, 'time_to' => $to]))->assertSessionHasNoErrors();
+            $this->actingAs($this->employee->user)->post('/my/slips', $this->obas(['type' => 'pass_slip', 'destination' => 'Bank', 'reason_kind' => 'personal', 'date_from' => $date, 'time_from' => $from, 'time_to' => $to]))->assertSessionHasNoErrors();
             $this->punch($date, '08:00', '17:00');
         }
         $this->travelTo('2026-06-20 09:00:00');
