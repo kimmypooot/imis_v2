@@ -88,8 +88,8 @@ const print = () => window.print();
                         </thead>
                         <tbody>
                             <tr>
-                                <td class="signer"><strong>{{ slip.employee_name }}</strong><br />{{ slip.employee_position }}</td>
-                                <td class="signer"><strong>{{ slip.approver_name }}</strong><br />{{ slip.approver_position }}</td>
+                                <td class="signer"><strong>{{ slip.employee_name }}</strong><br /><span class="pos">{{ slip.employee_position }}</span></td>
+                                <td class="signer"><strong>{{ slip.approver_name }}</strong><br /><span class="pos">{{ slip.approver_position }}</span></td>
                             </tr>
                         </tbody>
                     </table>
@@ -195,6 +195,8 @@ p { margin: 0; }
 .tbl .purpose { height: 0.85in; vertical-align: top; }
 .signs { margin-top: 0; border-top: 0; }
 .signs thead th { text-align: center; border-top: 0; }
+/* A signatory's position is 2px smaller than the name above it. */
+.signer .pos { font-size: 6pt; }
 .signer { height: 0.5in; text-align: center !important; vertical-align: bottom !important; }
 .foot { display: flex; justify-content: space-between; align-items: flex-start; margin-top: 3px; font-size: 6.5pt; }
 .qr { width: 0.95in; text-align: center; }
@@ -240,7 +242,7 @@ p { margin: 0; }
 .approver { display: flex; flex-direction: column; padding: 1px 3px 3px; text-align: center; font-size: 7pt; }
 .small-left { text-align: left; font-size: 6.5pt; }
 .approver-name { margin-top: auto; }
-.approver-pos { font-size: 7pt; }
+.approver-pos { font-size: 5.5pt; }
 .guard { border-top: 0; }
 .guard-row > div { padding: 2px 3px; font-size: 6.5pt; min-height: 0.7in; position: relative; }
 .guard-row > div + div { border-left: 1px solid #000; }
