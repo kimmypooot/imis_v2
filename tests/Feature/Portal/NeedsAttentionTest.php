@@ -85,9 +85,9 @@ class NeedsAttentionTest extends TestCase
                     ->where('attention.0.flag', null)));
     }
 
-    public function test_last_months_dtr_reminder_turns_red_after_the_due_working_day(): void
+    public function test_last_months_dtr_reminder_turns_red_after_the_due_day(): void
     {
-        // December 2026: the 5th working day (the default) is Monday the 7th.
+        // December 2026: the DTR is due on the 5th calendar day (ROO No. 299, s. 2026, the default).
         $this->travelTo('2026-12-04 09:00:00');
         $employee = Employee::factory()->create();
         EmployeeWorkSchedule::factory()->create(['employee_id' => $employee->id, 'work_schedule_id' => WorkSchedule::query()->firstOrFail()->id, 'valid_from' => '2026-01-01']);
@@ -97,7 +97,7 @@ class NeedsAttentionTest extends TestCase
             ->assertInertia(fn (Assert $page) => $page
                 ->loadDeferredProps(fn (Assert $reload) => $reload
                     ->where('attention.0.key', 'dtr-sign')
-                    ->where('attention.0.meta', 'Due 7 Dec: your daily time record for November 2026 is not signed yet')
+                    ->where('attention.0.meta', 'Due 5 Dec: your daily time record for November 2026 is not signed yet')
                     ->where('attention.0.flag', null)));
 
         $this->travelTo('2026-12-08 09:00:00');

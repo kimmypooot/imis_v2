@@ -44,7 +44,7 @@ class HrSettingsTest extends TestCase
             ->assertInertia(fn (Assert $page) => $page
                 ->component('Admin/HR/Settings/Index')
                 ->where('group.key', 'human_resources')
-                ->where('group.settings', fn ($settings) => collect($settings)->pluck('key')->contains('attention_dtr_sign_due_working_day')
+                ->where('group.settings', fn ($settings) => collect($settings)->pluck('key')->contains('attention_dtr_sign_due_day')
                     && ! collect($settings)->pluck('key')->contains('portal_welcome_message')));
     }
 
@@ -60,7 +60,7 @@ class HrSettingsTest extends TestCase
 
     public function test_the_page_explains_this_months_reminders_and_lists_recent_changes(): void
     {
-        // December 2026: the 5th working day (the default) is Monday the 7th.
+        // December 2026: the default is the 5th calendar day (ROO No. 299, s. 2026), a Saturday; counted in working days it is Monday the 7th.
         $this->travelTo('2026-12-02 09:00:00');
         $hr = $this->hrUser();
         $this->actingAs($hr)->put('/admin/hr/settings', ['settings' => ['attention_urgent_after_days' => 5]]);
@@ -68,8 +68,9 @@ class HrSettingsTest extends TestCase
         $this->actingAs($hr)->get('/admin/hr/settings')
             ->assertInertia(fn (Assert $page) => $page
                 ->where('reminders.urgent_after_days', 5)
-                ->where('reminders.dtr_due_working_day', 5)
-                ->where('reminders.dtr_due', '2026-12-07')
+                ->where('reminders.dtr_due_day', 5)
+                ->where('reminders.dtr_due_basis', 'calendar')
+                ->where('reminders.dtr_due', '2026-12-05')
                 ->where('reminders.dtr_month', 'November 2026')
                 ->has('history', 1)
                 ->where('history.0.setting', 'Reminders: days before an item turns red')
@@ -84,11 +85,23 @@ class HrSettingsTest extends TestCase
 
         $this->actingAs($hr)->put('/admin/hr/settings', ['settings' => ['portal_welcome_message' => 'Hello']])
             ->assertSessionHasErrors('settings.portal_welcome_message');
-        $this->actingAs($hr)->put('/admin/hr/settings', ['settings' => ['attention_dtr_sign_due_working_day' => 40]])
-            ->assertSessionHasErrors('settings.attention_dtr_sign_due_working_day');
+        $this->actingAs($hr)->put('/admin/hr/settings', ['settings' => ['attention_dtr_sign_due_day' => 40]])
+            ->assertSessionHasErrors('settings.attention_dtr_sign_due_day');
 
         $this->assertNotSame('Hello', Setting::query()->where('key', 'portal_welcome_message')->value('value'));
-        $this->assertSame(5, Settings::get('attention_dtr_sign_due_working_day'));
+        $this->assertSame(5, Settings::get('attention_dtr_sign_due_day'));
+    }
+
+    public function test_the_dtr_due_day_can_be_changed_and_counted_in_working_days(): void
+    {
+        $this->travelTo('2026-12-02 09:00:00');
+        $hr = $this->hrUser();
+
+        $this->actingAs($hr)->put('/admin/hr/settings', ['settings' => ['attention_dtr_sign_due_basis' => 'working']])->assertSessionHasNoErrors();
+        $this->actingAs($hr)->get('/admin/hr/settings')->assertInertia(fn (Assert $page) => $page->where('reminders.dtr_due', '2026-12-07'));
+
+        $this->actingAs($hr)->put('/admin/hr/settings', ['settings' => ['attention_dtr_sign_due_basis' => 'calendar', 'attention_dtr_sign_due_day' => 10]])->assertSessionHasNoErrors();
+        $this->actingAs($hr)->get('/admin/hr/settings')->assertInertia(fn (Assert $page) => $page->where('reminders.dtr_due', '2026-12-10'));
     }
 
     public function test_certifying_officer_position_is_one_of_its_options_or_unset(): void

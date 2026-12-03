@@ -74,6 +74,7 @@ class DailyTimeRecord
             ->whereBetween('date', [$from->toDateString(), $to->toDateString()])->get())
             ->groupBy('employee_id');
         $leave = $this->leaveByDay($ids, $from, $to);
+        $pending = $this->pendingLeaveByDay($ids, $from, $to);
         $assignments = $this->forEach($ids, fn (array $chunk) => EmployeeWorkSchedule::query()->with('schedule.fallback')->whereIn('employee_id', $chunk)
             ->where('valid_from', '<=', $to->toDateString())
             ->where(fn ($query) => $query->whereNull('valid_to')->orWhere('valid_to', '>=', $from->toDateString()))
@@ -95,6 +96,7 @@ class DailyTimeRecord
                 $holidays->get($day->toDateString()),
                 $leave[$employee->id][$day->toDateString()] ?? null,
                 $own->get($day->toDateString()),
+                $pending[$employee->id][$day->toDateString()] ?? null,
             ))->values();
 
             $records[$employee->id] = ['days' => $days, 'totals' => $this->totals($days, $holidays)];
@@ -122,7 +124,7 @@ class DailyTimeRecord
      * @param  array{fraction: float, name: string, without_pay: bool}|null  $leave
      * @return array<string, mixed>
      */
-    private function day(Carbon $day, ?array $punch, ?WorkSchedule $schedule, ?Holiday $holiday, ?array $leave, ?DtrAdjustment $adjustment): array
+    private function day(Carbon $day, ?array $punch, ?WorkSchedule $schedule, ?Holiday $holiday, ?array $leave, ?DtrAdjustment $adjustment, ?string $pendingLeave = null): array
     {
         $in = $punch['in'] ?? null;
         $out = $punch['out'] ?? null;
@@ -209,6 +211,13 @@ class DailyTimeRecord
 
         if ($day->gt(today()) || ($day->isToday() && ! $punch && ! $adjustment)) {
             return $row('upcoming');
+        }
+
+        // A leave filed for the day that nobody has decided yet: not credited, and not final until HRD records the decision.
+        if ($pendingLeave !== null && ! $punch && ! $adjustment) {
+            $flags[] = 'leave_pending';
+
+            return $row('absent', 0, "Leave filed, awaiting decision ({$pendingLeave})");
         }
 
         if ($adjustment?->kind === 'hours') {
@@ -308,6 +317,36 @@ class DailyTimeRecord
     }
 
     /**
+     * Leave filed and not decided yet (printed and awaiting HRD, or in the
+     * approval chain), by date, for whole days only. Per employee id.
+     *
+     * @param  array<int, int>  $employeeIds
+     * @return array<int, array<string, string>>
+     */
+    private function pendingLeaveByDay(array $employeeIds, Carbon $from, Carbon $to): array
+    {
+        $byDay = [];
+
+        $this->forEach($employeeIds, fn (array $chunk) => LeaveApplication::query()
+            ->with('leaveType')
+            ->whereIn('employee_id', $chunk)
+            ->where('status', LeaveApplicationStatus::ForReview)
+            ->where('is_half_day', false)
+            ->whereDate('date_from', '<=', $to)->whereDate('date_to', '>=', $from)
+            ->orderBy('id')->get())
+            ->each(function (LeaveApplication $application) use (&$byDay, $from, $to) {
+                foreach ($application->coveredDates() as $date) {
+                    $day = Carbon::parse($date);
+                    if ($day->between($from, $to)) {
+                        $byDay[$application->employee_id][$day->toDateString()] ??= $application->leaveType->name;
+                    }
+                }
+            });
+
+        return $byDay;
+    }
+
+    /**
      * @param  Collection<int, array<string, mixed>>  $days
      * @param  Collection<string, Holiday>  $holidays
      * @return array<string, mixed>
@@ -324,6 +363,7 @@ class DailyTimeRecord
             'late_count' => $days->where('late_minutes', '>', 0)->count(),
             'undertime_count' => $days->where('undertime_minutes', '>', 0)->count(),
             'half_day_absences' => $days->where('absent_minutes', '>', 0)->count(),
+            'pending_leave_days' => $days->filter(fn (array $day) => in_array('leave_pending', $day['flags'], true))->count(),
             'leave_days' => (float) $days->filter(fn (array $day) => $day['status'] === 'leave')
                 ->sum(fn (array $day) => str_starts_with($day['remark'], 'Half-day') ? 0.5 : 1.0),
             'travel_days' => $days->where('status', 'travel')->count(),

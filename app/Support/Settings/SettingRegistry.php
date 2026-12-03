@@ -249,13 +249,22 @@ final class SettingRegistry
                 'default' => 3,
                 'constraints' => ['required' => true, 'min' => 1, 'max' => 30],
             ],
-            'attention_dtr_sign_due_working_day' => [
+            // ROO No. 299, s. 2026: DTRs and supporting documents are due on or before the 5th calendar day of the following month.
+            'attention_dtr_sign_due_basis' => [
+                'type' => SettingType::Select,
+                'group' => SettingGroup::HumanResources,
+                'label' => 'DTR due: counted in',
+                'description' => 'calendar: the day of the month as it falls (ROO No. 299, s. 2026: the 5th calendar day). working: the Nth weekday that is not a holiday.',
+                'default' => 'calendar',
+                'constraints' => ['required' => true, 'options' => ['calendar', 'working']],
+            ],
+            'attention_dtr_sign_due_day' => [
                 'type' => SettingType::Integer,
                 'group' => SettingGroup::HumanResources,
-                'label' => 'Reminders: sign last month\'s DTR by working day',
-                'description' => 'Staff are reminded to sign last month\'s DTR; the reminder turns red after this working day of the month, counting weekdays that are not holidays (1–15).',
+                'label' => 'DTR due: day of the following month',
+                'description' => 'Last month\'s DTR and supporting documents are due on or before this day (1–28, counted as set above). Staff are reminded, and it turns red once the day has passed. Change it if the Regional Office Order changes.',
                 'default' => 5,
-                'constraints' => ['required' => true, 'min' => 1, 'max' => 15],
+                'constraints' => ['required' => true, 'min' => 1, 'max' => 28],
             ],
 
             // Security policy, read through App\Support\Security\SecurityPolicy.

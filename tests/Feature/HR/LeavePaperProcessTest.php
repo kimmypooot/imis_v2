@@ -5,19 +5,23 @@ namespace Tests\Feature\HR;
 use App\Enums\EmploymentStatus;
 use App\Enums\LeaveApplicationStatus;
 use App\Models\Employee;
+use App\Models\EmployeeWorkSchedule;
 use App\Models\Holiday;
 use App\Models\LeaveApplication;
 use App\Models\LeaveType;
 use App\Models\Permission;
 use App\Models\Role;
 use App\Models\User;
+use App\Models\WorkSchedule;
 use App\Notifications\LeaveApplicationUpdate;
+use App\Support\HR\Dtr\DailyTimeRecord;
 use App\Support\HR\Leave\LeaveApplications;
 use App\Support\HR\Leave\LeaveCredits;
 use App\Support\Portal\NeedsAttention;
 use Database\Seeders\LeaveTypeSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -159,6 +163,38 @@ class LeavePaperProcessTest extends TestCase
 
         $this->assertSame(1, $items['leave-decisions']['count']);
         $this->assertArrayNotHasKey('leave-decisions', collect(app(NeedsAttention::class)->for($this->employee->user))->keyBy('key')->all());
+    }
+
+    public function test_leave_awaiting_a_decision_shows_in_the_dtr_until_hrd_records_it(): void
+    {
+        $this->travelTo('2026-06-22 09:00:00');
+        $this->employee->forceFill(['biometric_id' => '906'])->save();
+        $cww = WorkSchedule::query()->where('name', 'like', 'Compressed%')->firstOrFail();
+        EmployeeWorkSchedule::factory()->create(['employee_id' => $this->employee->id, 'work_schedule_id' => $cww->id, 'valid_from' => '2026-01-01']);
+        $this->actingAs($this->employee->user)->post('/my/leave/applications', $this->vacation(['date_from' => '2026-06-16', 'date_to' => '2026-06-16', 'late_reason' => 'Filed late']))->assertSessionHasNoErrors();
+        $application = LeaveApplication::query()->sole();
+
+        $record = app(DailyTimeRecord::class)->build($this->employee, Carbon::parse('2026-06-15'), Carbon::parse('2026-06-18'));
+        $row = $record['days']->keyBy('date')['2026-06-16'];
+        $this->assertSame(['absent', 0, 'Leave filed, awaiting decision (Vacation Leave)'], [$row['status'], $row['minutes'], $row['remark']]);
+        $this->assertSame(1, $record['totals']['pending_leave_days']);
+
+        $this->actingAs($this->hrd)->post("/admin/hr/leave/applications/{$application->id}/decision", ['decision' => 'approved'])->assertSessionHasNoErrors();
+
+        $record = app(DailyTimeRecord::class)->build($this->employee, Carbon::parse('2026-06-15'), Carbon::parse('2026-06-18'));
+        $row = $record['days']->keyBy('date')['2026-06-16'];
+        $this->assertSame(['leave', 0], [$row['status'], $record['totals']['pending_leave_days']]);
+    }
+
+    public function test_undecided_leave_from_last_month_is_flagged_once_the_dtr_due_date_has_passed(): void
+    {
+        // The 5th calendar day of June 2026 has passed, and a May leave is still undecided.
+        $this->travelTo('2026-06-08 09:00:00');
+        $this->actingAs($this->employee->user)->post('/my/leave/applications', $this->vacation(['date_from' => '2026-05-26', 'date_to' => '2026-05-26', 'late_reason' => 'Filed late']))->assertSessionHasNoErrors();
+
+        $items = collect(app(NeedsAttention::class)->for($this->hrd))->keyBy('key');
+
+        $this->assertSame('Holds up last month\'s DTR', $items['leave-decisions']['flag']);
     }
 
     public function test_a_decided_application_cannot_be_decided_again_and_only_hrd_can_record(): void

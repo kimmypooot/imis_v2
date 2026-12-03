@@ -156,6 +156,7 @@ const columns = [
                 <template #cell-notes="{ row }">
                     <div class="flex flex-wrap gap-1.5">
                         <Badge v-if="row.unverified_days" tone="warning">{{ row.unverified_days }} to verify</Badge>
+                        <Badge v-if="row.pending_leave_days" tone="warning">{{ row.pending_leave_days }} leave awaiting decision</Badge>
                         <Badge v-if="row.adjusted_days" tone="info">{{ row.adjusted_days }} adjusted</Badge>
                         <Badge v-if="row.charged" tone="success">Charged to leave</Badge>
                     </div>

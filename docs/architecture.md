@@ -4608,6 +4608,18 @@ sets the work arrangements and how leave is charged.
   Regular Flexible Working Hours, 7:00 to 9:00 arrival, 480 minutes).
   `DailyTimeRecord` reads it; tardiness and undertime still convert by the
   Omnibus Rules table (`TardinessConversion`).
+- **DTR due date and pending leave** (ROO No. 299, s. 2026): DTRs and
+  supporting documents are due on or before the 5th calendar day of the
+  following month, set in HR Settings (`attention_dtr_sign_due_day` and
+  `attention_dtr_sign_due_basis`, calendar or working days; this replaces
+  the old working-day setting). A DTR day with leave filed and not yet
+  decided reads "Leave filed, awaiting decision" (flag `leave_pending`,
+  `pending_leave_days` in the totals), is not credited, and HRD's "Record the
+  decision" item is flagged once the due date has passed. HRD attaches
+  copies of approved leave applications to the DTRs; the scan stays optional.
+  OBAS, Pass Slips and Regional Office Orders are not in IMIS yet (HRD is to
+  provide the templates).
+
 ## Human Resources: Monetization, flexible work, reports, calendar — IMPLEMENTED (HR-6c)
 
 This completes the port of the legacy LMS (HR-6).
