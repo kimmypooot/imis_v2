@@ -1,4 +1,5 @@
 <script setup>
+import DatePicker from '@cscro8/ui/Components/Forms/DatePicker.vue';
 import InputLabel from '@cscro8/ui/Components/Forms/InputLabel.vue';
 import { computed, ref } from 'vue';
 import { Head, router, useForm } from '@inertiajs/vue3';
@@ -232,7 +233,7 @@ const days = (value) => Number(value ?? 0).toLocaleString(undefined, { maximumFr
             <p class="rounded-md bg-surface-muted px-3 py-2 text-xs text-text-muted">HRD decide on your request. Your leave stands until they approve it. If they do, the days from the date you choose are taken off the leave and their credits go back to your card; the days already taken stay.</p>
             <div>
                 <InputLabel for="cancel-from" required>Cancel from</InputLabel>
-                <input id="cancel-from" v-model="cancellation.effective_date" type="date" required :min="new Date().toISOString().slice(0, 10)" :max="application.date_to" class="form-control mt-1 block w-48 px-3 py-2" />
+                <DatePicker id="cancel-from" v-model="cancellation.effective_date" type="date" required :min="new Date().toISOString().slice(0, 10)" :max="application.date_to" class="w-48" />
                 <InputError :message="cancellation.errors.effective_date" />
             </div>
             <div>

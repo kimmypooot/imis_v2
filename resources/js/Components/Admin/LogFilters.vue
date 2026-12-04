@@ -1,4 +1,5 @@
 <script setup>
+import DatePicker from '@cscro8/ui/Components/Forms/DatePicker.vue';
 import Button from '@cscro8/ui/Components/UI/Button.vue';
 import { ref, useId } from 'vue';
 import { router } from '@inertiajs/vue3';
@@ -45,9 +46,9 @@ const clear = () => {
 <template>
     <form class="flex flex-wrap items-center gap-2 text-sm" @submit.prevent="apply">
         <label :for="`${id}-from`" class="text-text-muted">From</label>
-        <input :id="`${id}-from`" v-model="from" type="date" class="form-control px-2 py-1" />
+        <DatePicker :id="`${id}-from`" v-model="from" type="date" clearable />
         <label :for="`${id}-to`" class="text-text-muted">to</label>
-        <input :id="`${id}-to`" v-model="to" type="date" class="form-control px-2 py-1" />
+        <DatePicker :id="`${id}-to`" v-model="to" type="date" clearable />
         <template v-if="select">
             <label :for="`${id}-extra`" class="sr-only">{{ select.label }}</label>
             <select :id="`${id}-extra`" v-model="extra" class="form-control max-w-48 px-2 py-1">

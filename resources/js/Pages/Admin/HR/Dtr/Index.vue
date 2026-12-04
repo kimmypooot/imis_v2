@@ -1,4 +1,5 @@
 <script setup>
+import DatePicker from '@cscro8/ui/Components/Forms/DatePicker.vue';
 import { Head, router } from '@inertiajs/vue3';
 import AdminLayout from '../../../../Layouts/AdminLayout.vue';
 import PageHeader from '@cscro8/ui/Components/UI/PageHeader.vue';
@@ -79,7 +80,7 @@ const columns = [
             <div class="flex flex-wrap items-end gap-3">
                 <label class="text-sm text-text">
                     <span class="mb-1 block text-xs text-text-muted">Month</span>
-                    <input type="month" class="filter-control" :value="month" aria-label="Month" @change="(event) => event.target.value && go({ month: event.target.value, page: null })" />
+                    <DatePicker :model-value="month" @update:model-value="(value) => value && go({ month: value, page: null })" type="month" aria-label="Month" class="w-44" />
                 </label>
                 <label class="text-sm text-text">
                     <span class="mb-1 block text-xs text-text-muted">Office</span>

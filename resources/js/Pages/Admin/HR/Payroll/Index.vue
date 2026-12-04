@@ -1,4 +1,5 @@
 <script setup>
+import DatePicker from '@cscro8/ui/Components/Forms/DatePicker.vue';
 import EmptyState from '@cscro8/ui/Components/UI/EmptyState.vue';
 import InputLabel from '@cscro8/ui/Components/Forms/InputLabel.vue';
 import { computed, ref } from 'vue';
@@ -150,13 +151,7 @@ const columns = [
             </p>
             <div>
                 <InputLabel for="payroll-month">Month</InputLabel>
-                <input
-                    id="payroll-month"
-                    v-model="form.month"
-                    type="month"
-                    required
-                    class="block w-full mt-1 form-control px-3 py-2 text-text focus:border-primary focus:outline-none focus:ring-2 focus:ring-focus-ring"
-                />
+                <DatePicker id="payroll-month" v-model="form.month" type="month" required />
                 <InputError :message="form.errors.month" />
             </div>
             <div>

@@ -1,4 +1,5 @@
 <script setup>
+import DatePicker from '@cscro8/ui/Components/Forms/DatePicker.vue';
 import EmptyState from '@cscro8/ui/Components/UI/EmptyState.vue';
 import InputLabel from '@cscro8/ui/Components/Forms/InputLabel.vue';
 import { computed, ref, watch } from 'vue';
@@ -357,14 +358,14 @@ const assignmentColumns = computed(() => [
                 </template>
                 <template #cell-valid_from="{ row }"><span class="whitespace-nowrap">{{ formatCalendarDate(row.valid_from) }}</span></template>
                 <template #cell-valid_to="{ row }">
-                    <input v-if="canManage" type="date" class="filter-control" :value="row.valid_to ?? ''" :min="row.valid_from" :aria-label="`End date for ${row.employee}`" @change="endAssignment(row, $event.target.value)" />
+                    <DatePicker v-if="canManage" :model-value="row.valid_to ?? ''" @update:model-value="endAssignment(row, $event)" type="date" :min="row.valid_from" :aria-label="`End date for ${row.employee}`" clearable class="w-44" />
                     <span v-else class="whitespace-nowrap">{{ row.valid_to ? formatCalendarDate(row.valid_to) : 'Still' }}</span>
                 </template>
                 <template #cell-actions="{ row }">
                     <ActionButton icon="trash" tone="danger" :label="`Remove ${row.employee}'s assignment`" @click="remove(row)" />
                 </template>
                 <template #bulk>
-                    <input v-model="bulkEnd" type="date" class="filter-control" aria-label="End date for the selected assignments" />
+                    <DatePicker v-model="bulkEnd" type="date" aria-label="End date for the selected assignments" clearable class="w-44" />
                     <Button type="button" size="sm" variant="secondary" :loading="ending" :disabled="!bulkEnd" @click="endPicked">End on this date</Button>
                     <Button type="button" size="sm" icon="trash" variant="danger" :loading="removing" @click="removePicked">Remove selected</Button>
                 </template>

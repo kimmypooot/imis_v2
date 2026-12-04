@@ -64,6 +64,12 @@ jobs:
             - name: Install PHP dependencies
               run: composer install --no-interaction --no-progress --prefer-dist
 
+            # The kit carries its own dependency (the date picker); its peers
+            # (Vue, Inertia, Tailwind) come from IMIS, so they are not installed here.
+            - name: Install the UI kit's dependencies
+              working-directory: csc-ui
+              run: npm install --no-audit --no-fund --legacy-peer-deps
+
             # Not `npm ci`: the lock file is written on Windows, which skips the
             # Linux-only optional packages (@laravel/multiplex and its React), so
             # npm ci on Linux finds it out of sync. npm install fills those in.

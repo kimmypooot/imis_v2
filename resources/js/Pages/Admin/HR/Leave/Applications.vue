@@ -1,4 +1,5 @@
 <script setup>
+import DatePicker from '@cscro8/ui/Components/Forms/DatePicker.vue';
 import { ref } from 'vue';
 import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import AdminLayout from '../../../../Layouts/AdminLayout.vue';
@@ -137,7 +138,7 @@ const columns = [
             </fieldset>
             <div v-if="cancelDecision.decision === 'approved'">
                 <InputLabel for="cancel-decision-date">Cancel from</InputLabel>
-                <input id="cancel-decision-date" v-model="cancelDecision.effective_date" type="date" class="form-control mt-1 block w-48 px-3 py-2" />
+                <DatePicker id="cancel-decision-date" v-model="cancelDecision.effective_date" type="date" clearable class="w-48" />
                 <HelperText>The days from this date are taken off the leave and their credits go back to the employee.</HelperText>
                 <InputError :message="cancelDecision.errors.effective_date" />
             </div>
@@ -159,7 +160,7 @@ const columns = [
             <p class="rounded-md bg-surface-muted px-3 py-2 text-xs text-text-muted">The days from the recall date on come off the leave and their credits go back to the employee's card. The days already taken stay. Recalled from the first day, the whole leave is recalled. Without pay days are given up first.</p>
             <div>
                 <InputLabel for="recall-date" required>Recalled from</InputLabel>
-                <input id="recall-date" v-model="recall.effective_date" type="date" required class="form-control mt-1 block w-48 px-3 py-2" />
+                <DatePicker id="recall-date" v-model="recall.effective_date" type="date" required class="w-48" />
                 <InputError :message="recall.errors.effective_date" />
             </div>
             <div>

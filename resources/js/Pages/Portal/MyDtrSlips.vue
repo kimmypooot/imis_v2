@@ -1,4 +1,5 @@
 <script setup>
+import DatePicker from '@cscro8/ui/Components/Forms/DatePicker.vue';
 import { computed, ref } from 'vue';
 import { Head, router, useForm } from '@inertiajs/vue3';
 import PortalLayout from '../../Layouts/PortalLayout.vue';
@@ -93,22 +94,22 @@ const state = (row) => (row.status === 'cancelled' ? { tone: 'neutral', label: '
                 <div class="grid grid-cols-2 gap-3">
                     <div>
                         <InputLabel for="slip-from" required>{{ isPassSlip ? 'Date' : 'From' }}</InputLabel>
-                        <input id="slip-from" v-model="form.date_from" type="date" :min="today" required class="form-control mt-1 block w-full px-3 py-2" />
+                        <DatePicker id="slip-from" v-model="form.date_from" type="date" required :min="today" />
                         <InputError :message="form.errors.date_from" />
                     </div>
                     <div>
                         <InputLabel v-if="!isPassSlip" for="slip-to">Until (optional)</InputLabel>
-                        <input v-if="!isPassSlip" id="slip-to" v-model="form.date_to" type="date" :min="form.date_from || today" class="form-control mt-1 block w-full px-3 py-2" />
+                        <DatePicker v-if="!isPassSlip" id="slip-to" v-model="form.date_to" type="date" :min="form.date_from || today" clearable />
                         <InputError :message="form.errors.date_to" />
                     </div>
                     <div>
                         <InputLabel for="slip-time-from" required>{{ isPassSlip ? 'Time out' : 'Time from' }}</InputLabel>
-                        <input id="slip-time-from" v-model="form.time_from" type="time" required class="form-control mt-1 block w-full px-3 py-2" />
+                        <DatePicker id="slip-time-from" v-model="form.time_from" type="time" required />
                         <InputError :message="form.errors.time_from" />
                     </div>
                     <div>
                         <InputLabel for="slip-time-to" required>{{ isPassSlip ? 'Time back' : 'Time to' }}</InputLabel>
-                        <input id="slip-time-to" v-model="form.time_to" type="time" required class="form-control mt-1 block w-full px-3 py-2" />
+                        <DatePicker id="slip-time-to" v-model="form.time_to" type="time" required />
                         <InputError :message="form.errors.time_to" />
                     </div>
                 </div>

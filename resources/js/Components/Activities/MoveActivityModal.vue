@@ -1,4 +1,5 @@
 <script setup>
+import DatePicker from '@cscro8/ui/Components/Forms/DatePicker.vue';
 import { computed, watch } from 'vue';
 import { useForm } from '@inertiajs/vue3';
 import Modal from '@cscro8/ui/Components/Feedback/Modal.vue';
@@ -62,19 +63,19 @@ const submit = () => {
             <Alert v-if="form.errors.activity" tone="danger">{{ form.errors.activity }}</Alert>
             <div class="grid gap-4 sm:grid-cols-2">
                 <FormGroup id="move-starts-on" label="New date" required :error="form.errors.starts_on">
-                    <input id="move-starts-on" v-model="form.starts_on" type="date" required data-autofocus class="block w-full form-control px-3 py-2" :aria-invalid="!!form.errors.starts_on" />
+                    <DatePicker id="move-starts-on" v-model="form.starts_on" type="date" required :invalid="!!form.errors.starts_on" data-autofocus />
                 </FormGroup>
                 <FormGroup id="move-ends-on" label="Last date" helper-text="For several days." :error="form.errors.ends_on">
-                    <input id="move-ends-on" v-model="form.ends_on" type="date" :min="form.starts_on || undefined" class="block w-full form-control px-3 py-2" :aria-invalid="!!form.errors.ends_on" />
+                    <DatePicker id="move-ends-on" v-model="form.ends_on" type="date" :min="form.starts_on || undefined" :invalid="!!form.errors.ends_on" clearable />
                 </FormGroup>
             </div>
             <Checkbox id="move-all-day" v-model="form.all_day" label="Whole day" />
             <div v-if="!form.all_day" class="grid gap-4 sm:grid-cols-2">
                 <FormGroup id="move-starts-at" label="Start time" :error="form.errors.starts_at">
-                    <input id="move-starts-at" v-model="form.starts_at" type="time" class="block w-full form-control px-3 py-2" />
+                    <DatePicker id="move-starts-at" v-model="form.starts_at" type="time" clearable />
                 </FormGroup>
                 <FormGroup id="move-ends-at" label="End time" :error="form.errors.ends_at">
-                    <input id="move-ends-at" v-model="form.ends_at" type="time" class="block w-full form-control px-3 py-2" />
+                    <DatePicker id="move-ends-at" v-model="form.ends_at" type="time" clearable />
                 </FormGroup>
             </div>
             <TextInput

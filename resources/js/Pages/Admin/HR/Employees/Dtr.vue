@@ -1,4 +1,5 @@
 <script setup>
+import DatePicker from '@cscro8/ui/Components/Forms/DatePicker.vue';
 import InputLabel from '@cscro8/ui/Components/Forms/InputLabel.vue';
 import { computed, ref } from 'vue';
 import { Head, router, useForm } from '@inertiajs/vue3';
@@ -34,7 +35,7 @@ const props = defineProps({
 });
 
 const base = computed(() => `/admin/hr/employees/${props.employee.id}/dtr`);
-const changeMonth = (event) => event.target.value && router.get(base.value, { month: event.target.value }, { preserveScroll: true });
+const changeMonth = (value) => value && router.get(base.value, { month: value }, { preserveScroll: true });
 const printUrl = (sheet) => `${props.printBase}?from=${sheet.from}&to=${sheet.to}`;
 // The sheet whose "Print CS Form 48" is open, to choose a single or double DTR.
 const printing = ref(null);
@@ -93,7 +94,7 @@ const removeAdjustment = async (row) => {
         <template #actions>
             <label class="flex items-center gap-2 text-sm text-text">
                 Month
-                <input type="month" class="filter-control" :value="month" aria-label="Month" @change="changeMonth" />
+                <DatePicker :model-value="month" @update:model-value="changeMonth" type="month" aria-label="Month" class="w-44" />
             </label>
         </template>
     </PageHeader>

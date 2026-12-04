@@ -1,4 +1,5 @@
 <script setup>
+import DatePicker from '@cscro8/ui/Components/Forms/DatePicker.vue';
 import { computed } from 'vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import AdminLayout from '../../../../Layouts/AdminLayout.vue';
@@ -87,7 +88,7 @@ const subtitle = computed(() => (props.filters.report === 'on_leave' ? formatCal
             </select>
             <template v-if="filters.report === 'on_leave'">
                 <label class="sr-only" for="report-day">Day</label>
-                <input id="report-day" type="date" :value="filters.day" class="filter-control" @change="apply({ day: $event.target.value })" />
+                <DatePicker id="report-day" :model-value="filters.day" @update:model-value="apply({ day: $event })" type="date" clearable class="w-44" />
             </template>
             <template v-else>
                 <label class="sr-only" for="report-year">Year</label>

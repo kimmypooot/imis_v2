@@ -1,4 +1,5 @@
 <script setup>
+import DatePicker from '@cscro8/ui/Components/Forms/DatePicker.vue';
 import TextInput from '@cscro8/ui/Components/Forms/TextInput.vue';
 import FormGroup from '@cscro8/ui/Components/Forms/FormGroup.vue';
 import Textarea from '@cscro8/ui/Components/Forms/Textarea.vue';
@@ -62,14 +63,7 @@ defineEmits(['submit']);
                 helper-text="Leave empty to publish immediately when you click Publish. A future date schedules it."
                 :error="form.errors.publish_at"
             >
-                <input
-                    id="publish_at"
-                    v-model="form.publish_at"
-                    type="datetime-local"
-                    :required="publishDateRequired"
-                    :aria-invalid="!!form.errors.publish_at"
-                    class="block w-full form-control px-3 py-2 text-text shadow-xs focus:border-primary focus:outline-none focus:ring-2 focus:ring-focus-ring"
-                />
+                <DatePicker id="publish_at" v-model="form.publish_at" type="datetime-local" :required="publishDateRequired" :invalid="!!form.errors.publish_at" />
             </FormGroup>
 
             <FormGroup
@@ -78,13 +72,7 @@ defineEmits(['submit']);
                 helper-text="Optional. The announcement leaves the portal at this time."
                 :error="form.errors.expires_at"
             >
-                <input
-                    id="expires_at"
-                    v-model="form.expires_at"
-                    type="datetime-local"
-                    :aria-invalid="!!form.errors.expires_at"
-                    class="block w-full form-control px-3 py-2 text-text shadow-xs focus:border-primary focus:outline-none focus:ring-2 focus:ring-focus-ring"
-                />
+                <DatePicker id="expires_at" v-model="form.expires_at" type="datetime-local" :invalid="!!form.errors.expires_at" clearable />
             </FormGroup>
         </div>
 

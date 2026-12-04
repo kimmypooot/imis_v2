@@ -1,4 +1,5 @@
 <script setup>
+import DatePicker from '@cscro8/ui/Components/Forms/DatePicker.vue';
 import Badge from '@cscro8/ui/Components/UI/Badge.vue';
 import Button from '@cscro8/ui/Components/UI/Button.vue';
 import { ref } from 'vue';
@@ -100,11 +101,11 @@ const columns = [
             </div>
             <div class="lg:col-span-2">
                 <label for="filter-from" class="mb-1 block text-xs font-medium text-text-muted">From</label>
-                <input id="filter-from" v-model="fromDate" type="date" class="block w-full form-control px-3 py-2" />
+                <DatePicker id="filter-from" v-model="fromDate" type="date" clearable />
             </div>
             <div class="lg:col-span-2">
                 <label for="filter-to" class="mb-1 block text-xs font-medium text-text-muted">To</label>
-                <input id="filter-to" v-model="toDate" type="date" class="block w-full form-control px-3 py-2" />
+                <DatePicker id="filter-to" v-model="toDate" type="date" clearable />
             </div>
             <div class="flex items-end gap-2 lg:col-span-2">
                 <Button type="submit" icon="funnel">Apply filters</Button>

@@ -1,4 +1,5 @@
 <script setup>
+import DatePicker from '@cscro8/ui/Components/Forms/DatePicker.vue';
 import { computed, watch } from 'vue';
 import { useForm } from '@inertiajs/vue3';
 import Card from '@cscro8/ui/Components/UI/Card.vue';
@@ -312,7 +313,7 @@ const printNew = () => save(() => form.post(props.generateUrl, { preserveScroll:
             <Card title="Unmarried children below 18 living in your household" icon="users" :description="`Age as of ${saln.reckoning_date}. Include dependent children living apart while studying. The form has 3 lines; more continue on a separate sheet.`">
                 <div v-for="(child, i) in s.children" :key="i" class="mb-2 grid items-end gap-2 sm:grid-cols-[1fr_11rem_6rem_auto]">
                     <div><InputLabel :for="`c-name-${i}`">Name</InputLabel><input :id="`c-name-${i}`" v-model="child.name" class="form-control mt-1 block w-full px-3 py-2" :aria-invalid="!!err(`children.${i}.name`)" /><InputError :message="err(`children.${i}.name`)" /></div>
-                    <div><InputLabel :for="`c-born-${i}`">Date of birth</InputLabel><input :id="`c-born-${i}`" :value="child.birth_date" type="date" class="form-control mt-1 block w-full px-3 py-2" @input="setBirthDate(child, $event.target.value)" :aria-invalid="!!err(`children.${i}.birth_date`)" /><InputError :message="err(`children.${i}.birth_date`)" /></div>
+                    <div><InputLabel :for="`c-born-${i}`">Date of birth</InputLabel><DatePicker :id="`c-born-${i}`" :model-value="child.birth_date" @update:model-value="setBirthDate(child, $event)" type="date" :invalid="!!err(`children.${i}.birth_date`)" clearable /><InputError :message="err(`children.${i}.birth_date`)" /></div>
                     <div><InputLabel :for="`c-age-${i}`">Age</InputLabel><input :id="`c-age-${i}`" v-model="child.age" type="number" min="0" max="17" class="form-control mt-1 block w-full px-3 py-2" :aria-invalid="!!err(`children.${i}.age`)" /><InputError :message="err(`children.${i}.age`)" /></div>
                     <ActionButton icon="trash" tone="danger" :label="`Remove ${child.name || 'this child'}`" class="mb-1.5" @click="s.children.splice(i, 1)" />
                 </div>
@@ -512,7 +513,7 @@ const printNew = () => save(() => form.post(props.generateUrl, { preserveScroll:
                 <div class="grid gap-4 sm:grid-cols-3">
                     <div><InputLabel for="id-type">Government-issued ID</InputLabel><input id="id-type" v-model="s.government_id.type" class="form-control mt-1 block w-full px-3 py-2" placeholder="e.g. UMID, passport" :aria-invalid="!!err('government_id.type')" /><InputError :message="err('government_id.type')" /></div>
                     <div><InputLabel for="id-number">ID number</InputLabel><input id="id-number" v-model="s.government_id.number" class="form-control mt-1 block w-full px-3 py-2" :aria-invalid="!!err('government_id.number')" /><InputError :message="err('government_id.number')" /></div>
-                    <div><InputLabel for="id-issued">Date issued</InputLabel><input id="id-issued" v-model="s.government_id.issued_on" type="date" class="form-control mt-1 block w-full px-3 py-2" :aria-invalid="!!err('government_id.issued_on')" /><InputError :message="err('government_id.issued_on')" /></div>
+                    <div><InputLabel for="id-issued">Date issued</InputLabel><DatePicker id="id-issued" v-model="s.government_id.issued_on" type="date" :invalid="!!err('government_id.issued_on')" clearable /><InputError :message="err('government_id.issued_on')" /></div>
                 </div>
                 <fieldset class="mt-5">
                     <legend class="text-sm font-medium text-text">You will swear to it</legend>

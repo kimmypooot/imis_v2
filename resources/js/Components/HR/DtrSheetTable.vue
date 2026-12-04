@@ -1,4 +1,5 @@
 <script setup>
+import DatePicker from '@cscro8/ui/Components/Forms/DatePicker.vue';
 import ActionButton from '@cscro8/ui/Components/UI/ActionButton.vue';
 import { formatCalendarDate } from '../../Utils/datetime';
 
@@ -104,13 +105,13 @@ const summary = [
                             <span class="ml-1 text-xs text-text-muted">{{ dayName(row.date) }}</span>
                         </td>
                         <td class="px-3 py-1.5 tabular-nums">
-                            <input v-if="editable(row)" v-model="drafts[row.date].in" type="time" :disabled="hasHours(row)" class="filter-control w-36 disabled:opacity-50" :aria-label="`Time in for ${formatCalendarDate(row.date)}`" />
+                            <DatePicker v-if="editable(row)" v-model="drafts[row.date].in" type="time" :disabled="hasHours(row)" :aria-label="`Time in for ${formatCalendarDate(row.date)}`" clearable class="w-36" />
                             <template v-else>{{ time(row.in) }}</template>
                         </td>
                         <td class="px-3 py-1.5 tabular-nums">{{ time(row.break_out) }}</td>
                         <td class="px-3 py-1.5 tabular-nums">{{ time(row.break_in) }}</td>
                         <td class="px-3 py-1.5 tabular-nums">
-                            <input v-if="editable(row)" v-model="drafts[row.date].out" type="time" :disabled="hasHours(row)" class="filter-control w-36 disabled:opacity-50" :aria-label="`Time out for ${formatCalendarDate(row.date)}`" />
+                            <DatePicker v-if="editable(row)" v-model="drafts[row.date].out" type="time" :disabled="hasHours(row)" :aria-label="`Time out for ${formatCalendarDate(row.date)}`" clearable class="w-36" />
                             <template v-else>{{ time(row.out) }}</template>
                         </td>
                         <td v-if="editing" class="px-3 py-1.5">

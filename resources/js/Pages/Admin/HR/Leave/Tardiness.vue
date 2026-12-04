@@ -1,4 +1,5 @@
 <script setup>
+import DatePicker from '@cscro8/ui/Components/Forms/DatePicker.vue';
 import InputLabel from '@cscro8/ui/Components/Forms/InputLabel.vue';
 import { computed, ref } from 'vue';
 import { Head, router, useForm } from '@inertiajs/vue3';
@@ -49,7 +50,7 @@ const minuteBlocks = computed(() => {
 
 const hm = (minutes) => (minutes ? `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, '0')}` : '—');
 const days = (value) => Number(value).toFixed(3);
-const changeMonth = (event) => event.target.value && router.get('/admin/hr/leave/tardiness', { month: event.target.value }, { preserveScroll: true });
+const changeMonth = (value) => value && router.get('/admin/hr/leave/tardiness', { month: value }, { preserveScroll: true });
 
 const charging = ref(null);
 const charge = useForm({ employee_id: '', month: props.month, charge: 'VL', health_certified: false, post_anyway: false });
@@ -132,7 +133,7 @@ const columns = computed(() => [
         <template #actions>
             <label class="flex items-center gap-2 text-sm text-text">
                 Month
-                <input type="month" class="filter-control" :value="month" aria-label="Month" @change="changeMonth" />
+                <DatePicker :model-value="month" @update:model-value="changeMonth" type="month" aria-label="Month" class="w-44" />
             </label>
         </template>
     </PageHeader>

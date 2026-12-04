@@ -1,4 +1,5 @@
 <script setup>
+import DatePicker from '@cscro8/ui/Components/Forms/DatePicker.vue';
 import { computed, ref } from 'vue';
 import { Head, router, useForm } from '@inertiajs/vue3';
 import AdminLayout from '../../../../Layouts/AdminLayout.vue';
@@ -77,7 +78,7 @@ const state = (row) => (row.status === 'cancelled' ? { tone: 'neutral', label: '
     >
         <template #actions>
             <label class="sr-only" for="slips-month">Month</label>
-            <input id="slips-month" type="month" :value="filters.month" class="filter-control" @change="apply({ month: $event.target.value })" />
+            <DatePicker id="slips-month" :model-value="filters.month" @update:model-value="apply({ month: $event })" type="month" class="w-44" />
             <label class="sr-only" for="slips-status">Status</label>
             <select id="slips-status" :value="filters.status ?? ''" class="filter-control" @change="apply({ status: $event.target.value || null })">
                 <option value="">All slips</option>
@@ -116,12 +117,12 @@ const state = (row) => (row.status === 'cancelled' ? { tone: 'neutral', label: '
             <div class="grid grid-cols-2 gap-3">
                 <div>
                     <InputLabel for="guard-out" required>Time out</InputLabel>
-                    <input id="guard-out" v-model="guard.actual_time_out" type="time" required class="form-control mt-1 block w-full px-3 py-2" />
+                    <DatePicker id="guard-out" v-model="guard.actual_time_out" type="time" required />
                     <InputError :message="guard.errors.actual_time_out" />
                 </div>
                 <div>
                     <InputLabel for="guard-in" required>Time in</InputLabel>
-                    <input id="guard-in" v-model="guard.actual_time_in" type="time" required class="form-control mt-1 block w-full px-3 py-2" />
+                    <DatePicker id="guard-in" v-model="guard.actual_time_in" type="time" required />
                     <InputError :message="guard.errors.actual_time_in" />
                 </div>
             </div>

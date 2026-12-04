@@ -1,4 +1,5 @@
 <script setup>
+import DatePicker from '@cscro8/ui/Components/Forms/DatePicker.vue';
 import { computed } from 'vue';
 import { Head, router, useForm } from '@inertiajs/vue3';
 import PortalLayout from '../../Layouts/PortalLayout.vue';
@@ -85,11 +86,20 @@ const columns = [
                             :options="[{ value: 'male', label: 'Male' }, { value: 'female', label: 'Female' }]"
                             placeholder="— Select —"
                         />
+                        <DatePicker
+                            v-else-if="selected.type === 'date'"
+                            id="correction-value"
+                            v-model="form.proposed_value"
+                            type="date"
+                            :start-date="/^\d{4}-\d{2}-\d{2}$/.test(currentValue ?? '') ? currentValue : null"
+                            class="mt-1"
+                            :invalid="!!form.errors.proposed_value"
+                        />
                         <input
                             v-else
                             id="correction-value"
                             v-model="form.proposed_value"
-                            :type="selected.type === 'date' ? 'date' : selected.type === 'email' ? 'email' : 'text'"
+                            :type="selected.type === 'email' ? 'email' : 'text'"
                             maxlength="255"
                             class="mt-1 block w-full form-control px-3 py-2 text-text focus:border-primary focus:outline-none focus:ring-2 focus:ring-focus-ring"
                         />

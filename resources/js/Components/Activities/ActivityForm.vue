@@ -1,4 +1,5 @@
 <script setup>
+import DatePicker from '@cscro8/ui/Components/Forms/DatePicker.vue';
 import { computed, watch } from 'vue';
 import { useForm } from '@inertiajs/vue3';
 import Modal from '@cscro8/ui/Components/Feedback/Modal.vue';
@@ -255,15 +256,15 @@ const title = computed(() => (editing.value ? `Edit â€œ${props.activity.title}â€
                 </fieldset>
 
                 <FormGroup v-if="form.when === 'month'" id="activity-month" label="Month" required :error="form.errors.month || form.errors.year">
-                    <input id="activity-month" v-model="form.month_value" type="month" required class="block w-full form-control px-3 py-2" :aria-invalid="!!(form.errors.month || form.errors.year)" />
+                    <DatePicker id="activity-month" v-model="form.month_value" type="month" required :invalid="!!(form.errors.month || form.errors.year)" />
                 </FormGroup>
 
                 <div v-else class="grid gap-4 sm:grid-cols-2">
                     <FormGroup id="activity-starts-on" :label="repeating ? 'First date' : 'Date'" required :error="form.errors.starts_on">
-                        <input id="activity-starts-on" v-model="form.starts_on" type="date" required class="block w-full form-control px-3 py-2" :aria-invalid="!!form.errors.starts_on" />
+                        <DatePicker id="activity-starts-on" v-model="form.starts_on" type="date" required :invalid="!!form.errors.starts_on" />
                     </FormGroup>
                     <FormGroup v-if="!repeating" id="activity-ends-on" label="Last date" helper-text="For an activity over several days." :error="form.errors.ends_on">
-                        <input id="activity-ends-on" v-model="form.ends_on" type="date" :min="form.starts_on || undefined" class="block w-full form-control px-3 py-2" :aria-invalid="!!form.errors.ends_on" />
+                        <DatePicker id="activity-ends-on" v-model="form.ends_on" type="date" :min="form.starts_on || undefined" :invalid="!!form.errors.ends_on" clearable />
                     </FormGroup>
                 </div>
             </template>
@@ -272,10 +273,10 @@ const title = computed(() => (editing.value ? `Edit â€œ${props.activity.title}â€
                 <Checkbox id="activity-all-day" v-model="form.all_day" label="Whole day" />
                 <div v-if="!form.all_day" class="grid gap-4 sm:grid-cols-2">
                     <FormGroup id="activity-starts-at" label="Start time" :error="form.errors.starts_at">
-                        <input id="activity-starts-at" v-model="form.starts_at" type="time" class="block w-full form-control px-3 py-2" :aria-invalid="!!form.errors.starts_at" />
+                        <DatePicker id="activity-starts-at" v-model="form.starts_at" type="time" :invalid="!!form.errors.starts_at" clearable />
                     </FormGroup>
                     <FormGroup id="activity-ends-at" label="End time" helper-text="Leave empty for â€œonwardsâ€." :error="form.errors.ends_at">
-                        <input id="activity-ends-at" v-model="form.ends_at" type="time" class="block w-full form-control px-3 py-2" :aria-invalid="!!form.errors.ends_at" />
+                        <DatePicker id="activity-ends-at" v-model="form.ends_at" type="time" :invalid="!!form.errors.ends_at" clearable />
                     </FormGroup>
                 </div>
             </div>
@@ -360,7 +361,7 @@ const title = computed(() => (editing.value ? `Edit â€œ${props.activity.title}â€
                     </div>
 
                     <FormGroup id="repeat-until" label="Until" helper-text="Up to 31 December; the end of the year when left empty." :error="form.errors['repeat.until']">
-                        <input id="repeat-until" v-model="form.repeat.until" type="date" :min="form.starts_on || undefined" class="block w-full form-control px-3 py-2" />
+                        <DatePicker id="repeat-until" v-model="form.repeat.until" type="date" :min="form.starts_on || undefined" clearable />
                     </FormGroup>
                     <Checkbox id="repeat-skip-holidays" v-model="form.repeat.skip_holidays" label="Skip holidays that are days off" />
                 </template>
