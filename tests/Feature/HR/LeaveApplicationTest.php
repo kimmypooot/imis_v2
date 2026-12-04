@@ -21,6 +21,7 @@ use App\Support\HR\Leave\LeaveApplications;
 use App\Support\HR\Leave\LeaveCredits;
 use App\Support\HR\Leave\LeaveForm;
 use App\Support\Settings\Settings;
+use App\Support\Settings\SettingsSnapshot;
 use Database\Seeders\LeaveTypeSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -52,6 +53,8 @@ class LeaveApplicationTest extends TestCase
 
         // These tests are about the approval chain inside IMIS, not the paper process.
         Cache::forever(Settings::CACHE_KEY, [...Settings::all(), 'leave_approval_mode' => 'system']);
+        // The settings seen so far this request were read before the line above.
+        app(SettingsSnapshot::class)->values = null;
 
         Storage::fake('local');
         $this->travelTo('2026-06-01 09:00:00');

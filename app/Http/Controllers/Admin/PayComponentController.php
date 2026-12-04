@@ -24,10 +24,13 @@ class PayComponentController extends Controller
     {
         $this->authorize('viewAny', PayrollRun::class);
 
+        $components = PayComponent::query()->ordered()->get();
+        $inUse = $profiles->componentsInUse($components->modelKeys());
+
         return Inertia::render('Admin/HR/Payroll/Components', [
-            'components' => PayComponent::query()->ordered()->get()->map(fn (PayComponent $component) => [
+            'components' => $components->map(fn (PayComponent $component) => [
                 ...$profiles->presentComponent($component),
-                'in_use' => $profiles->componentInUse($component),
+                'in_use' => isset($inUse[$component->id]),
             ]),
             'kinds' => PayComponentKind::options(),
             'methods' => PayComputation::options(),

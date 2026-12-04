@@ -84,6 +84,28 @@ class PayProfiles
             || PayrollLine::query()->where('pay_component_id', $component->id)->exists();
     }
 
+    /**
+     * The components (of the given ids) that are on a pay profile, a loan or a
+     * payroll line, from three queries however many there are, as the ids that
+     * are in use. The one-at-a-time check is componentInUse().
+     *
+     * @param  iterable<int, int>  $componentIds
+     * @return array<int, true> in-use component id => true
+     */
+    public function componentsInUse(iterable $componentIds): array
+    {
+        $ids = collect($componentIds)->all();
+        if ($ids === []) {
+            return [];
+        }
+
+        return collect([EmployeePayItem::class, EmployeeLoan::class, PayrollLine::class])
+            ->flatMap(fn (string $model) => $model::query()->whereIn('pay_component_id', $ids)->distinct()->pluck('pay_component_id'))
+            ->unique()
+            ->mapWithKeys(fn ($id) => [(int) $id => true])
+            ->all();
+    }
+
     public function deleteComponent(PayComponent $component): void
     {
         if ($this->componentInUse($component)) {

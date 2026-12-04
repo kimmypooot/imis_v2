@@ -54,6 +54,7 @@ use App\Support\Legacy\LegacyBridge;
 use App\Support\Mail\EmailTemplates;
 use App\Support\Security\PasskeySignIn;
 use App\Support\Security\SecurityPolicy;
+use App\Support\Settings\SettingsSnapshot;
 use App\Support\System\ScheduleMonitor;
 use App\Support\System\SlowQueryRecorder;
 use Illuminate\Auth\Notifications\ResetPassword;
@@ -111,6 +112,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
+        // Settings read once per request or queued job (see SettingsSnapshot).
+        $this->app->scoped(SettingsSnapshot::class);
+
         // One instance, so its query listener is added once rather than per request.
         $this->app->singleton(RecordSlowRequests::class);
     }

@@ -79,9 +79,10 @@ class TardinessDeductions
         $records = $this->record->buildMany($employees, $from, $to);
         $habituals = $this->habitual->evaluateMany($employees, $from, array_map(fn (array $built) => $built['days'], $records));
         $postedCharges = $this->activeFor($employees->pluck('id')->all(), $from);
+        $vacationBalances = $vacation ? $this->credits->balancesOf($employees->pluck('id')->all(), $vacation, $to) : [];
 
         return $employees
-            ->map(function (Employee $employee) use ($to, $vacation, $cardThrough, $key, $records, $habituals, $postedCharges) {
+            ->map(function (Employee $employee) use ($vacation, $cardThrough, $key, $records, $habituals, $postedCharges, $vacationBalances) {
                 $built = $records[$employee->id];
                 $totals = $built['totals'];
                 $minutes = $totals['late_minutes'] + $totals['undertime_minutes'];
@@ -96,7 +97,7 @@ class TardinessDeductions
                 $entered = $built['days']->filter(fn (array $day) => $day['adjustment']['by_employee'] ?? false)->values();
 
                 $days = $this->conversion->days($minutes);
-                $available = $vacation ? max(0.0, $this->credits->balance($employee, $vacation, $to)) : 0.0;
+                $available = $vacation ? max(0.0, $vacationBalances[$employee->id] ?? 0.0) : 0.0;
 
                 return [
                     'employee_id' => $employee->id,

@@ -36,6 +36,9 @@ use Illuminate\Validation\ValidationException;
  */
 class LeaveCredits
 {
+    /** @var Collection<int, LeaveType>|null */
+    private ?Collection $creditTypes = null;
+
     // ── Balances ─────────────────────────────────────────────────────
 
     public function balance(Employee $employee, LeaveType $type, ?Carbon $asOf = null): float
@@ -44,6 +47,30 @@ class LeaveCredits
             ->where('leave_type_id', $type->creditType()->id)
             ->whereDate('entry_date', '<=', $asOf ?? today())
             ->sum('amount'), 3);
+    }
+
+    /**
+     * The balance of one type for many people, as of a date, from one query
+     * (balance() for each would be one per person).
+     *
+     * @param  array<int, int>  $employeeIds
+     * @return array<int, float> employee id => balance (0 for those with no entries)
+     */
+    public function balancesOf(array $employeeIds, LeaveType $type, ?Carbon $asOf = null): array
+    {
+        if ($employeeIds === []) {
+            return [];
+        }
+
+        $sums = LeaveLedgerEntry::query()
+            ->whereIn('employee_id', $employeeIds)
+            ->where('leave_type_id', $type->creditType()->id)
+            ->whereDate('entry_date', '<=', $asOf ?? today())
+            ->selectRaw('employee_id, SUM(amount) as total')
+            ->groupBy('employee_id')
+            ->pluck('total', 'employee_id');
+
+        return collect($employeeIds)->mapWithKeys(fn ($id) => [$id => round((float) ($sums[$id] ?? 0), 3)])->all();
     }
 
     /**
@@ -148,7 +175,8 @@ class LeaveCredits
      */
     public function creditTypes(): Collection
     {
-        return LeaveType::query()->active()->ordered()->get()->filter(fn (LeaveType $type) => $type->hasCredits())->values();
+        // Read once per instance: a page that shows many people's balances asks for it for each one.
+        return $this->creditTypes ??= LeaveType::query()->active()->ordered()->get()->filter(fn (LeaveType $type) => $type->hasCredits())->values();
     }
 
     /**

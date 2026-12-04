@@ -29,6 +29,23 @@ class Settings
      */
     public static function all(): array
     {
+        $snapshot = app(SettingsSnapshot::class);
+
+        if ($snapshot->values !== null) {
+            return $snapshot->values;
+        }
+
+        // Not remembered before migrations have run: the table may appear in this very process.
+        $values = self::load();
+
+        return $values === null ? [] : $snapshot->values = $values;
+    }
+
+    /**
+     * @return array<string, string|int|bool|null>|null null when there is no settings table yet
+     */
+    private static function load(): ?array
+    {
         $cached = Cache::get(self::CACHE_KEY);
 
         if (is_array($cached)) {
@@ -38,7 +55,7 @@ class Settings
         // Before migrations have run (fresh install), every setting reads
         // as its default — and that empty result is not cached.
         if (! Schema::hasTable('settings')) {
-            return [];
+            return null;
         }
 
         return Cache::rememberForever(
@@ -52,6 +69,7 @@ class Settings
 
     public static function flush(): void
     {
+        app(SettingsSnapshot::class)->values = null;
         Cache::forget(self::CACHE_KEY);
     }
 }

@@ -201,17 +201,44 @@ class Loans
      */
     public function presentMany(Collection $loans, bool $withSchedule = false): Collection
     {
-        $paid = $this->paidThroughPayroll($loans->pluck('id')->all());
+        $ids = $loans->pluck('id')->all();
+        $paid = $this->paidThroughPayroll($ids);
+        $installments = $this->installmentsPaid($ids);
+        $withLines = $ids === [] ? collect() : PayrollLine::query()->whereIn('employee_loan_id', $ids)->distinct()->pluck('employee_loan_id')->flip();
 
-        return $loans->map(fn (EmployeeLoan $loan) => $this->present($loan, (float) ($paid[$loan->id] ?? 0), $withSchedule));
+        return $loans->map(fn (EmployeeLoan $loan) => $this->present($loan, (float) ($paid[$loan->id] ?? 0), $withSchedule, (int) ($installments[$loan->id] ?? 0), $withLines->has($loan->id)));
+    }
+
+    /**
+     * How many installments each loan has had taken through finalized payrolls
+     * (one query for many).
+     *
+     * @param  array<int, int>  $loanIds
+     * @return Collection<int, int>
+     */
+    private function installmentsPaid(array $loanIds): Collection
+    {
+        if ($loanIds === []) {
+            return collect();
+        }
+
+        return PayrollLine::query()
+            ->whereIn('employee_loan_id', $loanIds)
+            ->whereHas('entry', fn ($query) => $query->whereNull('cancelled_at'))
+            ->whereHas('entry.run', fn ($query) => $query->where('status', PayrollRunStatus::Finalized->value))
+            ->selectRaw('employee_loan_id, COUNT(*) as installments')
+            ->groupBy('employee_loan_id')
+            ->pluck('installments', 'employee_loan_id');
     }
 
     /**
      * @return array<string, mixed>
      */
-    public function present(EmployeeLoan $loan, ?float $paidThroughPayroll = null, bool $withSchedule = false): array
+    public function present(EmployeeLoan $loan, ?float $paidThroughPayroll = null, bool $withSchedule = false, ?int $installmentsPaid = null, ?bool $hasPayrollLines = null): array
     {
         $paidThroughPayroll ??= (float) ($this->paidThroughPayroll([$loan->id])[$loan->id] ?? 0);
+        $installmentsPaid ??= (int) ($this->installmentsPaid([$loan->id])[$loan->id] ?? 0);
+        $hasPayrollLines ??= $loan->payrollLines()->exists();
         $balance = $this->balance($loan, $paidThroughPayroll);
         $amortization = (float) $loan->monthly_amortization;
         $status = $this->status($loan, $balance);
@@ -234,15 +261,13 @@ class Loans
             'paid' => round((float) $loan->paid_before + $paidThroughPayroll, 2),
             'balance' => $balance,
             'months_left' => $amortization > 0 ? (int) ceil($balance / $amortization) : null,
-            'installments_paid' => $loan->payrollLines()
-                ->whereHas('entry', fn ($query) => $query->whereNull('cancelled_at'))
-                ->whereHas('entry.run', fn ($query) => $query->where('status', PayrollRunStatus::Finalized->value))->count(),
+            'installments_paid' => $installmentsPaid,
             'status' => $status,
             'status_label' => $this->statusLabel($status),
             'stopped_on' => $loan->stopped_on?->toDateString(),
             'cancelled_on' => $loan->cancelled_on?->toDateString(),
             'remarks' => $loan->remarks,
-            'deletable' => ! $loan->payrollLines()->exists(),
+            'deletable' => ! $hasPayrollLines,
             'expected_end' => $schedule['expected_end'] ?? null,
             'schedule' => $schedule,
         ];
