@@ -1,17 +1,25 @@
 <script setup>
-import { nextTick, ref } from 'vue';
+import { defineAsyncComponent, nextTick, ref } from 'vue';
 import Icon from '@cscro8/ui/Components/UI/Icon.vue';
 import Tabs from '@cscro8/ui/Components/UI/Tabs.vue';
 import Tooltip from '@cscro8/ui/Components/UI/Tooltip.vue';
 import EmptyState from '@cscro8/ui/Components/UI/EmptyState.vue';
+import LoadingState from '@cscro8/ui/Components/UI/LoadingState.vue';
 import AnnouncementBody from './AnnouncementBody.vue';
 
 /**
- * The announcement body field: a formatting toolbar over a plain textarea,
- * and a Preview tab that renders exactly what the portal will show. The
- * toolbar only types the formatting marks of Utils/announcementMarkup.js
- * into the text, so the stored body stays plain text.
+ * The announcement body field: a formatting toolbar over a plain textarea
+ * (Write), a visual editor (Visual) and a Preview tab that renders exactly
+ * what the portal will show. Both ways of writing only produce the formatting
+ * marks of Utils/announcementMarkup.js, so the stored body stays plain text.
+ * The visual editor is downloaded only when its tab is first opened.
  */
+const VisualEditor = defineAsyncComponent({
+    loader: () => import('./AnnouncementVisualEditor.vue'),
+    loadingComponent: LoadingState,
+    delay: 150,
+});
+
 const model = defineModel({ type: String, default: '' });
 
 defineProps({
@@ -128,6 +136,7 @@ const help = [
             v-model="tab"
             :tabs="[
                 { key: 'write', label: 'Write', icon: 'pencil' },
+                { key: 'visual', label: 'Visual', icon: 'documentText' },
                 { key: 'preview', label: 'Preview', icon: 'eye' },
             ]"
         >
@@ -178,6 +187,10 @@ const help = [
                         @keydown="onKeydown"
                     />
                 </div>
+            </template>
+
+            <template #visual>
+                <VisualEditor v-if="tab === 'visual'" :id="`${id}-visual`" v-model="model" :invalid="invalid" :described-by="describedBy" />
             </template>
 
             <template #preview>
