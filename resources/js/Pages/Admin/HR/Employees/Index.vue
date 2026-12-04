@@ -48,6 +48,7 @@ const columns = [
         label: 'Office',
         value: (employee) => [employee.user.unit, ...employee.user.concurrent_units.map((unit) => `${unit.capacity} of ${unit.office}`)].filter(Boolean).join('; '),
     },
+    { key: 'pwd', label: 'PWD', value: (employee) => (employee.is_pwd ? 'Yes' : 'No'), hidden: true },
     { key: 'employment_status_label', label: 'Status' },
     { key: 'csc_years', label: 'Years in CSC', align: 'right', value: (employee) => employee.csc_service?.years ?? '' },
     { key: 'service', label: 'Service', value: (employee) => (employee.separated ? 'Separated' : 'In Service'), hidden: true },
@@ -176,6 +177,7 @@ const visible = computed(() =>
             <template #cell-name="{ row }">
                 <PersonCell :name="row.user.list_name" :photo-url="row.user.profile_photo_url" :subtitle="splitPositionTitle(row.user.position).main || null">
                     <div v-if="splitPositionTitle(row.user.position).aside" class="text-xs text-text-muted">{{ splitPositionTitle(row.user.position).aside }}</div>
+                    <StatusBadge v-if="row.is_pwd" class="mt-1" status="info" label="PWD" />
                 </PersonCell>
             </template>
             <template #cell-employee_number="{ row }">

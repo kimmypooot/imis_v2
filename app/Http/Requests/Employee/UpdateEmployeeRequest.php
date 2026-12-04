@@ -34,6 +34,9 @@ class UpdateEmployeeRequest extends FormRequest
             'employee_number' => ['nullable', 'string', 'max:30', Rule::unique('employees', 'employee_number')->ignore($employee)],
             // The number their fingerprint or face is enrolled under on the biometric device (1 to 6 digits), which is how their punches find them.
             'biometric_id' => ['nullable', 'string', 'regex:/^\d{1,6}$/', Rule::unique('employees', 'biometric_id')->ignore($employee)],
+            'is_pwd' => ['boolean'],
+            // The PWD ID, kept only for a person with disability (see employmentData()).
+            'pwd_id_number' => ['nullable', 'string', 'max:50'],
             // Optional: a record can exist before HR knows it ("Not set").
             'employment_status' => ['nullable', new Enum(EmploymentStatus::class)],
             'original_appointment_date' => ['nullable', 'date', 'before_or_equal:today'],
@@ -57,6 +60,10 @@ class UpdateEmployeeRequest extends FormRequest
     public function employmentData(): array
     {
         $data = collect($this->validated())->only(array_keys(self::employmentRules()))->all();
+
+        if (! ($data['is_pwd'] ?? false)) {
+            $data['pwd_id_number'] = null;
+        }
 
         if (blank($data['separation_date'] ?? null)) {
             $data['separation_reason'] = null;
@@ -82,6 +89,8 @@ class UpdateEmployeeRequest extends FormRequest
             'user_id' => 'employee',
             'employee_number' => 'employee number',
             'biometric_id' => 'biometric ID',
+            'is_pwd' => 'PWD',
+            'pwd_id_number' => 'PWD ID number',
             'employment_status' => 'employment status',
             'original_appointment_date' => 'original appointment date',
             'csc_entry_date' => 'date entered the CSC',

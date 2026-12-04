@@ -11,6 +11,7 @@ use App\Models\User;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
@@ -192,6 +193,28 @@ class EmployeeRecordTest extends TestCase
         $this->assertSame('permanent', $employee->employment_status->value);
         $this->assertSame($ownerId, $employee->user_id);
         $this->assertDatabaseHas('audit_logs', ['event' => 'employee.updated', 'target_id' => $employee->id]);
+    }
+
+    public function test_hr_marks_a_pwd_and_the_id_number_is_encrypted_and_dropped_when_unmarked(): void
+    {
+        $employee = Employee::factory()->create();
+        $hr = $this->userWith(['employees.view', 'employees.update']);
+        $url = "/admin/hr/employees/{$employee->id}";
+
+        $this->actingAs($hr)->put($url, ['is_pwd' => true, 'pwd_id_number' => 'PWD-0042'])->assertRedirect();
+
+        $employee->refresh();
+        $this->assertTrue($employee->is_pwd);
+        $this->assertSame('PWD-0042', $employee->pwd_id_number);
+        $this->assertNotSame('PWD-0042', DB::table('employees')->where('id', $employee->id)->value('pwd_id_number'));
+
+        $this->actingAs($hr)->get($url)->assertInertia(fn (Assert $page) => $page->where('employee.is_pwd', true)->where('employee.pwd_id_number', 'PWD-0042'));
+
+        $this->actingAs($hr)->put($url, ['is_pwd' => false, 'pwd_id_number' => 'PWD-0042'])->assertRedirect();
+
+        $employee->refresh();
+        $this->assertFalse($employee->is_pwd);
+        $this->assertNull($employee->pwd_id_number);
     }
 
     public function test_hr_edits_personal_information_without_users_update(): void

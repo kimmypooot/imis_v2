@@ -40,6 +40,8 @@ class Employee extends Model
     protected $fillable = [
         'employee_number',
         'biometric_id',
+        'is_pwd',
+        'pwd_id_number',
         'employment_status',
         'original_appointment_date',
         'csc_entry_date',
@@ -55,6 +57,8 @@ class Employee extends Model
             'original_appointment_date' => 'date:Y-m-d',
             'csc_entry_date' => 'date:Y-m-d',
             'separation_date' => 'date:Y-m-d',
+            'is_pwd' => 'boolean',
+            'pwd_id_number' => 'encrypted',
             // HR-6 leave settings (written by LeaveCredits::updateSettings).
             'is_solo_parent' => 'boolean',
             'solo_parent_id_number' => 'encrypted',

@@ -40,6 +40,7 @@ class HealthChecks
         ['pds_submissions', 'snapshot', 'signed PDS submissions'],
         ['pds_profiles', 'tin_no', 'PDS identity numbers'],
         ['employees', 'solo_parent_id_number', 'Solo Parent ID numbers'],
+        ['employees', 'pwd_id_number', 'PWD ID numbers'],
     ];
 
     /** Queued jobs waiting longer than this mean the worker is not keeping up (or not running). */

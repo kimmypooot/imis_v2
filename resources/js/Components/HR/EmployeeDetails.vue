@@ -58,6 +58,16 @@ const date = (value) => (value ? formatCalendarDate(value) : '—');
                     <dd class="mt-0.5 font-medium text-text">{{ show(employee.biometric_id) }}</dd>
                 </div>
                 <div>
+                    <dt class="text-text-muted">Person with disability</dt>
+                    <dd class="mt-0.5 font-medium text-text">
+                        <template v-if="employee.is_pwd">
+                            <StatusBadge status="info" label="PWD" />
+                            <span v-if="employee.pwd_id_number" class="ml-2 tabular-nums">ID {{ employee.pwd_id_number }}</span>
+                        </template>
+                        <template v-else>No</template>
+                    </dd>
+                </div>
+                <div>
                     <dt class="text-text-muted">Employment status</dt>
                     <dd class="mt-0.5 font-medium text-text">{{ employee.employment_status_label }}</dd>
                 </div>
