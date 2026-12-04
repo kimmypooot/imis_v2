@@ -8,9 +8,12 @@ use App\Models\Employee;
 use App\Models\EmployeeWorkSchedule;
 use App\Models\LeaveApplication;
 use App\Models\LeaveType;
+use App\Models\Setting;
 use App\Models\User;
 use App\Models\WorkSchedule;
 use App\Support\HR\Dtr\DtrSignatures;
+use App\Support\Settings\SettingRegistry;
+use App\Support\Settings\Settings;
 use Database\Seeders\LeaveTypeSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
@@ -33,6 +36,10 @@ class DtrSignaturesTest extends TestCase
         parent::setUp();
 
         Storage::fake('local');
+        // The e-signature is off by default (COA wants wet signatures); these tests cover it for when the policy changes.
+        SettingRegistry::sync();
+        Setting::query()->where('key', 'dtr_esignature')->update(['value' => '1']);
+        Settings::flush();
         Storage::disk('local')->put('signatures/mine.png', 'png');
         $this->employee = Employee::factory()->create();
         $this->employee->user->forceFill(['signature_path' => 'signatures/mine.png'])->save();

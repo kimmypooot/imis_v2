@@ -206,6 +206,14 @@ final class SettingRegistry
                 'description' => 'Punches dated before this in an uploaded biometric log are skipped (counted as "Before the start date") and never stored. Leave empty to keep every punch.',
                 'default' => null,
             ],
+            // DTR: COA requires wet signatures, so the DTR is generated (code and QR) and signed by hand.
+            'dtr_esignature' => [
+                'type' => SettingType::Boolean,
+                'group' => SettingGroup::HumanResources,
+                'label' => 'DTR: allow the e-signature',
+                'description' => 'Off (the default), the printed DTR carries a validation code and QR but no e-signature image, and employees sign it by hand (COA requires wet signatures). On, employees can choose to put their saved e-signature on the form they generate.',
+                'default' => false,
+            ],
             // Leave: who decides. On paper (the default), the form is printed, wet-signed and HRD records the decision; in IMIS, the old approval chain.
             'leave_approval_mode' => [
                 'type' => SettingType::Select,

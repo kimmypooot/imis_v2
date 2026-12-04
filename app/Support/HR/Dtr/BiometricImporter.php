@@ -34,8 +34,9 @@ class BiometricImporter
      *                           profile, to keep the table small. Left-out
      *                           punches return when the file is uploaded again
      *                           after the ID is added.
+     * @param  string|null  $month  The month being uploaded (Y-m): only its punches are kept, the rest of the file is counted as outside the month. Null keeps every month.
      */
-    public function import(string $path, string $originalName, User $uploader, bool $knownOnly = false): BiometricImport
+    public function import(string $path, string $originalName, User $uploader, bool $knownOnly = false, ?string $month = null): BiometricImport
     {
         $this->ignored = 0;
         $known = $knownOnly
@@ -44,14 +45,16 @@ class BiometricImporter
         // A device's whole history may come along; nothing before the DTR start date is ever used.
         $start = Settings::get('dtr_punches_from');
 
-        return DB::transaction(function () use ($path, $originalName, $uploader, $known, $start) {
+        return DB::transaction(function () use ($path, $originalName, $uploader, $known, $start, $month) {
             $import = BiometricImport::query()->create([
                 'user_id' => $uploader->id,
                 'file_name' => $originalName,
                 'file_hash' => hash_file('sha256', $path),
+                'import_month' => $month,
             ]);
 
             $skipped = 0;
+            $outside = 0;
             $before = 0;
             $read = 0;
             $new = 0;
@@ -63,6 +66,11 @@ class BiometricImporter
             foreach ($this->reader->stream($path, $skipped) as $punch) {
                 $read++;
 
+                if ($month !== null && substr((string) $punch['punched_at'], 0, 7) !== $month) {
+                    $outside++;
+
+                    continue;
+                }
                 if ($start && substr((string) $punch['punched_at'], 0, 10) < $start) {
                     $before++;
 
@@ -104,10 +112,11 @@ class BiometricImporter
             $import->update([
                 'rows_read' => $read,
                 'rows_new' => $new,
-                'rows_duplicate' => $read - $before - $this->ignored - $new,
+                'rows_duplicate' => $read - $outside - $before - $this->ignored - $new,
                 'rows_skipped' => $skipped,
                 'rows_ignored' => $this->ignored,
                 'rows_before_start' => $before,
+                'rows_outside_month' => $outside,
                 'new_by_month' => $byMonth,
                 'first_punch_at' => $first,
                 'last_punch_at' => $last,
@@ -124,14 +133,14 @@ class BiometricImporter
      * which are already on file. Per Biometric ID: whose it is, how many
      * punches, how many new, and the date range; plus the first lines.
      *
-     * @return array{counts: array{read: int, unreadable: int, before_start: int, left_out: int, already: int, new: int}, new_by_month: array<string, int>, months: list<array{month: string, punches: int, already: int, new: int, skipped: int}>, first_at: ?string, last_at: ?string, people: list<array<string, mixed>>, sample: list<array<string, mixed>>, sample_limit: int}
+     * @return array{counts: array{read: int, unreadable: int, outside_month: int, before_start: int, left_out: int, already: int, new: int}, new_by_month: array<string, int>, months: list<array{month: string, punches: int, already: int, new: int, skipped: int}>, first_at: ?string, last_at: ?string, people: list<array<string, mixed>>, sample: list<array<string, mixed>>, sample_limit: int}
      */
-    public function preview(string $path, bool $knownOnly = false): array
+    public function preview(string $path, bool $knownOnly = false, ?string $month = null): array
     {
         $names = Employee::query()->whereNotNull('biometric_id')->with('user:id,name')->get(['id', 'user_id', 'biometric_id'])
             ->mapWithKeys(fn (Employee $employee) => [(string) $employee->biometric_id => ['employee_id' => $employee->id, 'name' => $employee->user?->name]]);
         $start = Settings::get('dtr_punches_from');
-        $counts = ['read' => 0, 'unreadable' => 0, 'before_start' => 0, 'left_out' => 0, 'already' => 0, 'new' => 0];
+        $counts = ['read' => 0, 'unreadable' => 0, 'outside_month' => 0, 'before_start' => 0, 'left_out' => 0, 'already' => 0, 'new' => 0];
         $byMonth = [];
         $people = [];
         $sample = [];
@@ -185,6 +194,15 @@ class BiometricImporter
             $months[$monthKey] ??= ['month' => $monthKey, 'punches' => 0, 'already' => 0, 'new' => 0, 'skipped' => 0];
             $months[$monthKey]['punches']++;
 
+            if ($month !== null && $monthKey !== $month) {
+                $counts['outside_month']++;
+                $months[$monthKey]['skipped']++;
+                if (count($sample) < $sampleLimit) {
+                    $sample[] = [...$punch, 'status' => 'outside_month'];
+                }
+
+                continue;
+            }
             if ($start && substr($punch['punched_at'], 0, 10) < $start) {
                 $counts['before_start']++;
                 $months[$monthKey]['skipped']++;

@@ -20,6 +20,9 @@ const props = defineProps({
     // The chosen file; the dialog is open while this is set.
     file: { type: Object, default: null },
     knownOnly: { type: Boolean, default: true },
+    // The month being uploaded (Y-m) and its name: only its punches are stored.
+    month: { type: String, required: true },
+    monthLabel: { type: String, default: '' },
 });
 
 const emit = defineEmits(['close', 'upload']);
@@ -39,6 +42,7 @@ const load = async () => {
     const body = new FormData();
     body.append('file', props.file);
     body.append('known_only', props.knownOnly ? '1' : '0');
+    body.append('month', props.month);
     try {
         const response = await fetch('/admin/hr/dtr/import/preview', {
             method: 'POST',
@@ -70,6 +74,7 @@ const tiles = computed(() => [
     { label: 'New', value: counts.value.new, tone: 'text-success-fg' },
     { label: 'Already on file', value: counts.value.already },
     { label: 'Left out (no profile)', value: counts.value.left_out, hideZero: true },
+    { label: 'Not in the month', value: counts.value.outside_month, hideZero: true },
     { label: 'Before the start date', value: counts.value.before_start, hideZero: true },
     { label: 'Unreadable', value: counts.value.unreadable, tone: counts.value.unreadable ? 'text-warning-fg' : '' },
 ].filter((tile) => !(tile.hideZero && !tile.value)));
@@ -108,6 +113,7 @@ const sampleStatus = {
     new: { label: 'New', tone: 'success' },
     already: { label: 'Already on file', tone: 'neutral' },
     left_out: { label: 'Left out', tone: 'warning' },
+    outside_month: { label: 'Not in the month', tone: 'neutral' },
     before_start: { label: 'Before the start date', tone: 'neutral' },
 };
 const sampleColumns = [
@@ -135,7 +141,7 @@ const sampleColumns = [
                 </div>
             </dl>
 
-            <Alert v-if="!counts.new" tone="info">Nothing in this file is new: every punch is already on file or would be skipped.</Alert>
+            <Alert v-if="!counts.new" tone="info">Nothing in this file is new: every punch is already on file or would be skipped<template v-if="monthLabel"> (only {{ monthLabel }} is uploaded)</template>.</Alert>
 
             <section v-if="years.length" aria-labelledby="preview-months-title">
                 <h3 id="preview-months-title" class="text-sm font-semibold text-text">Month by month</h3>

@@ -7,6 +7,7 @@ use App\Models\DtrSignature;
 use App\Models\Employee;
 use App\Models\User;
 use App\Support\HR\Signatures;
+use App\Support\Settings\Settings;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -30,6 +31,12 @@ class DtrSignatures
         private readonly DailyTimeRecord $record = new DailyTimeRecord,
         private readonly DtrPeriods $periods = new DtrPeriods,
     ) {}
+
+    /** Whether the saved e-signature may go on a DTR (HR settings; off by default, as COA requires wet signatures). */
+    public static function eSignatureAllowed(): bool
+    {
+        return (bool) Settings::get('dtr_esignature');
+    }
 
     public function hashFor(Employee $employee, Carbon $from, Carbon $to): string
     {
@@ -85,6 +92,7 @@ class DtrSignatures
 
     public function sign(Employee $employee, User $user, Carbon $from, Carbon $to, bool $withSignature = true): DtrSignature
     {
+        $withSignature = $withSignature && self::eSignatureAllowed();
         $from = $from->copy()->startOfDay();
         $to = $to->copy()->startOfDay();
 

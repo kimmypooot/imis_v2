@@ -151,7 +151,7 @@ class DtrSheets
             'code' => $signature->code,
             'signed_at' => $signature->signed_at->toIso8601String(),
             'status' => $this->signatures->status($signature, $this->signatures->hashOf($employee, $from, $to, $record, $signatoryId)),
-            'image_url' => $signature->signature_path ? route('dtr.signatures.image', $signature) : null,
+            'image_url' => $signature->signature_path && DtrSignatures::eSignatureAllowed() ? route('dtr.signatures.image', $signature) : null,
             // From the configured address, so a QR printed on an intranet address still opens outside it.
             'verify_url' => rtrim((string) config('app.url'), '/').route('dtr.verify', $signature->code, false),
         ] : null;

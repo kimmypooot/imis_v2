@@ -1,4 +1,5 @@
 <script setup>
+import DatePicker from '@cscro8/ui/Components/Forms/DatePicker.vue';
 import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue';
 import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import PortalLayout from '../../Layouts/PortalLayout.vue';
@@ -32,6 +33,8 @@ const props = defineProps({
     sheets: { type: Array, required: true },
     hasRecord: { type: Boolean, required: true },
     hasSignature: { type: Boolean, default: false },
+    // HR settings: off, the printed DTR carries a code and QR only and is signed by hand (COA requires wet signatures).
+    esignatureAllowed: { type: Boolean, default: false },
     earliestEntry: { type: String, default: '' },
     // Months HRD already charged to leave credits: closed to your own entries.
     chargedMonths: { type: Array, default: () => [] },
@@ -39,7 +42,7 @@ const props = defineProps({
     signatoryOptions: { type: Array, default: () => [] },
 });
 
-const changeMonth = (event) => event.target.value && router.get('/my/dtr', { month: event.target.value }, { preserveScroll: true });
+const changeMonth = (value) => value && router.get('/my/dtr', { month: value }, { preserveScroll: true });
 const printUrl = (sheet) => `/my/dtr/print?from=${sheet.from}&to=${sheet.to}`;
 // The sheet whose "Print CS Form 48" is open, to choose a single or double DTR.
 const printing = ref(null);
@@ -209,7 +212,7 @@ const submit = () => form.post('/my/dtr/sign', { preserveScroll: true, onSuccess
         <template v-if="hasRecord" #actions>
             <label class="flex items-center gap-2 text-sm text-text">
                 Month
-                <input type="month" class="filter-control" :value="month" aria-label="Month" @change="changeMonth" />
+                <DatePicker :model-value="month" @update:model-value="changeMonth" type="month" aria-label="Month" class="w-44" />
             </label>
         </template>
     </PageHeader>
@@ -268,7 +271,7 @@ const submit = () => form.post('/my/dtr/sign', { preserveScroll: true, onSuccess
                 <span class="ml-2 text-text-muted">{{ formatDateTime(sheet.signature.signed_at) }} · code {{ sheet.signature.code }}</span>
                 <span v-if="sheet.signature.status !== 'valid'" class="ml-2 text-warning-fg">This sheet changed after you generated it (an HRD adjustment, or a different person to verify it). Review it and generate it again.</span>
             </p>
-            <p v-else-if="finished(sheet) && !hasSignature" class="mb-3 text-sm text-text-muted">
+            <p v-else-if="finished(sheet) && esignatureAllowed && !hasSignature" class="mb-3 text-sm text-text-muted">
                 To put your e-signature on this sheet, first <Link href="/my/employee-record" class="text-link hover:underline">save your e-signature</Link>. You can still generate it without one.
             </p>
             <p v-if="editingFrom === sheet.from" class="mb-3 rounded-md border border-info-border bg-info-bg px-3 py-2 text-sm text-text">
@@ -323,10 +326,10 @@ const submit = () => form.post('/my/dtr/sign', { preserveScroll: true, onSuccess
     <Modal :open="signing !== null" title="Generate your DTR" icon="pencil" tone="success" @close="signing = null">
         <form id="dtr-sign-form" class="space-y-3" @submit.prevent="submit">
             <p v-if="signing" class="text-sm text-text">
-                You are certifying on your honor that the {{ signing.period }} record above is a true and correct report of the hours of work you performed. A validation code and QR go on the printed form, with your saved e-signature if you choose. If HRD changes the sheet afterwards, the printed copy says it has changed.
+                You are certifying on your honor that the {{ signing.period }} record above is a true and correct report of the hours of work you performed. A validation code and QR go on the printed form{{ esignatureAllowed ? ', with your saved e-signature if you choose' : ', which you sign by hand' }}. If HRD changes the sheet afterwards, the printed copy says it has changed.
             </p>
-            <Checkbox v-if="hasSignature" id="dtr-use-signature" v-model="form.use_signature" label="Put my e-signature on the printed form" />
-            <p v-else class="text-xs text-text-muted">You have no saved e-signature, so the form prints without it. You can sign it by hand.</p>
+            <Checkbox v-if="esignatureAllowed && hasSignature" id="dtr-use-signature" v-model="form.use_signature" label="Put my e-signature on the printed form" />
+            <p v-else class="text-xs text-text-muted">{{ esignatureAllowed ? 'You have no saved e-signature, so the form prints without it. You can sign it by hand.' : 'Print the form and sign it by hand, as COA requires wet signatures.' }}</p>
             <TextInput id="dtr-sign-password" v-model="form.password" type="password" label="Your password" required autocomplete="current-password" :error="form.errors.password" />
             <InputError :message="form.errors.to || form.errors.from || form.errors.signature" />
         </form>

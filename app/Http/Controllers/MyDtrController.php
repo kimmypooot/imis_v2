@@ -229,7 +229,7 @@ class MyDtrController extends Controller
         $employee = $request->user()->employee;
 
         return Inertia::render('Portal/MyDtr', $employee
-            ? [...$sheets->forMonth($employee, $month), 'signatoryOptions' => $signatories->options($employee), 'earliestEntry' => DtrAdjustments::earliestEntry()->toDateString(), 'chargedMonths' => collect([DtrAdjustments::earliestEntry(), DtrAdjustments::earliestEntry()->addMonth(), today()])->filter(fn (Carbon $date) => DtrAdjustments::monthCharged($employee, $date))->map(fn (Carbon $date) => $date->format('Y-m'))->unique()->values()->all(), 'hasRecord' => true, 'hasSignature' => $request->user()->signature_path !== null]
+            ? [...$sheets->forMonth($employee, $month), 'signatoryOptions' => $signatories->options($employee), 'earliestEntry' => DtrAdjustments::earliestEntry()->toDateString(), 'chargedMonths' => collect([DtrAdjustments::earliestEntry(), DtrAdjustments::earliestEntry()->addMonth(), today()])->filter(fn (Carbon $date) => DtrAdjustments::monthCharged($employee, $date))->map(fn (Carbon $date) => $date->format('Y-m'))->unique()->values()->all(), 'hasRecord' => true, 'esignatureAllowed' => DtrSignatures::eSignatureAllowed(), 'hasSignature' => DtrSignatures::eSignatureAllowed() && $request->user()->signature_path !== null]
             : ['employee' => null, 'month' => $month->format('Y-m'), 'label' => $month->format('F Y'), 'sheets' => [], 'hasRecord' => false]);
     }
 }

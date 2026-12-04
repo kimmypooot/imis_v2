@@ -51,6 +51,8 @@ class BiometricImportController extends Controller
                     'rows_duplicate' => $import->rows_duplicate,
                     'rows_skipped' => $import->rows_skipped,
                     'rows_ignored' => $import->rows_ignored,
+                    'import_month' => $import->import_month,
+                    'rows_outside_month' => $import->rows_outside_month,
                     'rows_before_start' => $import->rows_before_start,
                     'new_by_month' => $import->new_by_month ?? [],
                     'first_punch_at' => $import->first_punch_at?->toDateTimeString(),
@@ -79,19 +81,19 @@ class BiometricImportController extends Controller
     {
         $this->authorize('manage', BiometricPunch::class);
 
-        $request->validate(['file' => ['required', 'file', 'extensions:dat,txt', 'max:5120'], 'known_only' => ['sometimes', 'boolean']], [], ['file' => 'attendance log']);
+        $request->validate(['file' => ['required', 'file', 'extensions:dat,txt', 'max:5120'], 'known_only' => ['sometimes', 'boolean'], 'month' => ['required', 'date_format:Y-m', 'before_or_equal:'.now()->format('Y-m')]], ['month.required' => 'Choose the month this log is for.'], ['file' => 'attendance log']);
 
-        return response()->json($importer->preview($request->file('file')->getRealPath(), $request->boolean('known_only')));
+        return response()->json($importer->preview($request->file('file')->getRealPath(), $request->boolean('known_only'), $request->string('month')->toString()));
     }
 
     public function store(Request $request, BiometricImporter $importer): RedirectResponse
     {
         $this->authorize('manage', BiometricPunch::class);
 
-        $request->validate(['file' => ['required', 'file', 'extensions:dat,txt', 'max:5120'], 'known_only' => ['sometimes', 'boolean']], [], ['file' => 'attendance log']);
+        $request->validate(['file' => ['required', 'file', 'extensions:dat,txt', 'max:5120'], 'known_only' => ['sometimes', 'boolean'], 'month' => ['required', 'date_format:Y-m', 'before_or_equal:'.now()->format('Y-m')]], ['month.required' => 'Choose the month this log is for.'], ['file' => 'attendance log']);
 
         $file = $request->file('file');
-        $import = $importer->import($file->getRealPath(), $file->getClientOriginalName(), $request->user(), $request->boolean('known_only'));
+        $import = $importer->import($file->getRealPath(), $file->getClientOriginalName(), $request->user(), $request->boolean('known_only'), $request->string('month')->toString());
         $ignored = $importer->ignored;
         $unmatched = $importer->unmatchedIds()->count();
 
@@ -115,6 +117,8 @@ class BiometricImportController extends Controller
             'rows_skipped' => $import->rows_skipped,
             'unmatched' => $unmatched,
             'ignored' => $ignored,
+            'month' => $import->import_month,
+            'outside_month' => $import->rows_outside_month,
             'before_start' => $import->rows_before_start,
             'new_by_month' => $import->new_by_month ?? [],
             'notified' => $notified,

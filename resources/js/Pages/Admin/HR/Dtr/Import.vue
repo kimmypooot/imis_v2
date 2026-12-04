@@ -1,4 +1,5 @@
 <script setup>
+import DatePicker from '@cscro8/ui/Components/Forms/DatePicker.vue';
 import UploadProgress from '../../../../Components/Forms/UploadProgress.vue';
 import InputLabel from '@cscro8/ui/Components/Forms/InputLabel.vue';
 import { computed, ref } from 'vue';
@@ -17,6 +18,7 @@ import Tabs from '@cscro8/ui/Components/UI/Tabs.vue';
 import PersonCell from '@cscro8/ui/Components/UI/PersonCell.vue';
 import { confirm } from '@cscro8/ui/Composables/useDialog.js';
 import Checkbox from '@cscro8/ui/Components/Forms/Checkbox.vue';
+import FormGroup from '@cscro8/ui/Components/Forms/FormGroup.vue';
 import FileInput from '@cscro8/ui/Components/Forms/FileInput.vue';
 import InputError from '@cscro8/ui/Components/Forms/InputError.vue';
 import DtrLogPreview from '../../../../Components/HR/DtrLogPreview.vue';
@@ -46,7 +48,11 @@ const props = defineProps({
     canManage: { type: Boolean, default: false },
 });
 
-const form = useForm({ file: null, known_only: true });
+// The month being uploaded: chosen before the file, and the only one stored. It can't be a future month.
+const currentMonth = new Date().toLocaleDateString('en-CA', { year: 'numeric', month: '2-digit' });
+const form = useForm({ month: props.month, file: null, known_only: true });
+const uploadMonthName = (value) => (value ? monthName(value) : '');
+const uploadMonthLabel = computed(() => uploadMonthName(form.month));
 // The file being previewed (what uploading it would do), before it is uploaded.
 const previewing = ref(null);
 const uploadFromPreview = () => {
@@ -56,7 +62,7 @@ const uploadFromPreview = () => {
 const send = async () => {
     const ok = await confirm({
         title: 'Upload this log?',
-        text: `${form.file?.name ?? 'The file'} will be added. Everyone whose punches it adds is told under the bell that their logs are in, with your name as the uploader.`,
+        text: `Only the punches of ${uploadMonthLabel.value} in ${form.file?.name ?? 'the file'} will be added. Everyone whose punches it adds is told under the bell that their logs are in, with your name as the uploader.`,
         confirmText: 'Upload and notify',
     });
     if (ok) {
@@ -182,8 +188,12 @@ const importColumns = [
     />
 
     <div class="space-y-3">
-        <Card v-if="canManage" title="Upload the consolidated log" icon="download" description="Upload the device's whole export: every month in it is stored, and punches already on file are skipped. Employees whose punches it adds are told under the bell.">
+        <Card v-if="canManage" title="Upload the consolidated log" icon="download" description="Choose the month first, then the device's export. Only that month's punches are stored; the rest of the file is skipped, and so are punches already on file. Employees whose punches it adds are told under the bell.">
             <form class="space-y-4" @submit.prevent="send">
+                <FormGroup id="dtr-month" label="Month to upload" required :error="form.errors.month" helper-text="For example, upload September on the first working days of October. Pick an earlier month only to add punches HRD missed.">
+                    <DatePicker id="dtr-month" v-model="form.month" type="month" required :max="currentMonth" :invalid="!!form.errors.month" class="w-56" />
+                </FormGroup>
+
                 <div>
                     <InputLabel for="dtr-file">Attendance log (.dat)</InputLabel>
                     <FileInput id="dtr-file" class="mt-1" accept=".dat,.txt" required :invalid="!!form.errors.file" @update:model-value="(file) => (form.file = file)">
@@ -215,13 +225,14 @@ const importColumns = [
             </form>
 
             <div v-if="result" class="mt-4 rounded-md border border-border bg-surface-muted p-4 text-sm" role="status">
-                <p class="font-medium text-text">Uploaded {{ result.file_name }}<template v-if="result.first_punch_at">, covering {{ formatCalendarDate(result.first_punch_at) }} to {{ formatCalendarDate(result.last_punch_at) }}</template></p>
+                <p class="font-medium text-text">Uploaded {{ result.file_name }}<template v-if="result.month"> for {{ uploadMonthName(result.month) }}</template><template v-if="result.first_punch_at">, covering {{ formatCalendarDate(result.first_punch_at) }} to {{ formatCalendarDate(result.last_punch_at) }}</template></p>
                 <dl class="mt-2 grid grid-cols-2 gap-3 sm:grid-cols-[repeat(auto-fit,minmax(8rem,1fr))]">
                     <div><dt class="text-xs text-text-muted">Read</dt><dd class="font-semibold tabular-nums">{{ number(result.rows_read) }}</dd></div>
                     <div><dt class="text-xs text-text-muted">New</dt><dd class="font-semibold tabular-nums">{{ number(result.rows_new) }}</dd></div>
                     <div><dt class="text-xs text-text-muted">Already on file</dt><dd class="font-semibold tabular-nums">{{ number(result.rows_duplicate) }}</dd></div>
                     <div v-if="result.ignored"><dt class="text-xs text-text-muted">Left out (no profile)</dt><dd class="font-semibold tabular-nums">{{ number(result.ignored) }}</dd></div>
                     <div><dt class="text-xs text-text-muted">Unreadable</dt><dd class="font-semibold tabular-nums" :class="result.rows_skipped ? 'text-warning-fg' : ''">{{ number(result.rows_skipped) }}</dd></div>
+                    <div v-if="result.outside_month"><dt class="text-xs text-text-muted">Not in {{ uploadMonthName(result.month) }}</dt><dd class="font-semibold tabular-nums">{{ number(result.outside_month) }}</dd></div>
                     <div v-if="result.before_start"><dt class="text-xs text-text-muted">Before the start date</dt><dd class="font-semibold tabular-nums">{{ number(result.before_start) }}</dd></div>
                     <div><dt class="text-xs text-text-muted">Employees notified</dt><dd class="font-semibold tabular-nums">{{ number(result.notified) }}</dd></div>
                 </dl>
@@ -249,7 +260,7 @@ const importColumns = [
                             <InputLabel for="monitor-month">Month</InputLabel>
                             <div class="mt-1 flex items-center gap-1">
                                 <ActionButton icon="chevronLeft" :label="`Previous month`" @click="goToMonth(shiftMonth(-1))" />
-                                <input id="monitor-month" type="month" class="filter-control" :value="month" @change="(event) => event.target.value && goToMonth(event.target.value)" />
+                                <DatePicker id="monitor-month" :model-value="month" @update:model-value="(value) => value && goToMonth(value)" type="month" class="w-44" />
                                 <ActionButton icon="chevronRight" :label="`Next month`" @click="goToMonth(shiftMonth(1))" />
                             </div>
                         </div>
@@ -285,7 +296,7 @@ const importColumns = [
                             <InputLabel for="staff-month">Month</InputLabel>
                             <div class="mt-1 flex items-center gap-1">
                                 <ActionButton icon="chevronLeft" :label="`Previous month`" @click="goToMonth(shiftMonth(-1))" />
-                                <input id="staff-month" type="month" class="filter-control" :value="month" @change="(event) => event.target.value && goToMonth(event.target.value)" />
+                                <DatePicker id="staff-month" :model-value="month" @update:model-value="(value) => value && goToMonth(value)" type="month" class="w-44" />
                                 <ActionButton icon="chevronRight" :label="`Next month`" @click="goToMonth(shiftMonth(1))" />
                             </div>
                         </div>
@@ -370,6 +381,8 @@ const importColumns = [
                                     { label: 'New', value: number(row.rows_new) },
                                     { label: 'Already on file', value: number(row.rows_duplicate) },
                                     { label: 'Left out', value: row.rows_ignored ? number(row.rows_ignored) : null },
+                                    { label: 'Month uploaded', value: row.import_month ? uploadMonthName(row.import_month) : null },
+                                    { label: 'Not in the month', value: row.rows_outside_month ? number(row.rows_outside_month) : null },
                                     { label: 'Before the start date', value: row.rows_before_start ? number(row.rows_before_start) : null },
                                     { label: 'Skipped', value: row.rows_skipped ? number(row.rows_skipped) : null },
                                 ]"
@@ -387,6 +400,6 @@ const importColumns = [
         </Card>
     </div>
 
-    <DtrLogPreview :file="previewing" :known-only="form.known_only" @close="previewing = null" @upload="uploadFromPreview" />
+    <DtrLogPreview :file="previewing" :known-only="form.known_only" :month="form.month" :month-label="uploadMonthLabel" @close="previewing = null" @upload="uploadFromPreview" />
     <DtrPrintChoice action="export" :url="exporting ? `/admin/hr/dtr/export?office=${exporting.key}&month=${month}` : null" :subject="exporting?.office ?? ''" :period="monthLabel" @close="exporting = null" />
 </template>

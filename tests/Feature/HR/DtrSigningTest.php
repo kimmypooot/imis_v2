@@ -8,7 +8,10 @@ use App\Models\DtrSignature;
 use App\Models\Employee;
 use App\Models\Permission;
 use App\Models\Role;
+use App\Models\Setting;
 use App\Models\User;
+use App\Support\Settings\SettingRegistry;
+use App\Support\Settings\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -29,6 +32,8 @@ class DtrSigningTest extends TestCase
         parent::setUp();
 
         Storage::fake('local');
+        // Off by default (COA wants wet signatures); these tests cover it for when the policy changes.
+        $this->allowESignature(true);
         Storage::disk('local')->put('signatures/mine.png', 'png');
         $this->employee = Employee::factory()->create();
         $this->employee->user->forceFill(['signature_path' => 'signatures/mine.png'])->save();
@@ -84,6 +89,25 @@ class DtrSigningTest extends TestCase
         $this->actingAs($this->employee->user)
             ->post('/my/dtr/sign', ['from' => '2026-10-01', 'to' => '2026-10-31', 'password' => 'password'])
             ->assertSessionHasErrors('signature');
+    }
+
+    public function test_the_e_signature_is_off_by_default_so_the_form_has_a_code_but_no_signature_image(): void
+    {
+        $this->allowESignature(false);
+
+        $this->actingAs($this->employee->user)->get('/my/dtr?month=2026-10')
+            ->assertInertia(fn (Assert $page) => $page->where('esignatureAllowed', false)->where('hasSignature', false));
+
+        // Asking for the signature anyway still generates the DTR, without the image.
+        $this->actingAs($this->employee->user)
+            ->post('/my/dtr/sign', ['from' => '2026-10-01', 'to' => '2026-10-31', 'password' => 'password', 'use_signature' => true])
+            ->assertSessionDoesntHaveErrors();
+
+        $signature = DtrSignature::query()->sole();
+        $this->assertNull($signature->signature_path);
+
+        $this->actingAs($this->employee->user)->get('/my/dtr/print?from=2026-10-01&to=2026-10-31')
+            ->assertInertia(fn (Assert $page) => $page->where('sheet.signature.code', $signature->code)->where('sheet.signature.image_url', null));
     }
 
     public function test_a_user_without_an_employee_record_cannot_sign(): void
@@ -188,6 +212,13 @@ class DtrSigningTest extends TestCase
     /**
      * @param  array<int, string>  $permissions
      */
+    private function allowESignature(bool $allowed): void
+    {
+        SettingRegistry::sync();
+        Setting::query()->where('key', 'dtr_esignature')->update(['value' => $allowed ? '1' : '0']);
+        Settings::flush();
+    }
+
     private function userWith(array $permissions): User
     {
         $user = User::factory()->create();

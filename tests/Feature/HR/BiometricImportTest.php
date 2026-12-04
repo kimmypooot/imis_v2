@@ -32,7 +32,7 @@ class BiometricImportTest extends TestCase
         Employee::factory()->create(['biometric_id' => '906']);
 
         $this->actingAs($this->userWith(['dtr.manage']))
-            ->post('/admin/hr/dtr/import', ['file' => $this->log(3, '906')])
+            ->post('/admin/hr/dtr/import', ['month' => '2026-03', 'file' => $this->log(3, '906')])
             ->assertRedirect('/admin/hr/dtr/import')
             ->assertSessionHas('status');
 
@@ -43,7 +43,7 @@ class BiometricImportTest extends TestCase
     public function test_the_message_says_how_many_ids_belong_to_nobody_yet(): void
     {
         $this->actingAs($this->userWith(['dtr.manage']))
-            ->post('/admin/hr/dtr/import', ['file' => $this->log(2, '906')]);
+            ->post('/admin/hr/dtr/import', ['month' => '2026-03', 'file' => $this->log(2, '906')]);
 
         $this->assertStringContainsString('1 ID', session('status'));
     }
@@ -52,8 +52,8 @@ class BiometricImportTest extends TestCase
     {
         $hrd = $this->userWith(['dtr.manage']);
 
-        $this->actingAs($hrd)->post('/admin/hr/dtr/import', ['file' => $this->log(3)]);
-        $this->actingAs($hrd)->post('/admin/hr/dtr/import', ['file' => $this->log(3)]);
+        $this->actingAs($hrd)->post('/admin/hr/dtr/import', ['month' => '2026-03', 'file' => $this->log(3)]);
+        $this->actingAs($hrd)->post('/admin/hr/dtr/import', ['month' => '2026-03', 'file' => $this->log(3)]);
 
         $this->assertSame(3, BiometricPunch::query()->count());
         $this->assertSame(0, BiometricImport::query()->latest('id')->firstOrFail()->rows_new);
@@ -62,7 +62,7 @@ class BiometricImportTest extends TestCase
     public function test_the_upload_is_audited_with_file_name_hash_and_counts(): void
     {
         $this->actingAs($this->userWith(['dtr.manage']))
-            ->post('/admin/hr/dtr/import', ['file' => $this->log(2, '906', 'samar.dat')]);
+            ->post('/admin/hr/dtr/import', ['month' => '2026-03', 'file' => $this->log(2, '906', 'samar.dat')]);
 
         $audit = AuditLog::query()->where('event', 'biometric_log.imported')->firstOrFail();
         $this->assertSame('samar.dat', $audit->metadata['file']);
@@ -74,8 +74,8 @@ class BiometricImportTest extends TestCase
     {
         Employee::factory()->create(['biometric_id' => '906']);
         $hrd = $this->userWith(['dtr.manage']);
-        $this->actingAs($hrd)->post('/admin/hr/dtr/import', ['file' => $this->log(2, '906')]);
-        $this->actingAs($hrd)->post('/admin/hr/dtr/import', ['file' => $this->log(3, '959')]);
+        $this->actingAs($hrd)->post('/admin/hr/dtr/import', ['month' => '2026-03', 'file' => $this->log(2, '906')]);
+        $this->actingAs($hrd)->post('/admin/hr/dtr/import', ['month' => '2026-03', 'file' => $this->log(3, '959')]);
 
         $this->actingAs($hrd)
             ->delete('/admin/hr/dtr/import/ids', ['ids' => ['906', '959']])
@@ -89,7 +89,7 @@ class BiometricImportTest extends TestCase
 
     public function test_a_user_with_only_dtr_view_cannot_clear_ids(): void
     {
-        $this->actingAs($this->userWith(['dtr.manage']))->post('/admin/hr/dtr/import', ['file' => $this->log(1, '959')]);
+        $this->actingAs($this->userWith(['dtr.manage']))->post('/admin/hr/dtr/import', ['month' => '2026-03', 'file' => $this->log(1, '959')]);
 
         $this->actingAs($this->userWith(['dtr.view']))
             ->delete('/admin/hr/dtr/import/ids', ['ids' => ['959']])
@@ -103,7 +103,7 @@ class BiometricImportTest extends TestCase
         Employee::factory()->create(['biometric_id' => '906']);
 
         $this->actingAs($this->userWith(['dtr.manage']))
-            ->post('/admin/hr/dtr/import', ['file' => $this->log(3, '959'), 'known_only' => true]);
+            ->post('/admin/hr/dtr/import', ['month' => '2026-03', 'file' => $this->log(3, '959'), 'known_only' => true]);
 
         $this->assertSame(0, BiometricPunch::query()->count());
         $this->assertSame(3, BiometricImport::query()->firstOrFail()->rows_ignored);
@@ -112,7 +112,7 @@ class BiometricImportTest extends TestCase
     public function test_a_user_with_only_dtr_view_cannot_upload(): void
     {
         $this->actingAs($this->userWith(['dtr.view']))
-            ->post('/admin/hr/dtr/import', ['file' => $this->log(1)])
+            ->post('/admin/hr/dtr/import', ['month' => '2026-03', 'file' => $this->log(1)])
             ->assertForbidden();
 
         $this->assertSame(0, BiometricPunch::query()->count());
@@ -122,15 +122,15 @@ class BiometricImportTest extends TestCase
     {
         $hrd = $this->userWith(['dtr.manage']);
 
-        $this->actingAs($hrd)->post('/admin/hr/dtr/import', ['file' => UploadedFile::fake()->create('big.dat', 6000)])->assertSessionHasErrors('file');
-        $this->actingAs($hrd)->post('/admin/hr/dtr/import', ['file' => UploadedFile::fake()->create('log.exe', 10)])->assertSessionHasErrors('file');
+        $this->actingAs($hrd)->post('/admin/hr/dtr/import', ['month' => '2026-03', 'file' => UploadedFile::fake()->create('big.dat', 6000)])->assertSessionHasErrors('file');
+        $this->actingAs($hrd)->post('/admin/hr/dtr/import', ['month' => '2026-03', 'file' => UploadedFile::fake()->create('log.exe', 10)])->assertSessionHasErrors('file');
     }
 
     public function test_the_page_lists_recent_uploads_and_the_ids_no_employee_has(): void
     {
-        $this->actingAs($this->userWith(['dtr.manage']))->post('/admin/hr/dtr/import', ['file' => $this->log(2, '906', 'samar.dat')]);
+        $this->actingAs($this->userWith(['dtr.manage']))->post('/admin/hr/dtr/import', ['month' => '2026-03', 'file' => $this->log(2, '906', 'samar.dat')]);
         Employee::factory()->create(['biometric_id' => '959']);
-        $this->actingAs($this->userWith(['dtr.manage']))->post('/admin/hr/dtr/import', ['file' => $this->log(1, '959', 'ro8.dat')]);
+        $this->actingAs($this->userWith(['dtr.manage']))->post('/admin/hr/dtr/import', ['month' => '2026-03', 'file' => $this->log(1, '959', 'ro8.dat')]);
 
         $this->actingAs($this->userWith(['dtr.view']))
             ->get('/admin/hr/dtr/import')
@@ -151,7 +151,7 @@ class BiometricImportTest extends TestCase
         $gone = Employee::factory()->create(['biometric_id' => '908', 'separation_date' => '2025-01-01']);
         $hrd = $this->userWith(['dtr.manage']);
 
-        $this->actingAs($hrd)->post('/admin/hr/dtr/import', ['file' => $this->log(2, '906')]);
+        $this->actingAs($hrd)->post('/admin/hr/dtr/import', ['month' => '2026-03', 'file' => $this->log(2, '906')]);
 
         $note = $staff->user->notifications()->sole();
         $this->assertSame('Biometric logs uploaded', $note->data['title']);
@@ -162,39 +162,52 @@ class BiometricImportTest extends TestCase
         $this->assertCount(0, $elsewhere->user->notifications);
 
         // Nothing new in a repeat upload, so nobody is bothered again.
-        $this->actingAs($hrd)->post('/admin/hr/dtr/import', ['file' => $this->log(2, '906')]);
+        $this->actingAs($hrd)->post('/admin/hr/dtr/import', ['month' => '2026-03', 'file' => $this->log(2, '906')]);
         $this->assertCount(1, $staff->user->fresh()->notifications);
     }
 
-    public function test_the_whole_file_is_stored_and_the_new_punches_are_counted_month_by_month(): void
+    public function test_only_the_chosen_month_is_stored_and_the_rest_of_the_file_is_counted_as_outside_it(): void
     {
         $hrd = $this->userWith(['dtr.manage']);
         $file = UploadedFile::fake()->createWithContent('all.dat', "906\t2026-10-30 08:00:00\t1\t0\t0\t0\r\n906\t2026-11-02 08:00:00\t1\t0\t0\t0\r\n906\t2026-11-03 08:00:00\t1\t0\t0\t0\r\n");
 
-        $this->actingAs($hrd)->post('/admin/hr/dtr/import', ['file' => $file])
-            ->assertSessionHas('import_result', fn (array $result) => $result['new_by_month'] === ['2026-11' => 2, '2026-10' => 1]);
+        $this->actingAs($hrd)->post('/admin/hr/dtr/import', ['month' => '2026-11', 'file' => $file])
+            ->assertSessionHas('import_result', fn (array $result) => $result['new_by_month'] === ['2026-11' => 2] && $result['outside_month'] === 1 && $result['month'] === '2026-11');
 
-        $this->assertSame(3, BiometricPunch::query()->count());
-        $this->assertSame(['2026-11' => 2, '2026-10' => 1], BiometricImport::query()->sole()->new_by_month);
+        $this->assertSame(2, BiometricPunch::query()->count());
+        $import = BiometricImport::query()->sole();
+        $this->assertSame('2026-11', $import->import_month);
+        $this->assertSame(1, $import->rows_outside_month);
+        $this->assertSame(0, $import->rows_duplicate);
+    }
+
+    public function test_a_month_is_required_and_cannot_be_in_the_future(): void
+    {
+        $hrd = $this->userWith(['dtr.manage']);
+
+        $this->actingAs($hrd)->post('/admin/hr/dtr/import', ['file' => $this->log(1)])->assertSessionHasErrors('month');
+        $this->actingAs($hrd)->post('/admin/hr/dtr/import', ['month' => now()->addMonth()->format('Y-m'), 'file' => $this->log(1)])->assertSessionHasErrors('month');
+        $this->assertSame(0, BiometricPunch::query()->count());
     }
 
     public function test_punches_before_the_dtr_start_date_are_skipped_and_counted(): void
     {
         SettingRegistry::sync();
         $setting = Setting::query()->where('key', 'dtr_punches_from')->firstOrFail();
-        $setting->value = $setting->type->serialize('2026-11-01');
+        $setting->value = $setting->type->serialize('2026-11-15');
         $setting->save();
         Settings::flush();
         $hrd = $this->userWith(['dtr.manage']);
-        $file = UploadedFile::fake()->createWithContent('all.dat', "906\t2025-06-30 08:00:00\t1\t0\t0\t0\r\n906\t2026-10-31 17:00:00\t1\t0\t0\t0\r\n906\t2026-11-01 08:00:00\t1\t0\t0\t0\r\n");
+        $file = UploadedFile::fake()->createWithContent('all.dat', "906\t2025-06-30 08:00:00\t1\t0\t0\t0\r\n906\t2026-11-01 08:00:00\t1\t0\t0\t0\r\n906\t2026-11-20 08:00:00\t1\t0\t0\t0\r\n");
 
-        $this->actingAs($hrd)->post('/admin/hr/dtr/import', ['file' => $file]);
+        $this->actingAs($hrd)->post('/admin/hr/dtr/import', ['month' => '2026-11', 'file' => $file]);
 
         $import = BiometricImport::query()->sole();
-        $this->assertSame(2, $import->rows_before_start);
+        $this->assertSame(1, $import->rows_outside_month);
+        $this->assertSame(1, $import->rows_before_start);
         $this->assertSame(1, $import->rows_new);
         $this->assertSame(0, $import->rows_duplicate);
-        $this->assertSame(['2026-11-01 08:00:00'], BiometricPunch::query()->pluck('punched_at')->map->toDateTimeString()->all());
+        $this->assertSame(['2026-11-20 08:00:00'], BiometricPunch::query()->pluck('punched_at')->map->toDateTimeString()->all());
     }
 
     public function test_the_monitor_groups_support_units_as_one_regional_office_and_lists_each_field_office(): void
@@ -210,7 +223,7 @@ class BiometricImportTest extends TestCase
         Employee::factory()->create(['biometric_id' => '4', 'user_id' => User::factory()->create(['organizational_unit_id' => $samar->id])]);
 
         $hrd = $this->userWith(['dtr.manage']);
-        $this->actingAs($hrd)->post('/admin/hr/dtr/import', ['file' => UploadedFile::fake()->createWithContent('all.dat', "1\t2026-03-02 08:00:00\t1\t0\t0\t0\r\n3\t2026-03-02 08:00:00\t1\t0\t0\t0\r\n")]);
+        $this->actingAs($hrd)->post('/admin/hr/dtr/import', ['month' => '2026-03', 'file' => UploadedFile::fake()->createWithContent('all.dat', "1\t2026-03-02 08:00:00\t1\t0\t0\t0\r\n3\t2026-03-02 08:00:00\t1\t0\t0\t0\r\n")]);
 
         $this->actingAs($hrd)->get('/admin/hr/dtr/import?month=2026-03')
             ->assertInertia(fn (Assert $page) => $page
@@ -246,14 +259,14 @@ class BiometricImportTest extends TestCase
         Employee::factory()->create(['biometric_id' => '906', 'user_id' => User::factory()->create(['name' => 'Ana Cruz'])]);
         $hrd = $this->userWith(['dtr.manage']);
         // One punch already on file.
-        $this->actingAs($hrd)->post('/admin/hr/dtr/import', ['file' => UploadedFile::fake()->createWithContent('old.dat', "906\t2026-03-02 08:00:00\t1\t0\t0\t0\r\n")]);
+        $this->actingAs($hrd)->post('/admin/hr/dtr/import', ['month' => '2026-03', 'file' => UploadedFile::fake()->createWithContent('old.dat', "906\t2026-03-02 08:00:00\t1\t0\t0\t0\r\n")]);
         $before = BiometricPunch::query()->count();
 
         $file = UploadedFile::fake()->createWithContent('new.dat', "906\t2026-03-02 08:00:00\t1\t0\t0\t0\r\n906\t2026-03-03 08:00:00\t1\t0\t0\t0\r\n555\t2026-03-03 08:00:00\t1\t0\t0\t0\r\nnot a punch\r\n");
 
-        $this->actingAs($hrd)->postJson('/admin/hr/dtr/import/preview', ['file' => $file, 'known_only' => true])
+        $this->actingAs($hrd)->postJson('/admin/hr/dtr/import/preview', ['month' => '2026-03', 'file' => $file, 'known_only' => true])
             ->assertOk()
-            ->assertJsonPath('counts', ['read' => 3, 'unreadable' => 1, 'before_start' => 0, 'left_out' => 1, 'already' => 1, 'new' => 1])
+            ->assertJsonPath('counts', ['read' => 3, 'unreadable' => 1, 'outside_month' => 0, 'before_start' => 0, 'left_out' => 1, 'already' => 1, 'new' => 1])
             ->assertJsonPath('new_by_month', ['2026-03' => 1])
             // March: three readable punches, one already on file, one new, one skipped (ID 555 is on no profile).
             ->assertJsonPath('months', [['month' => '2026-03', 'punches' => 3, 'already' => 1, 'new' => 1, 'skipped' => 1]])
@@ -271,7 +284,7 @@ class BiometricImportTest extends TestCase
     public function test_only_those_who_may_upload_can_preview(): void
     {
         $this->actingAs($this->userWith(['dtr.view']))
-            ->postJson('/admin/hr/dtr/import/preview', ['file' => $this->log(1)])
+            ->postJson('/admin/hr/dtr/import/preview', ['month' => '2026-03', 'file' => $this->log(1)])
             ->assertForbidden();
     }
 
@@ -294,7 +307,7 @@ class BiometricImportTest extends TestCase
         Employee::factory()->create(['biometric_id' => null, 'user_id' => User::factory()->create(['organizational_unit_id' => $office->id, 'name' => 'Zed NoId'])]);
 
         $hrd = $this->userWith(['dtr.manage']);
-        $this->actingAs($hrd)->post('/admin/hr/dtr/import', ['file' => UploadedFile::fake()->createWithContent('all.dat', "5\t2026-03-02 08:00:00\t1\t0\t0\t0\r\n5\t2026-03-03 08:00:00\t1\t0\t0\t0\r\n")]);
+        $this->actingAs($hrd)->post('/admin/hr/dtr/import', ['month' => '2026-03', 'file' => UploadedFile::fake()->createWithContent('all.dat', "5\t2026-03-02 08:00:00\t1\t0\t0\t0\r\n5\t2026-03-03 08:00:00\t1\t0\t0\t0\r\n")]);
 
         $samar = collect($this->actingAs($hrd)->get('/admin/hr/dtr/import?month=2026-03')->viewData('page')['props']['monitor'])->firstWhere('office', 'CSC Field Office - Samar');
 
@@ -313,7 +326,8 @@ class BiometricImportTest extends TestCase
         $mover->assignments()->create(['kind' => 'reassignment', 'from_unit_id' => $samar->id, 'to_unit_id' => $leyte->id, 'effective_date' => '2026-03-10']);
 
         $hrd = $this->userWith(['dtr.manage']);
-        $this->actingAs($hrd)->post('/admin/hr/dtr/import', ['file' => UploadedFile::fake()->createWithContent('all.dat', "7\t2026-02-02 08:00:00\t1\t0\t0\t0\r\n7\t2026-03-12 08:00:00\t1\t0\t0\t0\r\n")]);
+        $this->actingAs($hrd)->post('/admin/hr/dtr/import', ['month' => '2026-02', 'file' => UploadedFile::fake()->createWithContent('feb.dat', "7\t2026-02-02 08:00:00\t1\t0\t0\t0\r\n")]);
+        $this->actingAs($hrd)->post('/admin/hr/dtr/import', ['month' => '2026-03', 'file' => UploadedFile::fake()->createWithContent('mar.dat', "7\t2026-03-12 08:00:00\t1\t0\t0\t0\r\n")]);
 
         $rows = fn (string $month) => collect($this->actingAs($hrd)->get("/admin/hr/dtr/import?month={$month}")->viewData('page')['props']['monitor'])->pluck('employees', 'office');
 
