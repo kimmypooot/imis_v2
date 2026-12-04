@@ -10,3 +10,17 @@
  * the look there, not here.
  */
 @import '@cscro8/ui/tokens.css';
+
+/*
+ * A filter dropdown sizes itself to its longest option (an office's full
+ * name), which on a phone is wider than the screen and scrolls the whole
+ * page sideways. Cap it, and the box around it, at the width available.
+ */
+select.filter-control {
+    max-width: 100%;
+}
+
+:where(div, label):has(> select.filter-control) {
+    min-width: 0;
+    max-width: 100%;
+}

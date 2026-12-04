@@ -63,15 +63,15 @@ const brand = useBranding();
                 </p>
             </div>
 
-            <nav v-if="shortcuts.length" aria-label="Shortcuts" class="-mx-1 shrink-0 overflow-x-auto px-1 pb-1">
-                <ul class="flex gap-2">
-                    <li v-for="shortcut in shortcuts" :key="shortcut.key">
+            <nav v-if="shortcuts.length" aria-label="Shortcuts" class="shrink-0">
+                <ul class="grid grid-cols-5 gap-1 sm:gap-2 lg:flex">
+                    <li v-for="shortcut in shortcuts" :key="shortcut.key" class="min-w-0">
                         <Link
                             :href="shortcut.href"
                             :aria-label="shortcut.label"
-                            class="group flex w-[4.25rem] flex-col items-center gap-1.5 rounded-md text-center text-xs leading-tight text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
+                            class="group flex w-full flex-col lg:w-[4.25rem] items-center gap-1.5 rounded-md text-center text-[0.6875rem] leading-tight sm:text-xs text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
                         >
-                            <span class="flex h-11 w-11 items-center justify-center rounded-full border border-white/25 bg-white/15 transition-colors duration-200 group-hover:bg-white/25" aria-hidden="true">
+                            <span class="flex h-10 w-10 items-center sm:h-11 sm:w-11 justify-center rounded-full border border-white/25 bg-white/15 transition-colors duration-200 group-hover:bg-white/25" aria-hidden="true">
                                 <Icon :name="shortcut.icon" />
                             </span>
                             <span aria-hidden="true">{{ shortcut.label }}</span>
