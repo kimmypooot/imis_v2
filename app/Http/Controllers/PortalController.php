@@ -12,6 +12,7 @@ use App\Support\Portal\AtAGlance;
 use App\Support\Portal\DashboardTips;
 use App\Support\Portal\GettingStarted;
 use App\Support\Portal\NeedsAttention;
+use App\Support\Portal\OutThisWeek;
 use App\Support\Portal\QuickAccess;
 use App\Support\Portal\SystemDirectory;
 use App\Support\Settings\Settings;
@@ -28,7 +29,7 @@ use Inertia\Response;
  */
 class PortalController extends Controller
 {
-    public function index(Request $request, AtAGlance $glance, GettingStarted $gettingStarted, QuickAccess $quickAccess, UpcomingActivities $upcoming, NeedsAttention $attention, DashboardTips $tips): Response
+    public function index(Request $request, AtAGlance $glance, GettingStarted $gettingStarted, QuickAccess $quickAccess, UpcomingActivities $upcoming, NeedsAttention $attention, DashboardTips $tips, OutThisWeek $outThisWeek): Response
     {
         $user = $request->user();
 
@@ -63,6 +64,8 @@ class PortalController extends Controller
             'activities' => Inertia::defer(fn () => $user->can('viewAny', Activity::class)
                 ? $upcoming->for($user, null, $request->string('month')->limit(7, '')->value() ?: null)
                 : null),
+            // Who in the person's own division is on approved leave in the next 7 days (names and dates only).
+            'outThisWeek' => Inertia::defer(fn () => $outThisWeek->for($user)),
             // One-time setup still to do (signature, PDS, fingerprint); null once done.
             'gettingStarted' => fn () => $gettingStarted->for($user),
             // The Tip card: pointers to what this person may not know about, in today's order.

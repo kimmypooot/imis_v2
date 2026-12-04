@@ -1,6 +1,6 @@
 <script setup>
 import EmptyState from '@cscro8/ui/Components/UI/EmptyState.vue';
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { Deferred, Head, Link, router, usePage } from '@inertiajs/vue3';
 import Icon from '@cscro8/ui/Components/UI/Icon.vue';
 import Skeleton from '@cscro8/ui/Components/UI/Skeleton.vue';
@@ -16,6 +16,7 @@ import GettingStartedCard from '../../Components/Portal/GettingStartedCard.vue';
 import DashboardTipCard from '../../Components/Portal/DashboardTipCard.vue';
 import SystemDirectory from '../../Components/Portal/SystemDirectory.vue';
 import MiniCalendar from '../../Components/Portal/MiniCalendar.vue';
+import OutThisWeekCard from '../../Components/Portal/OutThisWeekCard.vue';
 
 /**
  * The portal home, laid out as a command center: the welcome banner and the
@@ -28,11 +29,13 @@ defineOptions({ layout: PortalLayout });
 
 const props = defineProps({
     whatsNew: { type: Object, default: null },
-    // Needs your attention (a deferred prop): [{ key, group, kind, title, meta, href, action, count, waiting, flag }].
+    // Needs your attention (a deferred prop): [{ key, group, kind, title, meta, href, action, count, waiting, flag }]. null while it loads; [] once loaded with nothing waiting, which hides the card.
     attention: { type: Array, default: null },
     glance: { type: Array, default: null },
     shortcuts: { type: Array, default: () => [] },
     activities: { type: Object, default: null },
+    // Who in the person's division is on approved leave in the next 7 days; null without an employee record or division.
+    outThisWeek: { type: Object, default: null },
     gettingStarted: { type: Object, default: null },
     // The Tip card (a deferred prop): [{ key, title, body, href, action }], in today's order.
     tips: { type: Array, default: null },
@@ -130,6 +133,32 @@ const COMING_UP_LIMIT = 5;
 const page = usePage();
 const user = computed(() => page.props.auth.user);
 
+// "Needs your attention" loads after the page. To keep its skeleton from flashing for people who usually
+// have nothing waiting, remember (in this browser) how many items there were last time: with none, the
+// card stays out until the items arrive; first time, or last time with items, the skeleton shows.
+const attentionMemoryKey = `imis:attention-count:${page.props.auth.user.id}`;
+const lastAttentionCount = (() => {
+    try {
+        const stored = window.localStorage.getItem(attentionMemoryKey);
+        return stored === null ? null : Number(stored);
+    } catch {
+        return null;
+    }
+})();
+watch(
+    () => props.attention,
+    (items) => {
+        if (!Array.isArray(items)) return;
+        try {
+            window.localStorage.setItem(attentionMemoryKey, String(items.length));
+        } catch {
+            // Storage unavailable: the skeleton simply shows each time.
+        }
+    },
+    { immediate: true },
+);
+const showAttention = computed(() => (props.attention == null ? lastAttentionCount !== 0 : props.attention.length > 0));
+
 const greeting = computed(() => {
     const hour = new Date().getHours();
     const part = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
@@ -218,8 +247,9 @@ const greeting = computed(() => {
                 <!-- One-time setup still to do (signature, PDS, fingerprint); gone once done. -->
                 <GettingStartedCard v-if="gettingStarted" :checklist="gettingStarted" />
 
-                <!-- Needs your attention: what is waiting on you, each with the page that settles it. -->
-                <section aria-labelledby="attention-heading" class="rounded-lg border border-border bg-surface p-5 sm:p-6">
+                <!-- Needs your attention: what is waiting on you, each with the page that settles it.
+                     Hidden once loaded with nothing waiting; while loading, its skeleton shows unless last time there was nothing. -->
+                <section v-if="showAttention" aria-labelledby="attention-heading" class="rounded-lg border border-border bg-surface p-5 sm:p-6">
                     <Deferred data="attention">
                         <template #fallback>
                             <h2 id="attention-heading" class="text-lg font-semibold text-text">Needs your attention</h2>
@@ -240,7 +270,7 @@ const greeting = computed(() => {
                                 {{ attentionTotal }} {{ attentionTotal === 1 ? 'item' : 'items' }}
                             </span>
                         </div>
-                        <div v-if="attention?.length" class="mt-2 space-y-3">
+                        <div class="mt-2 space-y-3">
                             <div v-for="group in attentionGroups" :key="group.key">
                                 <h3 v-if="attentionGroups.length > 1" class="pt-2 text-xs font-semibold uppercase tracking-wide text-text-muted">{{ group.title }}</h3>
                                 <ul class="stagger divide-y divide-border">
@@ -278,10 +308,6 @@ const greeting = computed(() => {
                                 {{ attentionExpanded ? 'Show fewer' : `Show all (${attention.length})` }}
                             </button>
                         </div>
-                        <p v-else class="mt-3 flex items-center gap-2.5 text-sm text-text-muted">
-                            <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-success-bg text-success-fg" aria-hidden="true"><Icon name="checkCircle" size="sm" /></span>
-                            You're all caught up. Nothing is waiting on you.
-                        </p>
                     </Deferred>
                 </section>
 
@@ -334,6 +360,21 @@ const greeting = computed(() => {
                             and {{ activities.items.length - COMING_UP_LIMIT }} more this week
                         </p>
                     </section>
+                </Deferred>
+
+                <!-- Out this week: colleagues in the person's own division on approved leave (names and dates only). -->
+                <Deferred data="outThisWeek">
+                    <template #fallback>
+                        <div class="space-y-3 rounded-lg border border-border bg-surface p-5" role="status" aria-label="Loading who is out this week">
+                            <Skeleton class="h-5 w-32" />
+                            <div v-for="n in 2" :key="n" class="flex items-center gap-3">
+                                <Skeleton class="h-7 w-7 shrink-0 rounded-full" />
+                                <Skeleton class="h-4 w-40 max-w-full" />
+                            </div>
+                        </div>
+                    </template>
+
+                    <OutThisWeekCard v-if="outThisWeek" :data="outThisWeek" />
                 </Deferred>
 
                 <!-- Tip: one pointer at a time to something in IMIS this person may not know about. -->

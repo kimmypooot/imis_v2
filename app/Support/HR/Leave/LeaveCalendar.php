@@ -55,6 +55,7 @@ class LeaveCalendar
                     'employee_id' => $application->employee_id,
                     'reference_number' => $application->reference_number,
                     'name' => $application->employee->user->name,
+                    'photo_url' => $application->employee->user->profile_photo_url,
                     'surname' => $application->employee->user->last_name ?: $application->employee->user->name,
                     'office' => $unit?->short_name ?: $unit?->name,
                     'type_code' => $application->leaveType->code,
