@@ -315,7 +315,7 @@ class LeaveCardWorkbook
 
                 continue;
             }
-            foreach (['vl' => 'VL', 'sl' => 'SL'] as $key => $code) {
+            foreach (['vl' => 'Vacation Leave', 'sl' => 'Sick Leave'] as $key => $code) {
                 $before = ($previous['year'] ?? null) === $month['year'] ? ($previous["{$key}_balance"] ?? null) : null;
                 $balance = $month["{$key}_balance"];
                 if ($before === null || $balance === null || $month["{$key}_earned"] === null) {
@@ -323,13 +323,22 @@ class LeaveCardWorkbook
                 }
                 $expected = $before + $month["{$key}_earned"] - ($month["{$key}_used"] ?? 0);
                 if (abs($expected - $balance) > 0.01) {
-                    $warnings[] = sprintf('%s %d-%02d: balance %s, but the month before plus earned less used is %s.', $code, $month['year'], $month['month'], $balance, round($expected, 3));
+                    $warnings[] = sprintf(
+                        '%s, %s %d: the card shows %s, but last month\'s balance plus earned less used comes to %s (the card is %s %s).',
+                        $code,
+                        date('M', mktime(0, 0, 0, (int) $month['month'], 1)),
+                        $month['year'],
+                        number_format($balance, 3, '.', ''),
+                        number_format($expected, 3, '.', ''),
+                        number_format(abs($balance - $expected), 3, '.', ''),
+                        $balance > $expected ? 'higher' : 'lower',
+                    );
                 }
             }
             $previous = $month;
         }
 
-        return count($warnings) > 3 ? [...array_slice($warnings, 0, 3), '…and '.(count($warnings) - 3).' more months that do not add up.'] : $warnings;
+        return count($warnings) > 3 ? [...array_slice($warnings, 0, 3), '…and '.(count($warnings) - 3).' more months on the card that do not add up.'] : $warnings;
     }
 
     private function number(?string $value): ?float

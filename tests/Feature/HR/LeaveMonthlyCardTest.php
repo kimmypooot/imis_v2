@@ -72,7 +72,8 @@ class LeaveMonthlyCardTest extends TestCase
         $broken = ['REYES' => $this->workbook([2026 => [10.0, 20.0, [1 => [1.25, 0]]]])];
         $broken['REYES'][7]['E'] = '99';
         $warnings = (new LeaveCardWorkbook)->history($broken)->first()['warnings'];
-        $this->assertStringContainsString('VL 2026-01', $warnings[0]);
+        $this->assertStringContainsString('Vacation Leave, Jan 2026: the card shows', $warnings[0]);
+        $this->assertMatchesRegularExpression('/\(the card is \d+\.\d{3} (higher|lower)\)/', $warnings[0]);
     }
 
     public function test_the_monthly_card_shows_the_card_then_continues_from_the_ledger(): void

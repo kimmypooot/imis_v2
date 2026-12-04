@@ -1,22 +1,19 @@
 <script setup>
 import UploadProgress from '../../../../Components/Forms/UploadProgress.vue';
-import InputLabel from '@cscro8/ui/Components/Forms/InputLabel.vue';
 import { computed, ref, watch } from 'vue';
 import { Head, router, useForm } from '@inertiajs/vue3';
 import AdminLayout from '../../../../Layouts/AdminLayout.vue';
 import PageHeader from '@cscro8/ui/Components/UI/PageHeader.vue';
 import Card from '@cscro8/ui/Components/UI/Card.vue';
-import FilterButtons from '@cscro8/ui/Components/UI/FilterButtons.vue';
 import Button from '@cscro8/ui/Components/UI/Button.vue';
 import Icon from '@cscro8/ui/Components/UI/Icon.vue';
 import Badge from '@cscro8/ui/Components/UI/Badge.vue';
-import CellFacts from '@cscro8/ui/Components/UI/CellFacts.vue';
 import DataTable from '@cscro8/ui/Components/UI/DataTable.vue';
 import PersonCell from '@cscro8/ui/Components/UI/PersonCell.vue';
+import EmptyState from '@cscro8/ui/Components/UI/EmptyState.vue';
 import FileInput from '@cscro8/ui/Components/Forms/FileInput.vue';
 import InputError from '@cscro8/ui/Components/Forms/InputError.vue';
 import { confirm } from '@cscro8/ui/Composables/useDialog.js';
-import { formatCalendarDate } from '../../../../Utils/datetime';
 
 defineOptions({ layout: AdminLayout });
 
@@ -35,27 +32,51 @@ const props = defineProps({
 });
 
 const form = useForm({ file: null });
-const send = () => form.post('/admin/hr/leave/sync', { forceFormData: true, onSuccess: () => form.reset() });
+const send = () => form.post('/admin/hr/leave/sync', { forceFormData: true, onSuccess: () => { form.reset(); replacing.value = false; } });
+
+// With a file already checked, the upload form is tucked away until HR wants a different one.
+const replacing = ref(false);
+const uploading = computed(() => !props.upload || replacing.value);
 
 const matched = computed(() => (props.rows ?? []).filter((row) => row.ready));
 const unmatched = computed(() => (props.rows ?? []).filter((row) => !row.ready));
+const needsAttention = computed(() => matched.value.filter((row) => row.sync.status !== 'in_sync' || row.warnings.length));
+const inSync = computed(() => matched.value.filter((row) => row.sync.status === 'in_sync' && !row.warnings.length));
+// Cards whose own figures don't agree (a month that is not last month's balance plus earned less used) or that disagree with the system's entries.
+const inconsistent = computed(() => matched.value.filter((row) => row.warnings.length));
 
-// Everyone is selected except large differences, which want a second look first.
+// Which cards the table lists, and who is ticked: everyone except large differences, which want a second look first.
+const show = ref('attention');
 const selected = ref([]);
 watch(
     () => props.rows,
     () => {
         selected.value = matched.value.filter((row) => row.sync.status !== 'large').map((row) => row.employee_id);
+        show.value = needsAttention.value.length ? 'attention' : 'all';
     },
     { immediate: true },
 );
 
-const show = ref('attention');
-const shown = computed(() => (show.value === 'attention' ? matched.value.filter((row) => row.sync.status !== 'in_sync' || row.warnings.length) : matched.value));
+const shown = computed(() => ({ attention: needsAttention.value, notes: inconsistent.value, in_sync: inSync.value, all: matched.value })[show.value] ?? matched.value);
+const tabs = computed(() => [
+    { key: 'attention', label: 'Needs attention', count: needsAttention.value.length },
+    { key: 'notes', label: 'Data inconsistencies', count: inconsistent.value.length },
+    { key: 'in_sync', label: 'Already in sync', count: inSync.value.length },
+    { key: 'all', label: 'All matched', count: matched.value.length },
+    { key: 'unmatched', label: 'Not matched', count: unmatched.value.length },
+]);
+const titles = { attention: 'Needs attention', notes: 'Data inconsistencies', in_sync: 'Already in sync', all: 'All matched cards' };
 
+// "Oct 2026": the card's last month is all that matters here.
+const cardEnd = (iso) => {
+    if (!iso) return '';
+    const [year, month] = iso.slice(0, 10).split('-').map(Number);
+
+    return new Date(year, month - 1, 1).toLocaleDateString(undefined, { month: 'short', year: 'numeric' });
+};
 const days = (value) => Number(value).toLocaleString(undefined, { minimumFractionDigits: 3, maximumFractionDigits: 3 });
 const signed = (value) => (Math.abs(value) < 0.0005 ? '—' : (value > 0 ? '+' : '') + days(value));
-const diffClass = (value) => (Math.abs(value) >= 0.0005 ? (Math.abs(value) > props.large ? 'text-warning-fg' : 'text-link') : 'text-text-muted');
+const diffClass = (value) => (Math.abs(value) < 0.0005 ? 'text-text-muted' : Math.abs(value) > props.large ? 'font-semibold text-warning-fg' : 'font-medium text-link');
 const statuses = {
     in_sync: { label: 'In sync', tone: 'success' },
     adjust: { label: 'Will adjust', tone: 'info' },
@@ -63,21 +84,20 @@ const statuses = {
     check: { label: 'History only', tone: 'neutral' },
 };
 
-// Card, system and difference fold into one cell per leave; hidden columns keep each in the export.
+// One column per figure so they line up for scanning; the export carries the same columns.
 const figure = (group, part) => (row) => (row.sync[group] ? days(row.sync[group][part]) : '');
-const columns = [
+const columns = computed(() => [
     { key: 'name', label: 'Employee' },
-    { key: 'vl', label: 'Vacation leave', sortable: false, export: false },
-    { key: 'sl', label: 'Sick leave', sortable: false, export: false },
+    ...(show.value === 'notes' ? [{ key: 'notes', label: 'What does not add up', sortable: false, value: (row) => row.warnings.join(' ') }] : []),
+    { key: 'vl_card', label: 'VL card', align: 'right', sortable: false, value: figure('vl', 'card') },
+    { key: 'vl_system', label: 'VL system', align: 'right', sortable: false, value: figure('vl', 'system') },
+    { key: 'vl_diff', label: 'VL diff.', align: 'right', sortable: false, value: figure('vl', 'diff') },
+    { key: 'sl_card', label: 'SL card', align: 'right', sortable: false, value: figure('sl', 'card') },
+    { key: 'sl_system', label: 'SL system', align: 'right', sortable: false, value: figure('sl', 'system') },
+    { key: 'sl_diff', label: 'SL diff.', align: 'right', sortable: false, value: figure('sl', 'diff') },
     { key: 'status', label: 'Status', value: (row) => statuses[row.sync.status].label },
     { key: 'card_to', label: 'Card to', hidden: true, value: (row) => row.sync.date ?? '' },
-    { key: 'vl_card', label: 'VL card', hidden: true, value: figure('vl', 'card') },
-    { key: 'vl_system', label: 'VL system', hidden: true, value: figure('vl', 'system') },
-    { key: 'vl_diff', label: 'VL difference', hidden: true, value: figure('vl', 'diff') },
-    { key: 'sl_card', label: 'SL card', hidden: true, value: figure('sl', 'card') },
-    { key: 'sl_system', label: 'SL system', hidden: true, value: figure('sl', 'system') },
-    { key: 'sl_diff', label: 'SL difference', hidden: true, value: figure('sl', 'diff') },
-];
+]);
 
 const applying = ref(false);
 const apply = async () => {
@@ -92,6 +112,12 @@ const apply = async () => {
     }
 };
 const discard = () => router.delete('/admin/hr/leave/sync');
+
+const steps = [
+    { icon: 'download', title: 'Upload the workbook', text: 'Save it from Excel as .xlsx. Reading a large file can take a minute.' },
+    { icon: 'clipboard', title: 'Compare', text: "Each person's card is set against the system, and anything that differs is flagged." },
+    { icon: 'checkCircle', title: 'Choose and sync', text: 'Nothing is saved until you apply. Each balance difference is posted as one entry on the leave card, which you can reverse.' },
+];
 </script>
 
 <template>
@@ -99,90 +125,148 @@ const discard = () => router.delete('/admin/hr/leave/sync');
 
     <PageHeader
         title="Sync with the leave card file"
-        description="HR's leave card workbook is the master. Upload it to bring each person's card history and Vacation and Sick Leave balance in line."
+        description="HR's leave card workbook is the master. Bring each person's card history and Vacation and Sick Leave balance in line with it."
         :breadcrumbs="[{ label: 'Human Resources', href: '/admin/hr' }, { label: 'Leave Cards', href: '/admin/hr/leave' }, { label: 'Sync with the leave card file' }]"
     />
 
     <div class="space-y-3">
-        <Card title="1. Upload the workbook" icon="download">
-            <p class="text-sm text-text">
-                Save the workbook from Excel as <strong>.xlsx</strong> and upload it. Nothing is saved until you review the comparison below and apply it. Reading a large workbook can
-                take a minute.
-            </p>
-            <form class="mt-4 flex flex-wrap items-end gap-3" @submit.prevent="send">
-                <div class="min-w-64 flex-1">
-                    <InputLabel for="sync-file">Leave card workbook (.xlsx)</InputLabel>
-                    <FileInput id="sync-file" class="mt-1" accept=".xlsx" required :invalid="!!form.errors.file" @update:model-value="(file) => (form.file = file)" />
-                    <InputError :message="form.errors.file" />
+        <!-- A file that is already checked: a slim bar with what it is and what can be done with it. -->
+        <Card v-if="upload && summary">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <div class="flex min-w-0 items-center gap-3">
+                    <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-success-bg text-success-fg" aria-hidden="true"><Icon name="checkCircle" /></span>
+                    <div class="min-w-0">
+                        <p class="truncate text-sm font-semibold text-text">{{ upload.name }}</p>
+                        <p class="text-xs text-text-muted">
+                            {{ summary.sheets }} sheets checked. Nothing is saved until you sync.
+                        </p>
+                    </div>
                 </div>
-                <Button type="submit" :loading="form.processing" :disabled="!form.file"><Icon name="checkCircle" size="sm" />Check the file</Button>
-                <UploadProgress :form="form" processing-label="Checking the file…" class="self-center" />
-            </form>
-        </Card>
-
-        <Card v-if="upload && summary" :title="`2. Review: ${upload.name}`" icon="clipboard">
-            <template #actions>
-                <FilterButtons v-model="show" label="Show" :options="[{ value: 'attention', label: 'Needs attention' }, { value: 'all', label: 'Everyone' }]" />
-            </template>
-
-            <p class="text-sm text-text">
-                {{ summary.sheets }} sheets: <strong>{{ summary.in_sync }}</strong> already in sync, <strong>{{ summary.adjust }}</strong> with a balance difference,
-                <strong v-if="summary.check">{{ summary.check }} to check, </strong>
-                <strong :class="summary.errors ? 'text-danger-fg' : ''">{{ summary.errors }}</strong> that could not be matched to an employee.
-            </p>
-            <p class="mt-1 text-xs text-text-muted">
-                Difference = what the card says minus what the system has at the card's last month. Differences over {{ large }} days are not selected until you look at them.
-            </p>
-
-            <DataTable
-                v-model:selected="selected"
-                class="mt-4"
-                :columns="columns"
-                :rows="shown"
-                row-key="employee_id"
-                selectable
-                caption="Each person's leave card compared with the system"
-                :export-name="`imis-leave-card-sync`"
-                :numbered="false"
-                empty-text="Nothing needs attention: every matched card already agrees with the system."
-            >
-                <template #cell-name="{ row }">
-                    <PersonCell :name="row.name" :href="`/admin/hr/employees/${row.employee_id}/leave`" :subtitle="`${row.months} card months, to ${formatCalendarDate(row.sync.date)}`">
-                        <ul v-if="row.warnings.length" class="mt-1 space-y-0.5 text-xs text-warning-fg">
-                            <li v-for="warning in row.warnings" :key="warning">{{ warning }}</li>
-                        </ul>
-                    </PersonCell>
-                </template>
-                <template v-for="group in ['vl', 'sl']" :key="group" #[`cell-${group}`]="{ row }">
-                    <template v-if="row.sync[group]">
-                        <CellFacts class="tabular-nums" :facts="[{ label: 'Card', value: days(row.sync[group].card) }, { label: 'System', value: days(row.sync[group].system) }]" />
-                        <p class="mt-1.5 text-2xs text-text-muted">Difference:</p>
-                        <p class="text-xs font-medium tabular-nums" :class="diffClass(row.sync[group].diff)">{{ signed(row.sync[group].diff) }}</p>
-                    </template>
-                    <span v-else class="text-xs text-text-muted">Not on the card</span>
-                </template>
-                <template #cell-status="{ row }">
-                    <Badge :tone="statuses[row.sync.status].tone" pill dot>{{ statuses[row.sync.status].label }}</Badge>
-                </template>
-            </DataTable>
-
-
-            <details v-if="unmatched.length" class="mt-4 rounded-md border border-border p-3 text-sm">
-                <summary class="cursor-pointer font-medium text-text">{{ unmatched.length }} sheets not matched to an employee (skipped)</summary>
-                <ul class="mt-2 space-y-1 text-text-muted">
-                    <li v-for="row in unmatched" :key="row.sheet"><span class="font-medium text-text">{{ row.sheet }}:</span> {{ row.errors[0] }}</li>
-                </ul>
-            </details>
-
-            <div class="mt-4 flex flex-wrap items-center justify-between gap-2">
-                <p class="text-sm text-text-muted">{{ selected.length }} selected</p>
                 <div class="flex flex-wrap gap-2">
-                    <Button variant="secondary" @click="discard" icon="close">Discard</Button>
-                    <Button variant="success" :disabled="!selected.length" :loading="applying" @click="apply">
-                        Sync {{ selected.length }} {{ selected.length === 1 ? 'person' : 'people' }}
-                    </Button>
+                    <Button variant="secondary" size="sm" icon="download" @click="replacing = !replacing">{{ replacing ? 'Keep this file' : 'Use a different file' }}</Button>
+                    <Button variant="secondary" size="sm" icon="close" @click="discard">Discard</Button>
                 </div>
             </div>
         </Card>
+
+        <div v-if="uploading" class="grid gap-3 lg:grid-cols-3">
+            <Card title="Upload the leave card workbook" icon="download" :class="upload ? 'lg:col-span-3' : 'lg:col-span-2'">
+                <form class="space-y-4" @submit.prevent="send">
+                    <div>
+                        <label for="sync-file" class="sr-only">Leave card workbook (.xlsx)</label>
+                        <FileInput id="sync-file" accept=".xlsx" required hint="XLSX, up to 30 MB" :invalid="!!form.errors.file" @update:model-value="(file) => (form.file = file)" />
+                        <InputError :message="form.errors.file" />
+                    </div>
+                    <div class="flex flex-wrap items-center justify-end gap-3">
+                        <UploadProgress :form="form" processing-label="Checking the file…" />
+                        <Button type="submit" :loading="form.processing" :disabled="!form.file"><Icon name="checkCircle" size="sm" />Check the file</Button>
+                    </div>
+                </form>
+            </Card>
+
+            <Card v-if="!upload" title="How it works" icon="info">
+                <ol class="space-y-4">
+                    <li v-for="(step, index) in steps" :key="step.title" class="flex gap-3">
+                        <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-info-bg text-xs font-semibold text-link" aria-hidden="true">{{ index + 1 }}</span>
+                        <span class="min-w-0 text-sm">
+                            <span class="block font-medium text-text">{{ step.title }}</span>
+                            <span class="block text-text-muted">{{ step.text }}</span>
+                        </span>
+                    </li>
+                </ol>
+            </Card>
+        </div>
+
+        <template v-if="upload && summary">
+            <nav aria-label="Show cards" class="overflow-x-auto border-b border-border">
+                <ul class="flex min-w-max gap-1">
+                    <li v-for="tab in tabs" :key="tab.key">
+                        <button
+                            type="button"
+                            class="-mb-px flex items-center gap-2 border-b-2 px-3 py-2 text-sm font-medium whitespace-nowrap transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-inset"
+                            :class="show === tab.key ? 'border-primary text-link' : 'border-transparent text-text-muted hover:border-border-strong hover:text-text'"
+                            :aria-pressed="show === tab.key"
+                            @click="show = tab.key"
+                        >
+                            {{ tab.label }}
+                            <span
+                                class="rounded-full px-2 py-px text-xs font-semibold tabular-nums"
+                                :class="show === tab.key ? (tab.key === 'notes' || tab.key === 'unmatched' ? 'bg-warning-fg text-surface' : 'bg-primary text-white') : tab.count && (tab.key === 'notes' || tab.key === 'unmatched') ? 'bg-warning-bg text-warning-fg' : 'bg-surface-muted text-text-muted'"
+                            >{{ tab.count }}</span>
+                        </button>
+                    </li>
+                </ul>
+            </nav>
+
+            <!-- Sheets that could not be matched to an employee are skipped; here is why. -->
+            <Card v-if="show === 'unmatched'" title="Not matched to an employee" icon="xCircle" description="These sheets are skipped. Fix the name in the workbook (or the employee's record) and check the file again.">
+                <ul v-if="unmatched.length" class="divide-y divide-border">
+                    <li v-for="row in unmatched" :key="row.sheet" class="flex flex-wrap items-baseline gap-x-3 gap-y-1 py-2.5 text-sm">
+                        <span class="font-medium text-text">{{ row.sheet }}</span>
+                        <span class="text-text-muted">{{ row.errors[0] }}</span>
+                    </li>
+                </ul>
+                <EmptyState v-else inline icon="checkCircle" title="Every sheet was matched to an employee" />
+            </Card>
+
+            <Card v-else :title="titles[show]" icon="clipboard">
+                <template #actions>
+                    <span class="text-sm text-text-muted tabular-nums">{{ selected.length }} selected</span>
+                    <Button variant="success" :disabled="!selected.length" :loading="applying" icon="checkCircle" @click="apply">
+                        Sync {{ selected.length }} {{ selected.length === 1 ? 'person' : 'people' }}
+                    </Button>
+                </template>
+
+                <p v-if="show === 'notes'" class="mb-4 rounded-md bg-info-bg px-3 py-2 text-sm text-text">
+                    These are notes about the <strong>workbook</strong>, not about the employee. Each month's balance on a card should be last month's balance plus earned, less used.
+                    Where it is not, compare that month with the paper card. Nothing here changes what the sync posts, but a wrong month carries into the ones after it.
+                </p>
+                <p class="mb-4 text-xs text-text-muted">
+                    VL is Vacation Leave and SL is Sick Leave. Difference is what the card says minus what the system has at the card's last month.
+                    Differences over {{ large }} days start unselected until you look at them.
+                </p>
+
+                <DataTable
+                    v-model:selected="selected"
+                    :columns="columns"
+                    :rows="shown"
+                    row-key="employee_id"
+                    selectable
+                    caption="Each person's leave card compared with the system"
+                    export-name="imis-leave-card-sync"
+                    :numbered="false"
+                    empty-text="Nothing here: every matched card already agrees with the system."
+                >
+                    <template #cell-name="{ row }">
+                        <PersonCell class="sm:min-w-56" :name="row.name" :href="`/admin/hr/employees/${row.employee_id}/leave`" :subtitle="`${row.months} card months, to ${cardEnd(row.sync.date)}`">
+                            <ul v-if="row.warnings.length && show !== 'notes'" class="mt-1 space-y-0.5 text-xs text-warning-fg">
+                                <li v-for="warning in row.warnings" :key="warning">{{ warning }}</li>
+                            </ul>
+                        </PersonCell>
+                    </template>
+                    <template v-for="group in ['vl', 'sl']" :key="group" #[`cell-${group}_card`]="{ row }">
+                        <span v-if="row.sync[group]" class="tabular-nums">{{ days(row.sync[group].card) }}</span>
+                        <span v-else class="text-xs text-text-muted">Not on card</span>
+                    </template>
+                    <template v-for="group in ['vl', 'sl']" :key="group" #[`cell-${group}_system`]="{ row }">
+                        <span v-if="row.sync[group]" class="tabular-nums text-text-muted">{{ days(row.sync[group].system) }}</span>
+                    </template>
+                    <template v-for="group in ['vl', 'sl']" :key="group" #[`cell-${group}_diff`]="{ row }">
+                        <span v-if="row.sync[group]" class="tabular-nums" :class="diffClass(row.sync[group].diff)">{{ signed(row.sync[group].diff) }}</span>
+                    </template>
+                    <template #cell-notes="{ row }">
+                        <ul class="min-w-80 space-y-1.5 text-xs text-text">
+                            <li v-for="warning in row.warnings" :key="warning" class="flex gap-1.5">
+                                <Icon name="exclamation" size="xs" class="mt-0.5 shrink-0 text-warning-fg" />
+                                <span>{{ warning }}</span>
+                            </li>
+                        </ul>
+                    </template>
+                    <template #cell-status="{ row }">
+                        <Badge :tone="statuses[row.sync.status].tone" pill dot class="whitespace-nowrap">{{ statuses[row.sync.status].label }}</Badge>
+                    </template>
+                </DataTable>
+            </Card>
+        </template>
     </div>
 </template>
