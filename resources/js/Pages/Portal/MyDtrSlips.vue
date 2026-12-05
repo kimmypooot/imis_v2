@@ -1,6 +1,6 @@
 <script setup>
 import DatePicker from '@cscro8/ui/Components/Forms/DatePicker.vue';
-import { computed, ref } from 'vue';
+import { computed } from 'vue';
 import { Head, router, useForm } from '@inertiajs/vue3';
 import PortalLayout from '../../Layouts/PortalLayout.vue';
 import PageHeader from '@cscro8/ui/Components/UI/PageHeader.vue';
@@ -26,7 +26,7 @@ defineOptions({ layout: PortalLayout });
  * when you submit it to HRD, who verify it there. Official business is time
  * rendered: it is not deducted from your leave credits.
  */
-const props = defineProps({
+defineProps({
     slips: { type: Array, required: true },
     supervisor: { type: String, default: null },
 });

@@ -13,7 +13,6 @@ import PersonCell from '@cscro8/ui/Components/UI/PersonCell.vue';
 import Modal from '@cscro8/ui/Components/Feedback/Modal.vue';
 import InputLabel from '@cscro8/ui/Components/Forms/InputLabel.vue';
 import InputError from '@cscro8/ui/Components/Forms/InputError.vue';
-import HelperText from '@cscro8/ui/Components/Forms/HelperText.vue';
 import { formatCalendarDate, formatDateTime } from '../../../../Utils/datetime';
 
 defineOptions({ layout: AdminLayout });

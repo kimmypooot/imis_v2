@@ -20,6 +20,6 @@ export default defineConfig({
         include: ['tests/js/**/*.test.js'],
         environment: 'node',
         // The UI kit's own dependencies (its date picker) are processed by Vite too, so it gets this app's Vue (not a copy).
-        server: { deps: { inline: [/csc-ui[\/]node_modules/] } },
+        server: { deps: { inline: [/csc-ui[/]node_modules/] } },
     },
 });
