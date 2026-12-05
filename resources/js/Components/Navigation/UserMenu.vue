@@ -12,7 +12,6 @@ import { greetingName } from '../../Composables/useSplash';
 import { useSignOut } from '../../Composables/useSignOut';
 import { formatDateTime } from '../../Utils/datetime';
 import { splitPositionTitle } from '../../Utils/positionTitle';
-import PositionTitle from '../HR/PositionTitle.vue';
 
 /**
  * The account menu: who you are and when you last signed in, your account
@@ -105,9 +104,8 @@ const groupClass = 'border-b border-border py-1';
                 <!-- The trigger already shows name and position from sm up, all but the parenthetical. -->
                 <div class="sm:hidden">
                     <p class="text-sm font-semibold break-words text-text">{{ user.name }}</p>
-                    <p v-if="user.position" class="text-xs break-words text-text-muted"><PositionTitle :title="user.position" /></p>
+                    <p v-if="position.main" class="text-xs break-words text-text-muted">{{ position.main }}</p>
                 </div>
-                <p v-if="position.aside" class="hidden text-xs break-words text-text-muted sm:block">{{ position.aside }}</p>
                 <p class="text-xs break-all text-text-muted">@{{ user.username }} · {{ user.email }}</p>
                 <p v-if="user.previous_login_at" class="text-xs text-text-muted">
                     Last login: <time :datetime="user.previous_login_at">{{ formatDateTime(user.previous_login_at) }}</time>
@@ -185,7 +183,7 @@ const groupClass = 'border-b border-border py-1';
                     </span>
                 </div>
                 <p class="mt-4 text-base font-semibold break-words text-text">{{ user.name }}</p>
-                <p v-if="user.position" class="text-xs break-words text-text-muted"><PositionTitle :title="user.position" /></p>
+                <p v-if="position.main" class="text-xs break-words text-text-muted">{{ position.main }}</p>
                 <p class="mt-4 text-sm text-text-muted">
                     Leaving already, {{ greetingName(user) }}? Your work is saved and your session will end on this device.
                 </p>
