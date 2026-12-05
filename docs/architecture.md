@@ -2222,6 +2222,13 @@ Carried over from the legacy `auth/login.php` and `includes/session.php`:
   back in; the browser in use gets its cookie re-issued) and is audited as
   `auth.session_ended`. Sessions are addressed by a SHA-256 of the id,
   never the id. Admins keep Admin → Active Sessions.
+- **Password changes end other sessions**: `LoginHistoryRecorder::endAll()`
+  deletes the person's sessions, closes their login history, signs out the
+  systems opened from them and rotates the remember token. It runs on an
+  emailed reset and on an administrator setting the password (everything
+  ends), and on the person's own change (this browser is spared and gets its
+  "Keep me signed in" cookie re-issued, since that cookie carries the old
+  password hash).
 - The limits reach the browser as the `sessionLimits` shared prop, as
   durations, not timestamps, so the client's clock never needs to match.
 - **Login history**: `login_histories.ended_by` gains `timeout`, written

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Auth;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Rules\NotRecentPassword;
+use App\Support\Security\LoginHistoryRecorder;
 use App\Support\Security\SecurityPolicy;
 use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Http\RedirectResponse;
@@ -12,7 +13,6 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Facades\Validator;
-use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password as PasswordRule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -54,8 +54,11 @@ class NewPasswordController extends Controller
 
                 $user->forceFill([
                     'password' => Hash::make($request->string('password')),
-                    'remember_token' => Str::random(60),
                 ])->save();
+
+                // Whoever was signed in with the old password (or a stolen
+                // session) is signed out everywhere.
+                app(LoginHistoryRecorder::class)->endAll($user);
 
                 event(new PasswordReset($user));
             }

@@ -19,7 +19,8 @@ must never change: no renumbering and no re-importing accounts.
    (the server default may be `utf8mb4_general_ci`).
 3. Set `.env`: `APP_ENV=production`, `APP_DEBUG=false`, `APP_URL`, the
    database, mail and trusted hosts, and `SESSION_SECURE_COOKIE=true` (the
-   sign-in cookie then never travels over plain http). Generate `APP_KEY` once
+   sign-in cookie then never travels over plain http; with `APP_ENV=production`
+   it is on even if this line is missing). Generate `APP_KEY` once
    (`php artisan key:generate`) and **back it up off the server right away**:
    it decrypts PDS identity numbers, items 34–40, signed PDS submissions and
    SALNs, and cannot be replaced.

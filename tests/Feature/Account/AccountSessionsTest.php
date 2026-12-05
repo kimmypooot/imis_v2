@@ -6,6 +6,7 @@ use App\Models\LoginHistory;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Password;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
@@ -95,5 +96,41 @@ class AccountSessionsTest extends TestCase
     {
         $this->get('/account/sessions')->assertRedirect('/login');
         $this->delete('/account/sessions')->assertRedirect('/login');
+    }
+
+    public function test_changing_your_own_password_ends_your_other_sessions_only(): void
+    {
+        $user = User::factory()->create(['remember_token' => 'old-token']);
+        $this->storeSession($user, 'laptop');
+        $this->storeSession($user, 'phone');
+        $this->storeSession(User::factory()->create(), 'someone-else');
+
+        $this->actingAs($user)->from('/account/password')->put('/account/password', [
+            'current_password' => 'password',
+            'password' => 'A-brand-new-pass-482',
+            'password_confirmation' => 'A-brand-new-pass-482',
+        ])->assertSessionHasNoErrors();
+
+        $this->assertDatabaseMissing('sessions', ['id' => 'laptop']);
+        $this->assertDatabaseMissing('sessions', ['id' => 'phone']);
+        $this->assertDatabaseHas('sessions', ['id' => 'someone-else']);
+        $this->assertNotSame('old-token', $user->fresh()->remember_token);
+    }
+
+    public function test_resetting_a_password_by_email_ends_every_session(): void
+    {
+        $user = User::factory()->create(['remember_token' => 'old-token']);
+        $this->storeSession($user, 'stolen');
+        $token = Password::createToken($user);
+
+        $this->post('/reset-password', [
+            'token' => $token,
+            'email' => $user->email,
+            'password' => 'A-brand-new-pass-482',
+            'password_confirmation' => 'A-brand-new-pass-482',
+        ])->assertSessionHasNoErrors();
+
+        $this->assertDatabaseMissing('sessions', ['id' => 'stolen']);
+        $this->assertNotSame('old-token', $user->fresh()->remember_token);
     }
 }

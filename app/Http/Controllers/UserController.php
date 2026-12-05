@@ -28,6 +28,7 @@ use App\Support\HR\Plantilla\Plantilla;
 use App\Support\Legacy\LegacyBridge;
 use App\Support\ProfilePhotos;
 use App\Support\Security\AccountLifecycle;
+use App\Support\Security\LoginHistoryRecorder;
 use App\Support\Security\SecurityPolicy;
 use App\Support\SystemAccess\OfficeAdminAccess;
 use App\Support\Users\AccountCreator;
@@ -35,7 +36,6 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
@@ -391,12 +391,9 @@ class UserController extends Controller
         $user->forceFill([
             'password' => $request->validated('password'),
             'must_change_password' => $mustChange,
-            'remember_token' => Str::random(60),
         ])->save();
 
-        if (config('session.driver') === 'database') {
-            DB::table(config('session.table', 'sessions'))->where('user_id', $user->id)->delete();
-        }
+        app(LoginHistoryRecorder::class)->endAll($user, endedBy: 'admin');
 
         $this->audit()->record(AuditEvent::UserPasswordSet, "Set the password of {$user->name}", $user, ['must_change_password' => $mustChange]);
 

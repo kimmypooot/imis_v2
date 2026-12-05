@@ -180,7 +180,8 @@ return [
     |
     */
 
-    'secure' => env('SESSION_SECURE_COOKIE'),
+    // Always secure in production, even if the .env line is forgotten.
+    'secure' => env('SESSION_SECURE_COOKIE', env('APP_ENV') === 'production' ?: null),
 
     /*
     |--------------------------------------------------------------------------

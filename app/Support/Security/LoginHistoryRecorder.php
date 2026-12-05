@@ -71,26 +71,59 @@ class LoginHistoryRecorder
      */
     public function forceEnd(string $sessionId, string $endedBy = 'admin'): ?int
     {
-        $table = config('session.table', 'sessions');
-        $userId = DB::table($table)->where('id', $sessionId)->value('user_id');
+        $userId = DB::table(config('session.table', 'sessions'))->where('id', $sessionId)->value('user_id');
 
         if ($userId === null) {
             return null;
         }
 
-        DB::table($table)->where('id', $sessionId)->delete();
-
-        $this->systems->signOut($sessionId);
+        $this->endSession($sessionId, $endedBy);
 
         if ($user = User::query()->find($userId)) {
             RememberCookie::rotate($user);
         }
 
+        return (int) $userId;
+    }
+
+    /**
+     * Ends all of a person's sessions (a password change or reset), sparing
+     * `$exceptSessionId` - the browser making the change - and rotates the
+     * remember token so no "Keep me signed in" browser comes back. A
+     * remembered browser being spared needs its cookie re-issued afterwards
+     * (RememberCookie::reissue).
+     *
+     * @param  'admin'|'user'  $endedBy
+     * @return int how many sessions were ended
+     */
+    public function endAll(User $user, ?string $exceptSessionId = null, string $endedBy = 'user'): int
+    {
+        RememberCookie::rotate($user);
+
+        if (config('session.driver') !== 'database') {
+            return 0;
+        }
+
+        $ids = DB::table(config('session.table', 'sessions'))
+            ->where('user_id', $user->id)
+            ->when($exceptSessionId, fn ($query) => $query->where('id', '!=', $exceptSessionId))
+            ->pluck('id');
+
+        $ids->each(fn (string $id) => $this->endSession($id, $endedBy));
+
+        return $ids->count();
+    }
+
+    /** Drops one session from the store, signs out its connected systems and closes its login history. */
+    private function endSession(string $sessionId, string $endedBy): void
+    {
+        DB::table(config('session.table', 'sessions'))->where('id', $sessionId)->delete();
+
+        $this->systems->signOut($sessionId);
+
         LoginHistory::query()
             ->where('session_id', $sessionId)
             ->whereNull('logged_out_at')
             ->update(['logged_out_at' => now(), 'ended_by' => $endedBy]);
-
-        return (int) $userId;
     }
 }
