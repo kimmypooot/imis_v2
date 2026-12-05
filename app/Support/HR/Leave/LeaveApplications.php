@@ -1297,6 +1297,11 @@ class LeaveApplications
         if ($type->max_days_per_filing !== null && $days > ($limit = $this->paidLimit($employee, $type, $from) + (float) $type->unpaid_extension_days)) {
             $issues[$end] = "{$type->name} is at most {$limit} days per filing".($type->unpaid_extension_days ? ', counting the '.(float) $type->unpaid_extension_days.' days it can be extended without pay' : '').'.';
         }
+        if ($type->code === 'LWOP') {
+            foreach ($this->lwopIssues($employee, $from, $to, $ignore, ($input['attachment'] ?? null) instanceof UploadedFile || $ignore?->attachment_path) as $field => $message) {
+                $issues[$field === 'dates' ? $end : $field] = $message;
+            }
+        }
         if ($type->max_filings !== null) {
             $filed = LeaveApplication::query()->holdingDays()->where('employee_id', $employee->id)->where('leave_type_id', $type->id)
                 ->when($ignore, fn ($query) => $query->whereKeyNot($ignore->id))->count();
@@ -1319,6 +1324,16 @@ class LeaveApplications
                 ->sum('days');
             if ($taken + $charge > (float) $type->max_days_per_year) {
                 $issues[$end] = "{$type->name} is at most ".(float) $type->max_days_per_year." days a year; {$taken} already filed or taken.";
+            }
+        }
+        if ($type->max_days_per_month !== null) {
+            $taken = (float) LeaveApplication::query()->holdingDays()
+                ->where('employee_id', $employee->id)->where('leave_type_id', $type->id)
+                ->whereYear('date_from', $from->year)->whereMonth('date_from', $from->month)
+                ->when($ignore, fn ($query) => $query->whereKeyNot($ignore->id))
+                ->sum('days');
+            if ($taken + $charge > (float) $type->max_days_per_month) {
+                $issues[$end] = "{$type->name} is at most ".(float) $type->max_days_per_month." days a month and isn't carried over; {$taken} already filed or taken in {$from->format('F')}.";
             }
         }
         // Leave the credits can't cover is refused, unless the excess is without pay (VL, FL, SL).
@@ -1345,7 +1360,7 @@ class LeaveApplications
             $window = (int) $type->event_window_days;
             if (! $event) {
                 $issues['event_date'] = "Give the {$needs['event_label']}.";
-            } elseif ($event->gt($from)) {
+            } elseif ($event->gt($from) && ! $type->event_allows_before) {
                 $issues['event_date'] = "{$type->name} starts on or after the {$needs['event_label']}.";
             } elseif ($window > 0 && $to->gt($event->copy()->addDays($window))) {
                 $issues[$end] = "{$type->name} is taken within {$window} days of the {$needs['event_label']} (until ".$event->copy()->addDays($window)->format('F j, Y').').';
@@ -1589,5 +1604,33 @@ class LeaveApplications
         } catch (\Throwable) {
             return null;
         }
+    }
+
+    /**
+     * Leave without pay (Omnibus Rules on Leave, as taught in LACE, April 2026):
+     * not allowed while there are leave credits, except on secondment (CSC MC
+     * No. 12, s. 2024; the secondment order is attached), and for one year at
+     * most. Over a month it also needs the clearance every long leave needs.
+     *
+     * @return array<string, string> field => message
+     */
+    private function lwopIssues(Employee $employee, Carbon $from, Carbon $to, ?LeaveApplication $ignore, bool $attached): array
+    {
+        $issues = [];
+
+        if ($to->gt($from->copy()->addYear()->subDay())) {
+            $issues['dates'] = 'Leave without pay is for one year at most; after that the person is separated from the service for failing to report.';
+        }
+
+        $held = collect(['VL', 'SL'])
+            ->mapWithKeys(fn (string $code) => [$code => ($type = LeaveType::query()->where('code', $code)->first()) ? $this->available($employee, $type, $ignore)['available'] : 0.0])
+            ->filter(fn (float $available) => $available > 0);
+        if ($held->isNotEmpty() && ! $attached) {
+            $issues['attachment'] = 'Leave without pay isn\'t allowed while you still have leave credits ('
+                .$held->map(fn (float $available, string $code) => "{$code} ".round($available, 3))->implode(', ')
+                .'): use them first. The exception is secondment; attach the secondment order.';
+        }
+
+        return $issues;
     }
 }

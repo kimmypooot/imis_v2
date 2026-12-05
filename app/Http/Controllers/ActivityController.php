@@ -85,7 +85,7 @@ class ActivityController extends Controller
             'myOfficeId' => $user->organizational_unit_id,
             'activities' => $activities->map(fn (Activity $activity) => $this->present($activity, $user))->values(),
             'sheet' => $view === 'list' ? MonthSheet::build($month->year, $month->month, $officeId, $mode) : null,
-            'holidays' => app(HolidayCalendar::class)->between($month, $month->copy()->endOfMonth()->startOfDay())
+            'holidays' => app(HolidayCalendar::class)->between($month, $month->copy()->endOfMonth()->startOfDay(), $officeId ?? $user->organizational_unit_id, true)
                 ->map(fn (Holiday $holiday) => ['date' => $holiday->date->toDateString(), 'name' => $holiday->name, 'day_off' => $holiday->type->isDayOff()])
                 ->values(),
             'offices' => $this->officeOptions(OrganizationalUnit::query()->workingOffices()->inOrder()->get(['id', 'name', 'short_name'])),

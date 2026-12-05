@@ -223,6 +223,31 @@ final class SettingRegistry
                 'default' => 'paper',
                 'constraints' => ['options' => ['paper', 'system']],
             ],
+            // Omnibus Rules on Leave, Secs. 22-23 (as taught in LACE, April 2026): partial monetization of Vacation Leave.
+            'leave_monetization_min_vl' => [
+                'type' => SettingType::Integer,
+                'group' => SettingGroup::HumanResources,
+                'label' => 'Monetization: Vacation Leave needed',
+                'description' => 'Days of Vacation Leave a person must have accumulated before they can monetize (regular monetization).',
+                'default' => 15,
+                'constraints' => ['required' => true, 'min' => 1, 'max' => 365],
+            ],
+            'leave_monetization_keep_vl' => [
+                'type' => SettingType::Integer,
+                'group' => SettingGroup::HumanResources,
+                'label' => 'Monetization: Vacation Leave kept',
+                'description' => 'Days of Vacation Leave that must remain after a regular monetization.',
+                'default' => 5,
+                'constraints' => ['required' => true, 'min' => 0, 'max' => 365],
+            ],
+            'leave_monetization_max_days' => [
+                'type' => SettingType::Integer,
+                'group' => SettingGroup::HumanResources,
+                'label' => 'Monetization: most days a year',
+                'description' => 'The most days of Vacation Leave a person can monetize in a calendar year through regular requests. Monetizing 50% or more for a valid reason (health, financial aid, education, loans) is a separate request with no yearly cap.',
+                'default' => 30,
+                'constraints' => ['required' => true, 'min' => 1, 'max' => 365],
+            ],
             // CSC OM No. 26, s. 2026 (IV.1): a day of VL or SL on the 10-hour compressed workweek costs 1.25 days of credits.
             'leave_cww_charge_from' => [
                 'type' => SettingType::Date,

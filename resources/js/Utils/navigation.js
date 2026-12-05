@@ -265,6 +265,7 @@ export const hrNavItems = [
             { label: 'Leave Cards', href: '/admin/hr/leave', icon: 'clipboard', permission: ['leave.view', 'leave.manage'] },
             { label: 'Flexible Work', href: '/admin/hr/leave/flexible-work', icon: 'clock', permission: ['leave.view', 'leave.manage'] },
             { label: 'Tardiness & Undertime', href: '/admin/hr/leave/tardiness', icon: 'clock', permission: ['leave.view', 'leave.manage'] },
+            { label: 'CTO Credits', href: '/admin/hr/leave/cto', icon: 'clock', permission: ['leave.view', 'leave.manage'] },
             { label: 'Monetization', href: '/admin/hr/leave/monetization', icon: 'database', permission: ['leave.view', 'leave.manage'] },
             { label: 'Reports', href: '/admin/hr/leave/reports', icon: 'printer', permission: ['leave.view', 'leave.manage'] },
         ],
@@ -276,6 +277,7 @@ export const hrNavItems = [
             { label: 'OIC Designations', href: '/admin/hr/leave/designations', icon: 'users', permission: ['leave.view', 'leave.manage'] },
             { label: 'Leave Types', href: '/admin/hr/leave/types', icon: 'clipboard', permission: ['leave.view', 'leave.manage'] },
             { label: 'Holidays', href: '/admin/hr/leave/holidays', icon: 'calendar', permission: ['leave.view', 'leave.manage'] },
+            { label: 'Family Visit', href: '/admin/hr/leave/family-visit', icon: 'users', permission: ['leave.view', 'leave.manage'] },
         ],
     },
     {

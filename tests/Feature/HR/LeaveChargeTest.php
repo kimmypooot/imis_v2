@@ -80,6 +80,16 @@ class LeaveChargeTest extends TestCase
         $this->assertSame(2.0, $charge);
     }
 
+    public function test_compensatory_time_off_follows_the_work_calendar_hours_on_any_date(): void
+    {
+        // A 10-hour day takes 10 hours (1.25 days of credits), even before the setting's date.
+        $this->assertSame(2.5, $this->charge('CTO', ['2026-12-29', '2026-12-30']));
+
+        // The 8-hour days of a Friday-holiday week take 8 hours.
+        Holiday::query()->create(['date' => '2027-02-12', 'name' => 'A Friday holiday', 'type' => 'regular']);
+        $this->assertSame(2.0, $this->charge('CTO', ['2027-02-08', '2027-02-09']));
+    }
+
     private function follow(string $like): void
     {
         $schedule = WorkSchedule::query()->where('name', 'like', $like)->firstOrFail();

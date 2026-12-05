@@ -20,6 +20,7 @@ use App\Models\User;
 use App\Support\HR\EmployeeAssignments;
 use App\Support\HR\EmployeeDocuments;
 use App\Support\HR\EmployeeRecords;
+use App\Support\HR\LoyaltyAwards;
 use App\Support\HR\Plantilla\Plantilla;
 use App\Support\ProfilePhotos;
 use Illuminate\Http\RedirectResponse;
@@ -107,6 +108,8 @@ class EmployeeController extends Controller
 
         return Inertia::render('Admin/HR/Employees/Show', [
             'employee' => EmployeeResource::make($employee),
+            // Leave without pay toward their next loyalty award (50 days in 10 years, 25 in 5).
+            'loyaltyLwop' => app(LoyaltyAwards::class)->lwop($employee),
             'employmentStatusOptions' => EmploymentStatus::options(),
             'honorificOptions' => User::HONORIFICS,
             // HR-1b: the assignment history, and what HR needs to record one.

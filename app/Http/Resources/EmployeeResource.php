@@ -29,6 +29,7 @@ class EmployeeResource extends JsonResource
             'employee_number' => $this->employee_number,
             'biometric_id' => $this->biometric_id,
             'is_pwd' => (bool) $this->is_pwd,
+            'family_visit_eligible' => (bool) $this->family_visit_eligible,
             // The ID number only for those who maintain the record and the person themselves.
             'pwd_id_number' => $this->is_pwd && ($this->user_id === $request->user()?->id || $request->user()?->can('update', $this->resource)) ? $this->pwd_id_number : null,
             'employment_status' => $this->employment_status?->value,

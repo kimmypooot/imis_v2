@@ -7,6 +7,7 @@ use App\Enums\LedgerEntryKind;
 use App\Models\Employee;
 use App\Models\LeaveApplication;
 use App\Models\LeaveLedgerEntry;
+use App\Models\LeaveMonetization;
 use App\Models\LeaveType;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -87,7 +88,9 @@ class LeaveReports
     /**
      * Everyone in service with at least 10 days of VL who hasn't taken 5
      * days of forced or vacation leave in the year (legacy
-     * forced_leave_compliance).
+     * forced_leave_compliance). Vacation Leave monetized this year still counts
+     * toward the 10 days: someone with 15 who monetized 10 must still take it
+     * (Omnibus Rules on Leave, as taught in LACE, April 2026).
      *
      * @return Collection<int, array<string, mixed>>
      */
@@ -102,6 +105,9 @@ class LeaveReports
         $taken = LeaveApplication::query()->where('status', LeaveApplicationStatus::Approved)->whereIn('leave_type_id', $codes)->whereYear('date_from', $year)
             ->get(['employee_id', 'days_with_pay'])->groupBy('employee_id')->map(fn ($rows) => (float) $rows->sum('days_with_pay'));
 
+        $monetized = LeaveMonetization::query()->whereIn('status', ['approved', 'released'])->where('calendar_year', $year)->where('kind', 'partial')
+            ->get(['employee_id', 'vl_days'])->groupBy('employee_id')->map(fn ($rows) => (float) $rows->sum('vl_days'));
+
         return Employee::query()->with('user.organizationalUnit')->get()
             ->reject(fn (Employee $employee) => $employee->isSeparated())
             ->map(fn (Employee $employee) => [
@@ -110,9 +116,10 @@ class LeaveReports
                 'photo_url' => $employee->user->profile_photo_url,
                 'office' => $employee->user->organizationalUnit?->short_name ?: $employee->user->organizationalUnit?->name,
                 'vl_balance' => $this->credits->balance($employee, $vl),
+                'monetized' => round($monetized[$employee->id] ?? 0, 3),
                 'taken' => round($taken[$employee->id] ?? 0, 3),
             ])
-            ->filter(fn (array $row) => $row['vl_balance'] >= self::FORCED_LEAVE_VL_THRESHOLD && $row['taken'] < self::FORCED_LEAVE_DAYS)
+            ->filter(fn (array $row) => $row['vl_balance'] + $row['monetized'] >= self::FORCED_LEAVE_VL_THRESHOLD && $row['taken'] < self::FORCED_LEAVE_DAYS)
             ->map(fn (array $row) => [...$row, 'short' => round(self::FORCED_LEAVE_DAYS - $row['taken'], 3)])
             ->sortBy('name', SORT_NATURAL | SORT_FLAG_CASE)->values();
     }

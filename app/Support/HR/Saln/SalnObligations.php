@@ -15,7 +15,8 @@ use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 
 /**
- * Who must file which SALN, by when, and where each one is.
+ * Who must file which SALN, by when, and where each one is. Only staff with
+ * an active account are listed: an inactive account is not tracked.
  *
  * - Required: permanent, temporary, coterminous and contractual staff.
  *   Casual, job order and contract-of-service staff are not ("casual or
@@ -161,6 +162,7 @@ class SalnObligations
     private function employees(?int $employeeId = null): Collection
     {
         return Employee::query()
+            ->withActiveAccount()
             ->when($employeeId, fn ($query) => $query->whereKey($employeeId))
             ->with([
                 'user.organizationalUnit', 'plantillaAppointments', 'nonPlantillaContracts', 'salnExemptions',

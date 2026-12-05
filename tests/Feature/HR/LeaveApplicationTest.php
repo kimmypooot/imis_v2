@@ -25,6 +25,7 @@ use App\Support\Settings\SettingsSnapshot;
 use Database\Seeders\LeaveTypeSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
@@ -346,7 +347,8 @@ class LeaveApplicationTest extends TestCase
         $this->assertSame(['hr', 'head'], $maternity->steps()->pluck('role')->all());
         $this->assertSame('7.000', $maternity->days);
 
-        $lwop = $this->file(data: ['leave_type_id' => $this->type('LWOP')->id, 'date_from' => '2026-05-11', 'date_to' => '2026-05-15']);
+        // Leave without pay is refused while there are credits, unless the secondment order is attached.
+        $lwop = $this->file(data: ['leave_type_id' => $this->type('LWOP')->id, 'date_from' => '2026-05-11', 'date_to' => '2026-05-15', 'attachment' => UploadedFile::fake()->create('secondment.pdf', 50, 'application/pdf')]);
         $this->act($this->supervisor, $lwop, 'recommended');
         $this->act($this->hr, $lwop, 'certified');
         $this->act($this->head, $lwop, 'approved');
@@ -675,9 +677,10 @@ class LeaveApplicationTest extends TestCase
         $this->actingAs($father->user)->post('/my/leave/applications', $paternity)->assertSessionHasErrors('attachment');
 
         foreach (['2026-06-15', '2026-07-15', '2026-08-14', '2026-09-15'] as $day) {
-            $this->file($father, [...$paternity, 'date_from' => $day, 'date_to' => $day, 'attachment' => UploadedFile::fake()->create('birth.pdf', 50, 'application/pdf')]);
+            // The leave must end within 60 days after the delivery.
+            $this->file($father, [...$paternity, 'date_from' => $day, 'date_to' => $day, 'event_date' => Carbon::parse($day)->subDays(5)->toDateString(), 'attachment' => UploadedFile::fake()->create('birth.pdf', 50, 'application/pdf')]);
         }
-        $this->actingAs($father->user)->post('/my/leave/applications', [...$paternity, 'date_from' => '2026-10-15', 'date_to' => '2026-10-15',
+        $this->actingAs($father->user)->post('/my/leave/applications', [...$paternity, 'date_from' => '2026-10-15', 'date_to' => '2026-10-15', 'event_date' => '2026-10-10',
             'attachment' => UploadedFile::fake()->create('birth.pdf', 50, 'application/pdf')])
             ->assertSessionHasErrors(['leave_type_id' => 'Paternity Leave can be taken at most 4 times; you have 4 on record.']);
     }

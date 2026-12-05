@@ -15,6 +15,7 @@ use App\Http\Controllers\Admin\ChangelogController;
 use App\Http\Controllers\Admin\CommitteeController;
 use App\Http\Controllers\Admin\CommitteeMemberController;
 use App\Http\Controllers\Admin\CompensationItemController;
+use App\Http\Controllers\Admin\CtoCreditController;
 use App\Http\Controllers\Admin\DashboardLayoutController;
 use App\Http\Controllers\Admin\DashboardTipController;
 use App\Http\Controllers\Admin\DataCorrectionController;
@@ -32,6 +33,7 @@ use App\Http\Controllers\Admin\EmployeePdsImportController;
 use App\Http\Controllers\Admin\EmployeePunchController;
 use App\Http\Controllers\Admin\EmployeeServiceRecordController;
 use App\Http\Controllers\Admin\EmploymentCertificateController;
+use App\Http\Controllers\Admin\FamilyVisitController;
 use App\Http\Controllers\Admin\FeedbackController;
 use App\Http\Controllers\Admin\FlexibleWorkController;
 use App\Http\Controllers\Admin\HolidayController;
@@ -363,6 +365,8 @@ Route::middleware('auth')->group(function () {
         Route::get('admin/hr/leave', [LeaveCreditController::class, 'index'])->name('admin.hr.leave.index');
         Route::get('admin/hr/leave/types', [LeaveTypeController::class, 'index'])->name('admin.hr.leave.types');
         Route::get('admin/hr/leave/holidays', [HolidayController::class, 'index'])->name('admin.hr.leave.holidays');
+        Route::get('admin/hr/leave/cto', [CtoCreditController::class, 'index'])->name('admin.hr.leave.cto');
+        Route::get('admin/hr/leave/family-visit', [FamilyVisitController::class, 'index'])->name('admin.hr.leave.family-visit');
         // HR-6b: every application, and officers-in-charge for the Head.
         Route::get('admin/hr/leave/applications', [AdminLeaveApplicationController::class, 'index'])->name('admin.hr.leave.applications');
         Route::get('admin/hr/leave/designations', [LeaveDesignationController::class, 'index'])->name('admin.hr.leave.designations');
@@ -435,11 +439,14 @@ Route::middleware('auth')->group(function () {
         Route::post('admin/hr/leave/year-start', [LeaveCreditController::class, 'startYear'])->name('admin.hr.leave.year-start');
         // Syncing with HR's leave card workbook (the master file): upload, review, apply.
         Route::get('admin/hr/leave/sync', [LeaveCardSyncController::class, 'show'])->name('admin.hr.leave.sync');
+        Route::get('admin/hr/leave/sync/sheet', [LeaveCardSyncController::class, 'sheet'])->name('admin.hr.leave.sync.sheet');
         Route::post('admin/hr/leave/sync', [LeaveCardSyncController::class, 'upload'])->name('admin.hr.leave.sync.upload');
         Route::post('admin/hr/leave/sync/apply', [LeaveCardSyncController::class, 'apply'])->name('admin.hr.leave.sync.apply');
         Route::delete('admin/hr/leave/sync', [LeaveCardSyncController::class, 'discard'])->name('admin.hr.leave.sync.discard');
         Route::post('admin/hr/leave/types', [LeaveTypeController::class, 'store'])->name('admin.hr.leave.types.store');
         Route::put('admin/hr/leave/types/{type}', [LeaveTypeController::class, 'update'])->name('admin.hr.leave.types.update');
+        Route::put('admin/hr/leave/family-visit/{employee}', [FamilyVisitController::class, 'update'])->middleware('throttle:120,1')->name('admin.hr.leave.family-visit.update');
+        Route::post('admin/hr/leave/cto', [CtoCreditController::class, 'store'])->middleware('throttle:30,1')->name('admin.hr.leave.cto.store');
         Route::post('admin/hr/leave/holidays', [HolidayController::class, 'store'])->name('admin.hr.leave.holidays.store');
         Route::put('admin/hr/leave/holidays/{holiday}', [HolidayController::class, 'update'])->name('admin.hr.leave.holidays.update');
         Route::delete('admin/hr/leave/holidays/{holiday}', [HolidayController::class, 'destroy'])->name('admin.hr.leave.holidays.destroy');
@@ -453,6 +460,8 @@ Route::middleware('auth')->group(function () {
         Route::post('admin/hr/leave/flexible-work/{arrangement}/terminate', [FlexibleWorkController::class, 'terminate'])->name('admin.hr.leave.fwa.terminate');
         Route::post('admin/hr/leave/flexible-work/reports/{report}/acknowledge', [FlexibleWorkController::class, 'acknowledge'])->name('admin.hr.leave.fwa.acknowledge');
         Route::post('admin/hr/employees/{employee}/leave/entries', [EmployeeLeaveController::class, 'store'])->name('admin.hr.employees.leave.store');
+        Route::post('admin/hr/employees/{employee}/leave/cto', [EmployeeLeaveController::class, 'storeCto'])->name('admin.hr.employees.leave.cto.store');
+        Route::post('admin/hr/employees/{employee}/leave/cto/{certificate}/void', [EmployeeLeaveController::class, 'voidCto'])->name('admin.hr.employees.leave.cto.void');
         Route::post('admin/hr/employees/{employee}/leave/entries/{entry}/reverse', [EmployeeLeaveController::class, 'reverse'])->name('admin.hr.employees.leave.reverse');
         Route::post('admin/hr/employees/{employee}/leave/entries/{entry}/correct', [EmployeeLeaveController::class, 'correct'])->name('admin.hr.employees.leave.correct');
         Route::put('admin/hr/employees/{employee}/leave/card-months/{cardMonth}', [EmployeeLeaveController::class, 'correctMonth'])->name('admin.hr.employees.leave.card-months.correct');

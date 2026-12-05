@@ -12,6 +12,8 @@ import PositionTitle from './PositionTitle.vue';
  */
 defineProps({
     employee: { type: Object, required: true },
+    // Leave without pay toward the next loyalty award: { award, period_years, days, limit, within }.
+    loyaltyLwop: { type: Object, default: null },
 });
 
 const show = (value) => value || '—';
@@ -24,9 +26,9 @@ const date = (value) => (value ? formatCalendarDate(value) : '—');
             <div class="flex items-center gap-4">
                 <UserAvatar :name="employee.user.name" :photo-url="employee.user.profile_photo_url" size="lg" />
                 <div class="min-w-0">
-                    <p class="truncate text-base font-semibold text-text">{{ employee.user.name }}</p>
+                    <p class="font-semibold break-words text-text" :class="employee.user.name.length > 28 ? 'text-sm' : 'text-base'">{{ employee.user.name }}</p>
                     <p class="text-sm text-text-muted"><PositionTitle v-if="employee.user.position" :title="employee.user.position" /><template v-else>—</template></p>
-                    <p v-if="employee.user.unit" class="truncate text-sm text-text-muted">{{ employee.user.unit }}</p>
+                    <p v-if="employee.user.unit" class="break-words text-text-muted" :class="employee.user.unit.length > 34 ? 'text-xs' : 'text-sm'">{{ employee.user.unit }}</p>
                     <p v-if="employee.user.concurrent_units?.length" class="text-sm text-text-muted">
                         <template v-for="(unit, index) in employee.user.concurrent_units" :key="unit.office">
                             <template v-if="index > 0">, </template>{{ unit.capacity }} of {{ unit.office }}
@@ -68,6 +70,10 @@ const date = (value) => (value ? formatCalendarDate(value) : '—');
                     </dd>
                 </div>
                 <div>
+                    <dt class="text-text-muted">Family Visit Privilege</dt>
+                    <dd class="mt-0.5 font-medium text-text"><StatusBadge v-if="employee.family_visit_eligible" status="active" label="Eligible" /><template v-else>Not eligible</template></dd>
+                </div>
+                <div>
                     <dt class="text-text-muted">Employment status</dt>
                     <dd class="mt-0.5 font-medium text-text">{{ employee.employment_status_label }}</dd>
                 </div>
@@ -88,6 +94,9 @@ const date = (value) => (value ? formatCalendarDate(value) : '—');
                         <template v-if="employee.csc_service">
                             {{ employee.csc_service.label }}
                             <StatusBadge v-if="employee.csc_service.award_this_year" status="info" :label="`${employee.csc_service.award_this_year}-year loyalty award this year`" class="ml-1" />
+                            <p v-if="loyaltyLwop" class="text-xs font-normal" :class="loyaltyLwop.within ? 'text-text-muted' : 'text-warning-fg'">
+                                Leave without pay toward the {{ loyaltyLwop.award }}-year award: {{ loyaltyLwop.days }} of {{ loyaltyLwop.limit }} days allowed in {{ loyaltyLwop.period_years }} years.<template v-if="!loyaltyLwop.within"> Over the limit, so service is not continuous for this award.</template>
+                            </p>
                             <p class="text-xs font-normal text-text-muted">
                                 <template v-if="employee.csc_service.last_award">Last loyalty award: {{ employee.csc_service.last_award }} years. </template>
                                 <template v-if="employee.csc_service.next_award">Next: {{ employee.csc_service.next_award }} years on {{ date(employee.csc_service.next_award_date) }}.</template>

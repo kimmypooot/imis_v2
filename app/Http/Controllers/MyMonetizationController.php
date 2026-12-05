@@ -8,6 +8,7 @@ use App\Models\LeaveMonetization;
 use App\Support\HR\Leave\LeaveMonetizations;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -24,7 +25,7 @@ class MyMonetizationController extends Controller
 
         return Inertia::render('Portal/MyMonetization', [
             'terms' => $monetizations->partialTerms($employee),
-            'rules' => ['share' => LeaveMonetizations::MAX_SHARE_OF_VL * 100, 'keep' => LeaveMonetizations::DAYS_TO_KEEP, 'divisor' => LeaveMonetizations::WORKING_DAYS_A_MONTH],
+            'rules' => [...LeaveMonetizations::limits(), 'divisor' => LeaveMonetizations::WORKING_DAYS_A_MONTH, 'reasons' => LeaveMonetizations::REASONS],
             'requests' => LeaveMonetization::query()->where('employee_id', $employee->id)->latest()->get()
                 ->map(fn (LeaveMonetization $item) => $monetizations->present($item)),
         ]);
@@ -33,9 +34,14 @@ class MyMonetizationController extends Controller
     public function store(Request $request, LeaveMonetizations $monetizations): RedirectResponse
     {
         $employee = $this->employee($request);
-        $data = $request->validate(['days' => ['required', 'numeric', 'gt:0', 'max:999'], 'remarks' => ['nullable', 'string', 'max:1000']]);
+        // A reason makes it the special request (50% or more of VL and SL); without one it is the regular request.
+        $data = $request->validate([
+            'days' => ['required', 'numeric', 'gt:0', 'max:999'],
+            'remarks' => ['nullable', 'string', 'max:1000'],
+            'reason' => ['nullable', 'string', Rule::in(array_keys(LeaveMonetizations::REASONS))],
+        ]);
 
-        $item = $monetizations->requestPartial($employee, (float) $data['days'], $data['remarks'] ?? null, $request->user());
+        $item = $monetizations->requestPartial($employee, (float) $data['days'], $data['remarks'] ?? null, $request->user(), $data['reason'] ?? null);
         $this->audit()->record(AuditEvent::LeaveMonetizationRequested, "Requested {$item->label}", $item, ['days' => (float) $item->vl_days]);
 
         return back()->with('status', "Request {$item->reference_number} was filed with HR.");

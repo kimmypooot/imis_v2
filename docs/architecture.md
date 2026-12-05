@@ -5513,7 +5513,7 @@ Seven independent features; none has a legacy counterpart.
 - Everything shows under the bell; per kind (leave, HR requests, and for
   `executive.view` holders the dashboard alerts and weekly summary), a
   person may also have it emailed (`users.notification_preferences`).
-  Email is off by default except the weekly summary.
+  Email is off by default for every kind, the weekly summary included.
 - Notification classes use `Notifications/Concerns/EmailsWhenWanted`
   (a `KIND` constant and their `toArray()`).
 
@@ -6084,3 +6084,72 @@ What's New items. Then assign PALD and each office's posters.
 
 ### Tests
 `tests/Feature/Activities/`, `tests/Feature/Portal/DashboardActivitiesTest.php`.
+
+## Leave additions of December 2026 — IMPLEMENTED
+
+Requests from HRD ahead of the January 4, 2027 launch, added to the HR
+leave module (HR-6).
+
+### Holidays by office (`holidays.offices`, `Holiday::appliesToUnit`)
+- **What it is:** a JSON list on each holiday: `"regional"` (the Regional
+  Office, covering every division and unit in it, since all of them work
+  there) and/or the ids of field and satellite offices. Empty means every
+  office. A field office also covers the offices under it (Leyte covers
+  Leyte I and II).
+- **Where it applies:** `HolidayCalendar::between($from, $to, $unitId,
+  $forOffice = true)` keeps only the holidays for that office. Used by
+  leave day counting (`WorkingDays`, per employee), the DTR
+  (`DailyTimeRecord::buildMany`, per employee), the Calendar of
+  Activities (the viewer's office, or the office filtered to; series
+  skip the holidays of their own office) and the leave calendars.
+- **The work arrangement is regional:** `HolidayCalendar::everywhere()`
+  returns only holidays that apply to every office; the Work Calendar uses
+  it, so a local holiday never turns the whole region's week into a
+  regular one.
+- **Edited in:** Admin → HR → Leave → Holidays ("Applies to").
+
+### Family Visit Privilege (`FVP`)
+- **Rule:** two working days a month, not carried over (CESB Resolution
+  No. 815, s. 2010, as amended), for officials of Director II and above
+  whose work station is far from home. `employees.family_visit_eligible`
+  is set by HRD; the leave type has `requires_family_visit` and
+  `max_days_per_month` (checked in `LeaveApplications::issues`).
+- **Who is marked:** Directors II to IV and Regional / Assistant Regional
+  Directors were marked once by the migration; HRD switch the rest in
+  Admin → HR → Leave → Family Visit (`/admin/hr/leave/family-visit`) or
+  in a person's leave settings. The profile and leave page show it.
+
+### Compensatory Time Off (`cto_certificates`, `CtoCertificates`)
+- **What it is:** the signed Certificate of Compensatory Overtime Credits
+  stays on paper with HRD; only its hours, minutes, date issued and valid
+  until are entered. CSC-DBM Joint Circular No. 2, s. 2004, as amended by
+  No. 2-A, s. 2005.
+- **Credits:** each certificate posts one `grant` to the `CTO` ledger at 8
+  hours = 1 day. Taking CTO is a leave filed in days or half-days; a day
+  costs the hours of that date's work calendar (10 hours on the compressed
+  workweek = 1.25 days, 8 hours = 1 day), on any date (`LeaveCharge`).
+- **Expiry:** `imis:lapse-cto` (daily, 00:20) posts a `lapse` for what is
+  unused after a certificate's valid-until date. Credits taken count
+  against the earliest-expiring certificate first.
+- **Encoding:** Admin → HR → Leave → CTO Credits (`/admin/hr/leave/cto`)
+  takes many people at once under one issue and validity date; a bad row
+  saves none. The list there filters and voids (the entry is reversed;
+  refused once credits are used).
+- **Seen by the employee:** only a count and the soonest expiry (on My
+  Leave), never the certificates. The type is listed only
+  to people with credits.
+
+### Other
+- **Leave card sync:** profile photos, and each row opens the months
+  imported from its sheet (kept in `leave-sync/*.months.json` beside the
+  upload, removed with it) before syncing.
+- **Monthly leave card:** a month not on the paper card ("system") still
+  shows leave taken and its notes, so an approval in IMIS is never
+  missing; earned and the balance stay blank there.
+- **Cancel:** one "Cancel application" button on a leave application (it
+  withdraws before a decision; once approved it asks HRD). HRD recall an
+  approved leave from its own page too.
+- **SALN:** only staff with an active account are tracked.
+- **Notifications:** email is off by default for every kind.
+- **Tests:** `ScopedHolidaysAndFamilyVisitTest`, `CtoCertificatesTest`,
+  `LeaveChargeTest`.

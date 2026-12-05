@@ -5,10 +5,12 @@ namespace App\Http\Controllers\Admin;
 use App\Enums\AuditEvent;
 use App\Enums\LedgerEntryKind;
 use App\Http\Controllers\Controller;
+use App\Models\CtoCertificate;
 use App\Models\Employee;
 use App\Models\LeaveCardMonth;
 use App\Models\LeaveLedgerEntry;
 use App\Models\User;
+use App\Support\HR\Leave\CtoCertificates;
 use App\Support\HR\Leave\LeaveCredits;
 use App\Support\HR\Leave\Supervisors;
 use Illuminate\Http\RedirectResponse;
@@ -25,7 +27,7 @@ use Inertia\Response;
  */
 class EmployeeLeaveController extends Controller
 {
-    public function show(Request $request, Employee $employee, LeaveCredits $credits, Supervisors $supervisors): Response
+    public function show(Request $request, Employee $employee, LeaveCredits $credits, Supervisors $supervisors, CtoCertificates $cto): Response
     {
         $this->authorize('viewLeave', $employee);
         $employee->load(['user', 'immediateSupervisor:id,name,position']);
@@ -51,12 +53,14 @@ class EmployeeLeaveController extends Controller
                 'supervisor_source' => $supervisor['source'],
                 'supervisor_by_rule' => $rule ? trim($rule['name'].', '.$rule['position'], ', ') : null,
                 'is_solo_parent' => $employee->is_solo_parent,
+                'family_visit_eligible' => $employee->family_visit_eligible,
                 // The ID number itself only reaches those who may edit it.
                 'solo_parent_id_number' => $canManage ? $employee->solo_parent_id_number : null,
                 'solo_parent_id_expiry' => $employee->solo_parent_id_expiry?->toDateString(),
                 'solo_parent_valid' => $employee->hasValidSoloParentId(),
                 'pds_solo_parent' => $canManage && $credits->pdsSaysSoloParent($employee),
             ],
+            'cto' => $cto->rows($employee),
             'canManage' => $canManage,
             'manageOptions' => $canManage ? [
                 'kindOptions' => LedgerEntryKind::manualOptions(),
@@ -77,6 +81,32 @@ class EmployeeLeaveController extends Controller
         ]);
 
         return back()->with('status', "{$entry->kind->label()} posted.");
+    }
+
+    public function storeCto(Request $request, Employee $employee, CtoCertificates $certificates): RedirectResponse
+    {
+        $this->authorize('manageLeave', $employee);
+
+        $certificate = $certificates->record($employee, $request->validate($certificates->rules(), [], ['issued_on' => 'date issued', 'valid_until' => 'valid until']), $request->user());
+
+        $this->audit()->record(AuditEvent::LeaveCreditPosted, 'Credited '.CtoCertificates::hours($certificate->minutes)." of compensatory time off to {$employee->user->name}", $certificate, [
+            'minutes' => $certificate->minutes, 'valid_until' => $certificate->valid_until->toDateString(),
+        ]);
+
+        return back()->with('status', 'The certificate was credited.');
+    }
+
+    public function voidCto(Request $request, Employee $employee, CtoCertificate $certificate, CtoCertificates $certificates): RedirectResponse
+    {
+        $this->authorize('manageLeave', $employee);
+        abort_unless($certificate->employee_id === $employee->id, 404);
+
+        $data = $request->validate(['reason' => ['required', 'string', 'max:300']]);
+        $certificates->void($certificate, $data['reason'], $request->user());
+
+        $this->audit()->record(AuditEvent::LeaveCreditReversed, "Voided a CTO certificate of {$employee->user->name}", $certificate, ['reason' => $data['reason']]);
+
+        return back()->with('status', 'The certificate was voided.');
     }
 
     public function reverse(Request $request, Employee $employee, LeaveLedgerEntry $entry, LeaveCredits $credits): RedirectResponse

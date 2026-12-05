@@ -18,7 +18,10 @@ use Illuminate\Support\Carbon;
  * costs the hours of that day's schedule over eight: 1.25 on a 10-hour day,
  * 1 on an 8-hour day (including the 8-hour days of a Friday-holiday week),
  * and half of either for a half day. Leaves under special laws stay one day
- * per day, and so does anything dated before the setting's date.
+ * per day, and so does anything dated before the setting's date. Compensatory
+ * Time Off is counted in hours from the start: a day on the 10-hour
+ * compressed workweek takes 10 hours (1.25 days of its credits), an 8-hour
+ * day 8 hours, on any date.
  */
 class LeaveCharge
 {
@@ -26,6 +29,9 @@ class LeaveCharge
 
     /** The credit types whose leave is commutable. */
     private const COMMUTABLE = ['VL', 'SL'];
+
+    /** Compensatory Time Off is earned and spent in hours, so a day of it is the hours of that day's work calendar, whatever the date. */
+    private const BY_HOURS = 'CTO';
 
     public function __construct(
         private readonly WorkingDays $workingDays,
@@ -59,7 +65,9 @@ class LeaveCharge
     {
         $from = Settings::get('leave_cww_charge_from');
 
-        if (! $this->commutable($type) || $from === null || $from === '' || $day->lt(Carbon::parse((string) $from)->startOfDay())) {
+        $byHours = $type->code === self::BY_HOURS;
+
+        if (! $byHours && (! $this->commutable($type) || $from === null || $from === '' || $day->lt(Carbon::parse((string) $from)->startOfDay()))) {
             return 1.0;
         }
 

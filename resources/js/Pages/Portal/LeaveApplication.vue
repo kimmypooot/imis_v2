@@ -10,6 +10,7 @@ import StatusBadge from '@cscro8/ui/Components/UI/StatusBadge.vue';
 import Button from '@cscro8/ui/Components/UI/Button.vue';
 import Icon from '@cscro8/ui/Components/UI/Icon.vue';
 import Textarea from '@cscro8/ui/Components/Forms/Textarea.vue';
+import FileInput from '@cscro8/ui/Components/Forms/FileInput.vue';
 import PasswordInput from '@cscro8/ui/Components/Forms/PasswordInput.vue';
 import InputError from '@cscro8/ui/Components/Forms/InputError.vue';
 import HelperText from '@cscro8/ui/Components/Forms/HelperText.vue';
@@ -32,6 +33,7 @@ const props = defineProps({
     isOwn: { type: Boolean, required: true },
     canUpdate: { type: Boolean, required: true },
     canRequestCancellation: { type: Boolean, default: false },
+    canRecall: { type: Boolean, default: false },
     hasSignature: { type: Boolean, default: false },
     action: { type: Object, default: null },
     trail: { type: Object, required: true },
@@ -49,6 +51,17 @@ const cancel = async () => {
         router.post(`/my/leave/applications/${props.application.id}/cancel`, {}, { preserveScroll: true });
     }
 };
+
+// HRD recall an approved leave from a date: the days from then on go back to the credits.
+const recallOpen = ref(false);
+const recall = useForm({ effective_date: '', reason: '', scan: null });
+const openRecall = () => {
+    recall.reset();
+    recall.clearErrors();
+    recall.effective_date = new Date().toISOString().slice(0, 10);
+    recallOpen.value = true;
+};
+const submitRecall = () => recall.post(`/admin/hr/leave/applications/${props.application.id}/recall`, { forceFormData: true, preserveScroll: true, onSuccess: () => (recallOpen.value = false) });
 
 // An approved leave can be cancelled only if HRD agree: the request says from when and why.
 const cancelOpen = ref(false);
@@ -86,8 +99,9 @@ const days = (value) => Number(value ?? 0).toLocaleString(undefined, { maximumFr
             <Button v-if="canUpdate && application.status === 'returned'" :href="`/my/leave/apply?resubmit=${application.id}`">
                 <Icon name="pencil" size="sm" />Correct and resubmit
             </Button>
-            <Button v-if="canUpdate" variant="danger" @click="cancel" icon="close">Cancel application</Button>
-            <Button v-if="canRequestCancellation" variant="danger" icon="close" @click="openCancellation">Request cancellation</Button>
+            <Button v-if="canRecall" variant="danger" icon="restore" @click="openRecall">Recall</Button>
+            <!-- One cancel button: before a decision it withdraws the application; once approved it asks HRD to cancel. -->
+            <Button v-if="canUpdate || canRequestCancellation" variant="danger" icon="close" @click="canUpdate ? cancel() : openCancellation()">Cancel application</Button>
         </template>
     </PageHeader>
 
@@ -228,6 +242,32 @@ const days = (value) => Number(value ?? 0).toLocaleString(undefined, { maximumFr
             </div>
         </Card>
     </div>
+    <Modal :open="recallOpen" title="Recall an approved leave" tone="danger" @close="recallOpen = false">
+        <form id="leave-recall-form" class="space-y-3" @submit.prevent="submitRecall">
+            <p class="text-sm text-text">{{ application.reference_number }}: {{ application.type_name }}.</p>
+            <p class="rounded-md bg-surface-muted px-3 py-2 text-xs text-text-muted">The days from the recall date on come off the leave and their credits go back to the employee's card. The days already taken stay. Recalled from the first day, the whole leave is recalled. Without pay days are given up first.</p>
+            <div>
+                <InputLabel for="recall-date" required>Recalled from</InputLabel>
+                <DatePicker id="recall-date" v-model="recall.effective_date" type="date" required class="w-48" />
+                <InputError :message="recall.errors.effective_date" />
+            </div>
+            <div>
+                <InputLabel for="recall-reason" required>Reason</InputLabel>
+                <Textarea id="recall-reason" v-model="recall.reason" class="mt-1" required />
+                <InputError :message="recall.errors.reason" />
+            </div>
+            <div>
+                <InputLabel for="recall-scan">Scan of the signed recall (optional)</InputLabel>
+                <FileInput id="recall-scan" v-model="recall.scan" class="mt-1" accept="application/pdf,image/jpeg,image/png" :max-size-mb="10" :invalid="!!recall.errors.scan" hint="PDF, JPG or PNG, up to 10 MB." />
+                <InputError :message="recall.errors.scan" />
+            </div>
+        </form>
+        <template #footer>
+            <Button variant="secondary" icon="close" @click="recallOpen = false">Cancel</Button>
+            <Button type="submit" form="leave-recall-form" variant="danger" :loading="recall.processing">Recall the leave</Button>
+        </template>
+    </Modal>
+
     <Modal :open="cancelOpen" title="Request to cancel this leave" tone="danger" @close="cancelOpen = false">
         <form id="cancel-request-form" class="space-y-3" @submit.prevent="sendCancellation">
             <p class="rounded-md bg-surface-muted px-3 py-2 text-xs text-text-muted">HRD decide on your request. Your leave stands until they approve it. If they do, the days from the date you choose are taken off the leave and their credits go back to your card; the days already taken stay.</p>

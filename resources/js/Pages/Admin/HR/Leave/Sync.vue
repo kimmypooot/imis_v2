@@ -9,6 +9,8 @@ import Button from '@cscro8/ui/Components/UI/Button.vue';
 import Icon from '@cscro8/ui/Components/UI/Icon.vue';
 import Badge from '@cscro8/ui/Components/UI/Badge.vue';
 import DataTable from '@cscro8/ui/Components/UI/DataTable.vue';
+import Modal from '@cscro8/ui/Components/Feedback/Modal.vue';
+import ActionButton from '@cscro8/ui/Components/UI/ActionButton.vue';
 import PersonCell from '@cscro8/ui/Components/UI/PersonCell.vue';
 import EmptyState from '@cscro8/ui/Components/UI/EmptyState.vue';
 import FileInput from '@cscro8/ui/Components/Forms/FileInput.vue';
@@ -84,6 +86,29 @@ const statuses = {
     check: { label: 'History only', tone: 'neutral' },
 };
 
+// The months read from one sheet, opened to check the imported credits before syncing.
+const viewing = ref(null);
+const viewMonths = ref([]);
+const viewLoading = ref(false);
+const viewFailed = ref(false);
+const monthName = (month) => (month ? new Date(2000, month - 1, 1).toLocaleDateString(undefined, { month: 'short' }) : '');
+const view = async (row) => {
+    viewing.value = row;
+    viewMonths.value = [];
+    viewFailed.value = false;
+    viewLoading.value = true;
+    try {
+        const response = await fetch('/admin/hr/leave/sync/sheet?sheet=' + encodeURIComponent(row.sheet), { headers: { Accept: 'application/json' }, credentials: 'same-origin' });
+        if (!response.ok) throw new Error('failed');
+        viewMonths.value = (await response.json()).months;
+    } catch {
+        viewFailed.value = true;
+    } finally {
+        viewLoading.value = false;
+    }
+};
+const figureOrDash = (value) => (value === null || value === undefined ? '—' : days(value));
+
 // One column per figure so they line up for scanning; the export carries the same columns.
 const figure = (group, part) => (row) => (row.sync[group] ? days(row.sync[group][part]) : '');
 const columns = computed(() => [
@@ -96,6 +121,7 @@ const columns = computed(() => [
     { key: 'sl_system', label: 'SL system', align: 'right', sortable: false, value: figure('sl', 'system') },
     { key: 'sl_diff', label: 'SL diff.', align: 'right', sortable: false, value: figure('sl', 'diff') },
     { key: 'status', label: 'Status', value: (row) => statuses[row.sync.status].label },
+    { key: 'view', label: '', sortable: false, export: false, align: 'center' },
     { key: 'card_to', label: 'Card to', hidden: true, value: (row) => row.sync.date ?? '' },
 ]);
 
@@ -238,7 +264,7 @@ const steps = [
                     empty-text="Nothing here: every matched card already agrees with the system."
                 >
                     <template #cell-name="{ row }">
-                        <PersonCell class="sm:min-w-56" :name="row.name" :href="`/admin/hr/employees/${row.employee_id}/leave`" :subtitle="`${row.months} card months, to ${cardEnd(row.sync.date)}`">
+                        <PersonCell class="sm:min-w-56" :name="row.name" :photo-url="row.photo_url" :href="`/admin/hr/employees/${row.employee_id}/leave`" :subtitle="`${row.months} card months, to ${cardEnd(row.sync.date)}`">
                             <ul v-if="row.warnings.length && show !== 'notes'" class="mt-1 space-y-0.5 text-xs text-warning-fg">
                                 <li v-for="warning in row.warnings" :key="warning">{{ warning }}</li>
                             </ul>
@@ -265,8 +291,56 @@ const steps = [
                     <template #cell-status="{ row }">
                         <Badge :tone="statuses[row.sync.status].tone" pill dot class="whitespace-nowrap">{{ statuses[row.sync.status].label }}</Badge>
                     </template>
+                    <template #cell-view="{ row }">
+                        <ActionButton icon="eye" :label="`View the imported card data of ${row.name}`" @click="view(row)" />
+                    </template>
                 </DataTable>
             </Card>
         </template>
     </div>
+
+    <Modal :open="viewing !== null" :title="viewing ? `Imported card — ${viewing.name}` : ''" icon="eye" size="xl" @close="viewing = null">
+        <div v-if="viewing" class="space-y-3">
+            <p v-if="viewing.sync" class="text-sm text-text-muted">
+                Balance at the card's last month ({{ cardEnd(viewing.sync.date) }}):
+                <template v-for="group in ['vl', 'sl']" :key="group">
+                    <span v-if="viewing.sync[group]" class="mr-3"><strong>{{ group.toUpperCase() }}</strong> card {{ days(viewing.sync[group].card) }}, system {{ days(viewing.sync[group].system) }}, difference {{ signed(viewing.sync[group].diff) }}</span>
+                </template>
+            </p>
+            <ul v-if="viewing.warnings.length" class="space-y-0.5 text-xs text-warning-fg">
+                <li v-for="warning in viewing.warnings" :key="warning">{{ warning }}</li>
+            </ul>
+            <p v-if="viewLoading" class="text-sm text-text-muted">Loading the imported months…</p>
+            <p v-else-if="viewFailed" class="text-sm text-danger-fg">The imported data could not be loaded. Check the file again.</p>
+            <div v-else class="max-h-[60vh] overflow-auto rounded-md border border-border">
+                <table class="w-full text-sm">
+                    <thead class="sticky top-0 bg-surface-muted text-xs text-text-muted">
+                        <tr>
+                            <th class="px-2 py-1.5 text-left">Period</th>
+                            <th class="px-2 py-1.5 text-right">VL earned</th>
+                            <th class="px-2 py-1.5 text-right">VL used</th>
+                            <th class="px-2 py-1.5 text-right">VL balance</th>
+                            <th class="px-2 py-1.5 text-right">SL earned</th>
+                            <th class="px-2 py-1.5 text-right">SL used</th>
+                            <th class="px-2 py-1.5 text-right">SL balance</th>
+                            <th class="px-2 py-1.5 text-left">Particulars</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-border tabular-nums">
+                        <tr v-for="(month, index) in viewMonths" :key="index">
+                            <td class="px-2 py-1.5 whitespace-nowrap">{{ monthName(month.month) }} {{ month.year }}</td>
+                            <td class="px-2 py-1.5 text-right">{{ figureOrDash(month.vl_earned) }}</td>
+                            <td class="px-2 py-1.5 text-right">{{ figureOrDash(month.vl_used) }}</td>
+                            <td class="px-2 py-1.5 text-right font-medium">{{ figureOrDash(month.vl_balance) }}</td>
+                            <td class="px-2 py-1.5 text-right">{{ figureOrDash(month.sl_earned) }}</td>
+                            <td class="px-2 py-1.5 text-right">{{ figureOrDash(month.sl_used) }}</td>
+                            <td class="px-2 py-1.5 text-right font-medium">{{ figureOrDash(month.sl_balance) }}</td>
+                            <td class="px-2 py-1.5 text-xs">{{ month.particulars || month.applications || '' }}</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        <template #footer><Button variant="secondary" icon="close" @click="viewing = null">Close</Button></template>
+    </Modal>
 </template>

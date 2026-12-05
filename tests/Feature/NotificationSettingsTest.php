@@ -27,7 +27,7 @@ class NotificationSettingsTest extends TestCase
 
         $this->actingAs($this->userWith(['executive.view']))->get('/account/notifications')->assertInertia(fn (Assert $page) => $page
             ->where('kinds', fn ($kinds) => collect($kinds)->pluck('kind')->all() === ['leave', 'hr', 'feedback', 'executive', 'executive_digest']
-                && collect($kinds)->firstWhere('kind', 'executive_digest')['email'] === true));
+                && collect($kinds)->firstWhere('kind', 'executive_digest')['email'] === false));
     }
 
     public function test_email_follows_the_persons_choice(): void

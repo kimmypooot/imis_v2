@@ -14,6 +14,11 @@ use Illuminate\Support\Collection;
  * - Absenteeism (same circular): unauthorized absences beyond the 2.5 days
  *   of leave credits earned a month, for at least three months in a semester
  *   or three consecutive months in a year.
+ * - Undertime (CSC MC No. 16, s. 2010): undertime, however short, 10 times a
+ *   month for at least two months in a semester or two consecutive months in a
+ *   year. A half-day absence counts toward it (MC No. 17, s. 2010): a morning
+ *   absence is tardiness, an afternoon absence is undertime, and the DTR
+ *   already records each that way.
  *
  * Counted from the punches and from entered days that someone verified;
  * a day the employee entered that nobody verified yet is left out.
@@ -23,9 +28,11 @@ class HabitualAttendance
 {
     public const LATES_A_MONTH = 10;
 
+    public const UNDERTIMES_A_MONTH = 10;
+
     public const ABSENCE_ALLOWANCE = 2.5;
 
-    /** @var array<string, array{lates: int, absences: float, unverified: int}> */
+    /** @var array<string, array{lates: int, undertimes: int, absences: float, unverified: int}> */
     private array $months = [];
 
     /**
@@ -48,7 +55,7 @@ class HabitualAttendance
      *
      * @param  Collection<int, Employee>  $employees
      * @param  array<int, Collection<int, array<string, mixed>>>  $daysById  each person's rows for the month, by employee id
-     * @return array<int, array{tardiness: ?string, absenteeism: ?string, unverified: int}> by employee id
+     * @return array<int, array{tardiness: ?string, undertime: ?string, absenteeism: ?string, unverified: int}> by employee id
      */
     public function evaluateMany(Collection $employees, Carbon $month, array $daysById): array
     {
@@ -56,7 +63,7 @@ class HabitualAttendance
         $this->group = $employees->filter(function (Employee $employee) use ($month, $daysById) {
             $figures = $this->months[$this->key($employee, $month)] = $this->figures($daysById[$employee->id]);
 
-            return $figures['lates'] >= self::LATES_A_MONTH || $figures['absences'] > self::ABSENCE_ALLOWANCE;
+            return $figures['lates'] >= self::LATES_A_MONTH || $figures['undertimes'] >= self::UNDERTIMES_A_MONTH || $figures['absences'] > self::ABSENCE_ALLOWANCE;
         })->keyBy('id');
 
         try {
@@ -68,7 +75,7 @@ class HabitualAttendance
 
     /**
      * @param  Collection<int, array<string, mixed>>  $days  a month's DTR rows
-     * @return array{lates: int, absences: float, unverified: int}
+     * @return array{lates: int, undertimes: int, absences: float, unverified: int}
      */
     public function figures(Collection $days): array
     {
@@ -76,6 +83,7 @@ class HabitualAttendance
 
         return [
             'lates' => $counted->where('late_minutes', '>', 0)->count(),
+            'undertimes' => $counted->where('undertime_minutes', '>', 0)->count(),
             'absences' => $counted->where('status', 'absent')->count() + 0.5 * $counted->where('absent_minutes', '>', 0)->count(),
             'unverified' => $days->count() - $counted->count(),
         ];
@@ -83,7 +91,7 @@ class HabitualAttendance
 
     /**
      * @param  ?Collection<int, array<string, mixed>>  $currentDays  the month's rows, when the caller already built them
-     * @return array{tardiness: ?string, absenteeism: ?string, unverified: int}
+     * @return array{tardiness: ?string, undertime: ?string, absenteeism: ?string, unverified: int}
      */
     public function evaluate(Employee $employee, Carbon $month, ?Collection $currentDays = null): array
     {
@@ -92,10 +100,12 @@ class HabitualAttendance
         $this->months[$this->key($employee, $month)] = $current;
 
         $late = fn (array $figures) => $figures['lates'] >= self::LATES_A_MONTH;
+        $undertime = fn (array $figures) => $figures['undertimes'] >= self::UNDERTIMES_A_MONTH;
         $absent = fn (array $figures) => $figures['absences'] > self::ABSENCE_ALLOWANCE;
 
         return [
             'tardiness' => $late($current) ? $this->flag($employee, $month, 2, $late, 'Late '.self::LATES_A_MONTH.' times or more in') : null,
+            'undertime' => $undertime($current) ? $this->flag($employee, $month, 2, $undertime, 'Undertime '.self::UNDERTIMES_A_MONTH.' times or more in') : null,
             'absenteeism' => $absent($current) ? $this->flag($employee, $month, 3, $absent, 'Unauthorized absences beyond 2.5 days in') : null,
             'unverified' => $current['unverified'],
         ];
@@ -105,7 +115,7 @@ class HabitualAttendance
      * The months of the semester that qualify, or the run of consecutive
      * months in the year ending at this one, when there are enough of them.
      *
-     * @param  callable(array{lates: int, absences: float, unverified: int}): bool  $qualifies
+     * @param  callable(array{lates: int, undertimes: int, absences: float, unverified: int}): bool  $qualifies
      */
     private function flag(Employee $employee, Carbon $month, int $needed, callable $qualifies, string $phrase): ?string
     {
@@ -132,7 +142,7 @@ class HabitualAttendance
         return count($run) >= $needed ? $phrase.' '.implode(', ', $run).' (consecutive months)' : null;
     }
 
-    /** @return array{lates: int, absences: float, unverified: int} */
+    /** @return array{lates: int, undertimes: int, absences: float, unverified: int} */
     private function figuresOf(Employee $employee, Carbon $month): array
     {
         $key = $this->key($employee, $month);

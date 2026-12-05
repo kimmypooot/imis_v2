@@ -44,7 +44,7 @@ class MonthSheet
 
         [$dated, $monthOnly] = $activities->partition(fn (Activity $activity) => $activity->starts_on !== null);
 
-        $holidays = app(HolidayCalendar::class)->between($first, $last)
+        $holidays = app(HolidayCalendar::class)->between($first, $last, $officeId, $officeId !== null)
             ->filter(fn (Holiday $holiday) => $holiday->type->isDayOff())
             ->groupBy(fn (Holiday $holiday) => $holiday->date->toDateString());
 

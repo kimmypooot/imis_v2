@@ -22,6 +22,7 @@ defineOptions({ layout: AdminLayout });
  */
 const props = defineProps({
     employee: { type: Object, required: true },
+    loyaltyLwop: { type: Object, default: null },
     employmentStatusOptions: { type: Array, required: true },
     honorificOptions: { type: Array, default: () => [] },
     assignments: { type: Object, required: true },
@@ -112,7 +113,7 @@ const breadcrumbs = computed(() => [
         </div>
     </PageHeader>
 
-    <EmployeeDetails :employee="employee" />
+    <EmployeeDetails :employee="employee" :loyalty-lwop="loyaltyLwop" />
 
     <PlantillaHistory v-if="plantilla" class="mt-3" :periods="plantilla" link-items />
 

@@ -53,6 +53,7 @@ class TardinessDeductions
         private readonly TardinessConversion $conversion = new TardinessConversion,
         private readonly LeaveCredits $credits = new LeaveCredits,
         private readonly HabitualAttendance $habitual = new HabitualAttendance,
+        private readonly AwolWatch $awolWatch = new AwolWatch,
     ) {}
 
     /**
@@ -82,14 +83,15 @@ class TardinessDeductions
         $vacationBalances = $vacation ? $this->credits->balancesOf($employees->pluck('id')->all(), $vacation, $to) : [];
 
         return $employees
-            ->map(function (Employee $employee) use ($vacation, $cardThrough, $key, $records, $habituals, $postedCharges, $vacationBalances) {
+            ->map(function (Employee $employee) use ($from, $vacation, $cardThrough, $key, $records, $habituals, $postedCharges, $vacationBalances) {
                 $built = $records[$employee->id];
                 $totals = $built['totals'];
                 $minutes = $totals['late_minutes'] + $totals['undertime_minutes'];
                 $posted = $postedCharges->get($employee->id);
                 $habitual = $habituals[$employee->id];
+                $awol = $this->awolWatch->evaluate($employee, $from, $built['days']);
 
-                if ($minutes === 0 && ! $posted && ! $habitual['tardiness'] && ! $habitual['absenteeism']) {
+                if ($minutes === 0 && ! $posted && ! $habitual['tardiness'] && ! $habitual['undertime'] && ! $habitual['absenteeism'] && ! $awol) {
                     return null;
                 }
 
@@ -125,7 +127,8 @@ class TardinessDeductions
                     ])->all(),
                     'entered_minutes' => $entered->sum(fn (array $day) => $day['late_minutes'] + $day['undertime_minutes']),
                     'unverified_days' => $entered->where('adjustment.verified', false)->count(),
-                    'habitual' => ['tardiness' => $habitual['tardiness'], 'absenteeism' => $habitual['absenteeism']],
+                    'habitual' => ['tardiness' => $habitual['tardiness'], 'undertime' => $habitual['undertime'], 'absenteeism' => $habitual['absenteeism']],
+                    'awol' => $awol,
                     // Vacation Leave credits at the end of the month, and what they would not cover.
                     'available' => $available,
                     'without_pay' => round(max(0.0, $days - $available), 3),

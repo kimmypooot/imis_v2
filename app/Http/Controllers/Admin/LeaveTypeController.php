@@ -80,6 +80,8 @@ class LeaveTypeController extends Controller
             'eligible_statuses.*' => [Rule::enum(EmploymentStatus::class)],
             'min_service_months' => ['nullable', 'integer', 'between:0,600'],
             'requires_solo_parent_id' => ['boolean'],
+            'requires_family_visit' => ['boolean'],
+            'max_days_per_month' => ['nullable', 'numeric', 'between:0,31'],
             'advance_filing_days' => ['nullable', 'integer', 'between:0,365'],
             'allows_emergency_filing' => ['boolean'],
             'allows_half_day' => ['boolean'],
@@ -101,6 +103,7 @@ class LeaveTypeController extends Controller
             'max_filings' => ['nullable', 'integer', 'between:1,99'],
             'event_label' => ['nullable', 'string', 'max:120'],
             'event_window_days' => ['nullable', 'integer', 'between:1,366'],
+            'event_allows_before' => ['boolean'],
         ], [], ['charged_to_id' => 'charged to', 'eligible_statuses' => 'eligible statuses', 'excess_charged_to_id' => 'then charged to']);
 
         return [

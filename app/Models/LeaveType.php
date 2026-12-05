@@ -29,7 +29,8 @@ class LeaveType extends Model
         'requires_solo_parent_id', 'advance_filing_days', 'allows_emergency_filing', 'allows_half_day', 'counts_calendar_days',
         'medical_certificate_after_days', 'supporting_documents', 'monetizable', 'policy_reference', 'sort_order', 'is_active',
         'late_filing_with_reason', 'excess_without_pay', 'excess_charged_to_id', 'medical_certificate_if_advance', 'requires_attachment',
-        'solo_parent_extra_days', 'unpaid_extension_days', 'max_filings', 'event_label', 'event_window_days',
+        'solo_parent_extra_days', 'unpaid_extension_days', 'max_filings', 'event_label', 'event_window_days', 'event_allows_before',
+        'requires_family_visit', 'max_days_per_month',
     ];
 
     protected function casts(): array
@@ -44,6 +45,8 @@ class LeaveType extends Model
             'eligible_statuses' => 'array',
             'min_service_months' => 'integer',
             'requires_solo_parent_id' => 'boolean',
+            'requires_family_visit' => 'boolean',
+            'max_days_per_month' => 'decimal:2',
             'advance_filing_days' => 'integer',
             'allows_emergency_filing' => 'boolean',
             'max_consecutive_days' => 'integer',
@@ -61,6 +64,7 @@ class LeaveType extends Model
             'unpaid_extension_days' => 'decimal:2',
             'max_filings' => 'integer',
             'event_window_days' => 'integer',
+            'event_allows_before' => 'boolean',
         ];
     }
 

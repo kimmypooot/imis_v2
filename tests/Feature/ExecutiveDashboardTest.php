@@ -238,6 +238,10 @@ class ExecutiveDashboardTest extends TestCase
 
         $this->set('executive_weekly_digest', true);
         $this->artisan('imis:executive-digest')->assertSuccessful();
+        Notification::assertSentTo($viewer, ExecutiveDigest::class, fn (ExecutiveDigest $digest) => ! in_array('mail', $digest->via($viewer), true));
+
+        // Email only reaches those who turned it on in their notification settings.
+        $viewer->forceFill(['notification_preferences' => ['executive_digest' => ['email' => true]]])->save();
         Notification::assertSentTo($viewer, ExecutiveDigest::class, fn (ExecutiveDigest $digest) => in_array('mail', $digest->via($viewer), true)
             && collect($digest->toMail($viewer)->introLines)->contains(fn ($line) => str_contains($line, 'systems')));
     }

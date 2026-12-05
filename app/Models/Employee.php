@@ -41,6 +41,7 @@ class Employee extends Model
         'employee_number',
         'biometric_id',
         'is_pwd',
+        'family_visit_eligible',
         'pwd_id_number',
         'employment_status',
         'original_appointment_date',
@@ -61,6 +62,7 @@ class Employee extends Model
             'pwd_id_number' => 'encrypted',
             // HR-6 leave settings (written by LeaveCredits::updateSettings).
             'is_solo_parent' => 'boolean',
+            'family_visit_eligible' => 'boolean',
             'solo_parent_id_number' => 'encrypted',
             'solo_parent_id_expiry' => 'date:Y-m-d',
         ];
@@ -146,6 +148,17 @@ class Employee extends Model
     public function cardMonths(): HasMany
     {
         return $this->leaveCardMonths();
+    }
+
+    /**
+     * The compensatory time off certificates, named for the `{certificate}`
+     * route parameter so admin routes can scope one to its employee.
+     *
+     * @return HasMany<CtoCertificate, $this>
+     */
+    public function certificates(): HasMany
+    {
+        return $this->hasMany(CtoCertificate::class);
     }
 
     /** A solo parent with an ID that hasn't expired (Solo Parent Leave). */

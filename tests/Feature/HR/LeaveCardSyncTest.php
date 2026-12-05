@@ -179,7 +179,7 @@ class LeaveCardSyncTest extends TestCase
             ->where('summary.adjust', 1)
             ->where('rows.0.employee_id', $ana->id)
             ->where('rows.0.sync.vl.diff', 1));
-        $this->assertCount(1, Storage::disk('local')->files('leave-sync'));
+        $this->assertCount(2, Storage::disk('local')->files('leave-sync'), 'The workbook and the months read from it.');
 
         $this->post('/admin/hr/leave/sync/apply', ['employee_ids' => [$ana->id]])->assertRedirect('/admin/hr/leave');
 

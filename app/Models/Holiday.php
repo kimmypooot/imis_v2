@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\HolidayType;
+use App\Enums\UnitType;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 
@@ -19,11 +20,11 @@ class Holiday extends Model
 {
     public const REPEATING_YEAR = 2000;
 
-    protected $fillable = ['date', 'name', 'type', 'repeats_annually', 'proclamation'];
+    protected $fillable = ['date', 'name', 'type', 'repeats_annually', 'proclamation', 'offices'];
 
     protected function casts(): array
     {
-        return ['date' => 'date:Y-m-d', 'type' => HolidayType::class, 'repeats_annually' => 'boolean'];
+        return ['date' => 'date:Y-m-d', 'type' => HolidayType::class, 'repeats_annually' => 'boolean', 'offices' => 'array'];
     }
 
     protected static function booted(): void
@@ -41,6 +42,45 @@ class Holiday extends Model
     public static function repeatingDate(string $monthDay): string
     {
         return self::REPEATING_YEAR.'-'.$monthDay;
+    }
+
+    public const REGIONAL = 'regional';
+
+    /**
+     * Whether the holiday applies in an office. A holiday with no offices
+     * applies everywhere; the Regional Office covers every division and
+     * unit in it, and a field office covers the offices under it.
+     */
+    public function appliesToUnit(?int $unitId): bool
+    {
+        $offices = array_map('strval', $this->offices ?? []);
+
+        if ($offices === []) {
+            return true;
+        }
+
+        return array_intersect($offices, self::scopeKeysFor($unitId)) !== [];
+    }
+
+    /**
+     * The office keys a unit answers to: "regional" for the Regional Office
+     * and its support units, otherwise its own id and its parent's.
+     *
+     * @return array<int, string>
+     */
+    public static function scopeKeysFor(?int $unitId): array
+    {
+        if ($unitId === null) {
+            return [self::REGIONAL];
+        }
+
+        $unit = OrganizationalUnit::query()->find($unitId);
+
+        if ($unit === null || in_array($unit->unit_type, [UnitType::RegionalSupportUnit, UnitType::Other], true)) {
+            return [self::REGIONAL];
+        }
+
+        return array_values(array_filter([(string) $unit->id, $unit->parent_id ? (string) $unit->parent_id : null]));
     }
 
     /** @return Attribute<string, never> */

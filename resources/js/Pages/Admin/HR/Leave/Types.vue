@@ -33,10 +33,10 @@ const props = defineProps({
 const blank = {
     code: '', name: '', description: '', workflow: 'standard', requires_balance: false, charged_to_id: '', monthly_accrual: '', annual_grant: '',
     lapses_yearly: false, max_days_per_year: '', max_days_per_filing: '', max_consecutive_days: '', sex: '', eligible_statuses: [], min_service_months: 0,
-    requires_solo_parent_id: false, advance_filing_days: 0, allows_emergency_filing: false, allows_half_day: true, counts_calendar_days: false, medical_certificate_after_days: '',
+    requires_solo_parent_id: false, requires_family_visit: false, max_days_per_month: '', advance_filing_days: 0, allows_emergency_filing: false, allows_half_day: true, counts_calendar_days: false, medical_certificate_after_days: '',
     supporting_documents: '', monetizable: false, policy_reference: '', sort_order: 0, is_active: true,
     late_filing_with_reason: false, excess_without_pay: false, excess_charged_to_id: '', medical_certificate_if_advance: false, requires_attachment: false,
-    solo_parent_extra_days: '', unpaid_extension_days: '', max_filings: '', event_label: '', event_window_days: '',
+    solo_parent_extra_days: '', unpaid_extension_days: '', max_filings: '', event_label: '', event_window_days: '', event_allows_before: false,
 };
 
 const editing = ref(null);
@@ -78,6 +78,8 @@ const rules = (row) =>
         row.counts_calendar_days ? 'calendar days' : null,
         row.sex_label ? `${row.sex_label} only` : null,
         row.requires_solo_parent_id ? 'Solo Parent ID' : null,
+        row.requires_family_visit ? 'Director II and above' : null,
+        row.max_days_per_month ? `max ${Number(row.max_days_per_month)}/month` : null,
         row.advance_filing_days ? `file ${row.advance_filing_days} days ahead` + (row.allows_emergency_filing ? ' (or on return, in an emergency)' : '') + (row.late_filing_with_reason ? ' (or later, with a reason)' : '') : null,
         row.medical_certificate_after_days ? `med. cert. after ${row.medical_certificate_after_days} days` : null,
         row.medical_certificate_if_advance ? 'med. cert. if filed in advance' : null,
@@ -100,6 +102,8 @@ const checks = [
     ['requires_balance', 'Needs a balance (credits) to file'],
     ['lapses_yearly', 'Unused credits lapse at year end'],
     ['requires_solo_parent_id', 'Needs a valid Solo Parent ID'],
+    ['requires_family_visit', 'Only for officials marked eligible for the Family Visit Privilege (Director II and above)'],
+    ['event_allows_before', 'May start before the date it depends on (the leave then ends within the window after it)'],
     ['allows_emergency_filing', 'In an emergency, can be filed on return instead of in advance'],
     ['late_filing_with_reason', 'Filed in advance "whenever possible": later, with a reason'],
     ['excess_without_pay', 'Days beyond the credits are without pay (not refused)'],
@@ -167,7 +171,7 @@ const checks = [
             </div>
 
             <TextInput
-                v-for="[key, label] in [['monthly_accrual', 'Earned per month'], ['annual_grant', 'Granted each year'], ['max_days_per_year', 'Max days a year'], ['max_days_per_filing', 'Max days per filing'], ['solo_parent_extra_days', 'Extra days, solo parent'], ['unpaid_extension_days', 'Extension without pay (days)']]"
+                v-for="[key, label] in [['monthly_accrual', 'Earned per month'], ['annual_grant', 'Granted each year'], ['max_days_per_year', 'Max days a year'], ['max_days_per_month', 'Max days a month'], ['max_days_per_filing', 'Max days per filing'], ['solo_parent_extra_days', 'Extra days, solo parent'], ['unpaid_extension_days', 'Extension without pay (days)']]"
                 :id="`type-${key}`"
                 :key="key"
                 v-model="form[key]"

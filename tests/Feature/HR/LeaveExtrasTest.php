@@ -14,9 +14,13 @@ use App\Models\PlantillaAppointment;
 use App\Models\PlantillaItem;
 use App\Models\Role;
 use App\Models\SalarySchedule;
+use App\Models\Setting;
 use App\Models\User;
 use App\Support\HR\Leave\LeaveCredits;
+use App\Support\HR\Leave\LeaveMonetizations;
 use App\Support\HR\Leave\WorkingDays;
+use App\Support\Settings\SettingRegistry;
+use App\Support\Settings\Settings;
 use Database\Seeders\LeaveTypeSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -56,22 +60,29 @@ class LeaveExtrasTest extends TestCase
         $this->credit('SL', 10);
     }
 
-    public function test_partial_monetization_follows_the_legacy_rules(): void
+    public function test_regular_monetization_follows_the_omnibus_limits(): void
     {
+        // 30 days of VL: needs 15, keeps 5, at most 30 a year, so up to 25 now.
         $this->actingAs($this->employee->user)->get('/my/leave/monetization')->assertInertia(fn (Assert $page) => $page
             ->component('Portal/MyMonetization')
-            ->where('terms.max_days', 15)
+            ->where('terms.max_days', 25)
+            ->where('terms.special_max', 40)
             ->where('terms.daily_rate', 1000)
-            ->where('terms.issues', []));
+            ->where('terms.issues', [])
+            ->where('terms.regular_issues', []));
 
-        $this->actingAs($this->employee->user)->post('/my/leave/monetization', ['days' => 16])->assertSessionHasErrors('days');
+        $this->actingAs($this->employee->user)->post('/my/leave/monetization', ['days' => 26])->assertSessionHasErrors('days');
         $this->actingAs($this->employee->user)->post('/my/leave/monetization', ['days' => 10])->assertSessionHasNoErrors();
 
         $request = LeaveMonetization::query()->sole();
         $this->assertSame('10000.00', $request->amount);
+        $this->assertSame('regular', $request->mode);
+        $this->assertSame('current', $request->salary_basis);
         $this->assertSame('MON-2026-'.str_pad((string) $request->id, 5, '0', STR_PAD_LEFT), $request->reference_number);
 
-        // Once a year.
+        // The yearly cap is 30 days in all, so 20 more fit and nothing after.
+        $this->actingAs($this->employee->user)->post('/my/leave/monetization', ['days' => 21])->assertSessionHasErrors('days');
+        $this->actingAs($this->employee->user)->post('/my/leave/monetization', ['days' => 20])->assertSessionHasNoErrors();
         $this->actingAs($this->employee->user)->post('/my/leave/monetization', ['days' => 1])->assertSessionHasErrors('days');
 
         // HR approves (the VL comes off), then marks it released.
@@ -80,6 +91,61 @@ class LeaveExtrasTest extends TestCase
         $this->actingAs($this->hr)->post("/admin/hr/leave/monetization/{$request->id}/release")->assertSessionHasNoErrors();
         $this->assertSame('released', $request->fresh()->status);
         $this->assertDatabaseHas('audit_logs', ['event' => 'leave_monetization.decided']);
+    }
+
+    public function test_regular_monetization_needs_fifteen_days_of_vl_and_keeps_five(): void
+    {
+        // 30 - 18 = 12 days of VL: below the 15 needed.
+        app(LeaveCredits::class)->postManual($this->employee, ['leave_type_id' => $this->type('VL')->id, 'kind' => 'deduction', 'entry_date' => '2026-02-01', 'amount' => -18, 'particulars' => 'Used'], $this->hr);
+
+        $this->actingAs($this->employee->user)->get('/my/leave/monetization')->assertInertia(fn (Assert $page) => $page
+            ->where('terms.max_days', 0)
+            ->where('terms.regular_issues.0', 'You need at least 15 days of Vacation Leave to monetize.'));
+        $this->actingAs($this->employee->user)->post('/my/leave/monetization', ['days' => 1])->assertSessionHasErrors('days');
+    }
+
+    public function test_monetizing_fifty_percent_or_more_needs_a_reason_and_takes_vacation_leave_first(): void
+    {
+        $user = $this->employee->user;
+
+        // No reason: it is a regular request, and 40 is over its limit.
+        $this->actingAs($user)->post('/my/leave/monetization', ['days' => 40])->assertSessionHasErrors('days');
+        $this->actingAs($user)->post('/my/leave/monetization', ['days' => 40, 'reason' => 'holiday'])->assertSessionHasErrors('reason');
+        // More than everything they have.
+        $this->actingAs($user)->post('/my/leave/monetization', ['days' => 41, 'reason' => 'health'])->assertSessionHasErrors('days');
+
+        $this->actingAs($user)->post('/my/leave/monetization', ['days' => 34, 'reason' => 'health', 'remarks' => 'Surgery'])->assertSessionHasNoErrors();
+
+        $request = LeaveMonetization::query()->sole();
+        $this->assertSame('special', $request->mode);
+        $this->assertSame('health', $request->reason_category);
+        // All 30 days of VL first, then 4 of SL.
+        $this->assertSame('30.000', $request->vl_days);
+        $this->assertSame('4.000', $request->sl_days);
+        $this->assertSame('34000.00', $request->amount);
+
+        $this->actingAs($this->hr)->post("/admin/hr/leave/monetization/{$request->id}/decide", ['decision' => 'approved'])->assertSessionHasNoErrors();
+        $credits = app(LeaveCredits::class);
+        $this->assertSame(0.0, $credits->balance($this->employee, $this->type('VL')));
+        $this->assertSame(6.0, $credits->balance($this->employee, $this->type('SL')));
+        $this->actingAs($this->hr)->get('/admin/hr/leave/monetization?status=approved')->assertInertia(fn (Assert $page) => $page
+            ->where('requests.0.kind_label', 'Monetization (50% or more)')
+            ->where('requests.0.reason', LeaveMonetizations::REASONS['health']));
+    }
+
+    public function test_the_monetization_limits_come_from_hr_settings(): void
+    {
+        SettingRegistry::sync();
+        foreach (['leave_monetization_keep_vl' => '10', 'leave_monetization_max_days' => '12'] as $key => $value) {
+            Setting::query()->where('key', $key)->update(['value' => $value]);
+        }
+        Settings::flush();
+
+        // 30 days of VL, keeping 10, but at most 12 a year.
+        $this->actingAs($this->employee->user)->get('/my/leave/monetization')->assertInertia(fn (Assert $page) => $page
+            ->where('terms.max_days', 12)
+            ->where('rules.keep_vl', 10)
+            ->where('rules.max_days', 12));
     }
 
     public function test_hr_never_decides_their_own_and_rejection_needs_a_reason(): void
@@ -98,13 +164,19 @@ class LeaveExtrasTest extends TestCase
         $this->actingAs($this->hr)->post('/admin/hr/leave/monetization/terminal', ['employee_id' => $this->employee->id, 'clearance_on_file' => true])->assertSessionHasErrors('employee_id');
 
         $this->employee->forceFill(['separation_date' => '2026-05-31', 'separation_reason' => 'Retirement'])->save();
+        // Earlier service elsewhere at a higher pay: 300,000 a year is 25,000 a month, their highest.
+        $this->employee->serviceRecordEntries()->create(['date_from' => '2010-01-01', 'date_to' => '2014-12-31', 'designation' => 'Administrative Officer V', 'status' => 'permanent', 'annual_salary' => 300000, 'agency' => 'Another agency', 'branch' => 'National']);
         // Not without the clearance (CSC MC No. 2, s. 1985).
         $this->actingAs($this->hr)->post('/admin/hr/leave/monetization/terminal', ['employee_id' => $this->employee->id])->assertSessionHasErrors('clearance_on_file');
         $this->actingAs($this->hr)->post('/admin/hr/leave/monetization/terminal', ['employee_id' => $this->employee->id, 'clearance_on_file' => true])->assertSessionHasNoErrors();
 
         $request = LeaveMonetization::query()->sole();
         $this->assertSame('terminal', $request->kind);
-        $this->assertSame('40000.00', $request->amount);
+        // Their highest monthly salary (25,000, from the service record) × 40 days of VL and SL × 0.0481927: more than the 22-day rate would give.
+        $this->assertSame('highest', $request->salary_basis);
+        $this->assertSame('25000.00', $request->monthly_salary);
+        $this->assertEqualsWithDelta(0.0481927, $request->factor, 0.0000001);
+        $this->assertSame('48192.70', $request->amount);
 
         $this->actingAs($this->hr)->post("/admin/hr/leave/monetization/{$request->id}/decide", ['decision' => 'approved']);
         $credits = app(LeaveCredits::class);
@@ -154,6 +226,23 @@ class LeaveExtrasTest extends TestCase
 
         $this->actingAs($this->hr)->post("/admin/hr/leave/flexible-work/reports/{$report->id}/acknowledge")->assertSessionHasNoErrors();
         $this->actingAs($user)->post('/my/flexible-work/reports', [...$week, 'accomplishments' => 'Changed'])->assertSessionHasErrors('week_start');
+    }
+
+    public function test_vacation_leave_monetized_this_year_still_counts_toward_forced_leave(): void
+    {
+        $viewer = $this->userWith(['leave.view']);
+
+        // 30 days of VL: 25 monetized (and approved) leaves 5, below the 10 that makes forced leave due...
+        $this->actingAs($this->employee->user)->post('/my/leave/monetization', ['days' => 25])->assertSessionHasNoErrors();
+        $request = LeaveMonetization::query()->sole();
+        $this->actingAs($this->hr)->post("/admin/hr/leave/monetization/{$request->id}/decide", ['decision' => 'approved'])->assertSessionHasNoErrors();
+
+        // ...but the monetized days still count, so they must still take it.
+        $this->actingAs($viewer)->get('/admin/hr/leave/reports?report=forced_leave&year=2026')->assertInertia(fn (Assert $page) => $page
+            ->has('rows', 1)
+            ->where('rows.0.vl_balance', 5)
+            ->where('rows.0.monetized', 25)
+            ->where('rows.0.short', 5));
     }
 
     public function test_reports_and_the_calendar(): void

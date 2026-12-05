@@ -4,9 +4,11 @@ namespace App\Http\Controllers\Admin;
 
 use App\Enums\AuditEvent;
 use App\Enums\HolidayType;
+use App\Enums\UnitType;
 use App\Http\Controllers\Controller;
 use App\Models\Holiday;
 use App\Models\LeaveType;
+use App\Models\OrganizationalUnit;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -35,6 +37,7 @@ class HolidayController extends Controller
             'repeating' => Holiday::query()->where('repeats_annually', true)->orderBy('date')->get()->map(fn (Holiday $holiday) => $this->row($holiday, $year)),
             'holidays' => Holiday::query()->where('repeats_annually', false)->whereYear('date', $year)->orderBy('date')->get()->map(fn (Holiday $holiday) => $this->row($holiday, $year)),
             'typeOptions' => HolidayType::options(),
+            'officeOptions' => $this->officeOptions(),
             'canManage' => $request->user()->can('manage', LeaveType::class),
         ]);
     }
@@ -94,7 +97,35 @@ class HolidayController extends Controller
             'day_off' => $holiday->type->isDayOff(),
             'repeats_annually' => $holiday->repeats_annually,
             'proclamation' => $holiday->proclamation,
+            'offices' => array_map('strval', $holiday->offices ?? []),
+            'applies_to' => $this->appliesTo($holiday),
         ];
+    }
+
+    /**
+     * The places a holiday can be limited to: the Regional Office (every
+     * division and unit in it, one choice) and each field and satellite
+     * office.
+     *
+     * @return array<int, array{value: string, label: string}>
+     */
+    private function officeOptions(): array
+    {
+        return collect([['value' => Holiday::REGIONAL, 'label' => 'Regional Office (all divisions and units)']])
+            ->merge(OrganizationalUnit::query()->active()->workingOffices()->whereIn('unit_type', [UnitType::FieldOffice, UnitType::SatelliteOffice])->inOrder()->get()
+                ->map(fn (OrganizationalUnit $unit) => ['value' => (string) $unit->id, 'label' => $unit->name]))
+            ->all();
+    }
+
+    private function appliesTo(Holiday $holiday): string
+    {
+        if (empty($holiday->offices)) {
+            return 'All offices';
+        }
+
+        $labels = collect($this->officeOptions())->pluck('label', 'value');
+
+        return collect($holiday->offices)->map(fn ($office) => $labels->get((string) $office, (string) $office))->implode(', ');
     }
 
     /**
@@ -105,12 +136,18 @@ class HolidayController extends Controller
         $date = (string) $request->input('date');
         $storedDate = $request->boolean('repeats_annually') && strlen($date) >= 10 ? Holiday::repeatingDate(substr($date, 5, 5)) : $date;
 
-        return $request->validate([
+        $data = $request->validate([
             'date' => ['required', 'date', 'after:1990-01-01'],
             'name' => ['required', 'string', 'max:255', Rule::unique('holidays', 'name')->where('date', $storedDate)->ignore($holiday)],
             'type' => ['required', Rule::enum(HolidayType::class)],
             'repeats_annually' => ['boolean'],
             'proclamation' => ['nullable', 'string', 'max:255'],
+            'offices' => ['nullable', 'array'],
+            'offices.*' => ['string', Rule::in(collect($this->officeOptions())->pluck('value')->all())],
         ]);
+
+        $data['offices'] = empty($data['offices']) ? null : array_values(array_unique($data['offices']));
+
+        return $data;
     }
 }

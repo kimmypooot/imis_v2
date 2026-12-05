@@ -35,7 +35,7 @@ class WorkingDays
             return (float) ($from->diffInDays($to) + 1);
         }
 
-        $daysOff = $this->holidaysBetween($from, $to);
+        $daysOff = $this->holidaysBetween($from, $to, $employee);
         $restDays = $employee ? $this->restDays($employee, $from, $to) : [];
         $scheduled = $employee ? $this->scheduleRestDays($employee, $from, $to) : collect();
         $working = collect(CarbonPeriod::create($from, $to))
@@ -98,9 +98,11 @@ class WorkingDays
     /**
      * @return array<string, true> days off (date => true)
      */
-    private function holidaysBetween(Carbon $from, Carbon $to): array
+    private function holidaysBetween(Carbon $from, Carbon $to, ?Employee $employee = null): array
     {
-        return (new HolidayCalendar)->between($from, $to)
+        $unitId = $employee?->user?->organizational_unit_id;
+
+        return (new HolidayCalendar)->between($from, $to, $unitId ? (int) $unitId : null, $employee !== null)
             ->filter(fn (Holiday $holiday) => $holiday->type->isDayOff())
             ->mapWithKeys(fn (Holiday $holiday) => [$holiday->date->toDateString() => true])
             ->all();

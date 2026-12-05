@@ -6,6 +6,7 @@ use App\Enums\AuditEvent;
 use App\Http\Controllers\Controller;
 use App\Models\LeaveType;
 use App\Support\HR\Leave\LeaveCardSync;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -78,6 +79,9 @@ class LeaveCardSyncController extends Controller
             return back()->withErrors(['file' => 'No leave card sheets were found in this workbook.']);
         }
 
+        // The imported months, kept beside the upload so HR can open any card to check them.
+        Storage::put($path.'.months.json', json_encode($plan->mapWithKeys(fn (array $row) => [$row['sheet'] => $row['months']])->all()));
+
         $request->session()->put(self::SESSION_KEY, [
             'name' => $request->file('file')->getClientOriginalName(),
             'path' => $path,
@@ -85,6 +89,7 @@ class LeaveCardSyncController extends Controller
                 'sheet' => $row['sheet'],
                 'name' => $row['holder'] ?? $row['name'],
                 'employee_id' => $row['employee']?->id,
+                'photo_url' => $row['employee']?->user?->profile_photo_url,
                 'months' => count($row['months']),
                 'warnings' => $row['warnings'],
                 'errors' => $row['errors'],
@@ -130,6 +135,26 @@ class LeaveCardSyncController extends Controller
         ));
     }
 
+    /**
+     * What was read from one sheet of the checked workbook: each card month's
+     * earned, used and balance figures, as imported.
+     */
+    public function sheet(Request $request): JsonResponse
+    {
+        $this->authorize('manage', LeaveType::class);
+
+        $sheet = (string) $request->query('sheet');
+        $upload = $request->session()->get(self::SESSION_KEY);
+        $file = $upload ? $upload['path'].'.months.json' : null;
+
+        abort_unless($file && Storage::exists($file), 404);
+
+        $months = json_decode((string) Storage::get($file), true)[$sheet] ?? null;
+        abort_if($months === null, 404);
+
+        return response()->json(['sheet' => $sheet, 'months' => $months]);
+    }
+
     public function discard(Request $request): RedirectResponse
     {
         $this->authorize('manage', LeaveType::class);
@@ -143,7 +168,7 @@ class LeaveCardSyncController extends Controller
     {
         $upload = $request->session()->pull(self::SESSION_KEY);
         if ($upload) {
-            Storage::delete($upload['path']);
+            Storage::delete([$upload['path'], $upload['path'].'.months.json']);
         }
     }
 }

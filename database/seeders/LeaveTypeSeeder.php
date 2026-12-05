@@ -18,6 +18,9 @@ class LeaveTypeSeeder extends Seeder
 {
     private const PLANTILLA = ['permanent', 'temporary', 'coterminous', 'casual'];
 
+    /** Rehabilitation Privilege: at most 6 months (the Omnibus Rules on Leave). */
+    public const REHABILITATION_DAYS = 183;
+
     public function run(): void
     {
         $omnibus = 'Omnibus Rules on Leave (CSC MC No. 41, s. 1998, as amended)';
@@ -39,11 +42,25 @@ class LeaveTypeSeeder extends Seeder
             ['code' => 'STUDY', 'name' => 'Study Leave', 'workflow' => 'special', 'allows_half_day' => false, 'policy_reference' => $omnibus],
             ['code' => 'VAWC', 'name' => '10-Day VAWC Leave', 'sex' => 'female', 'max_days_per_year' => 10,
                 'policy_reference' => 'RA 9262 (Anti-Violence Against Women and Their Children Act)'],
-            ['code' => 'RL', 'name' => 'Rehabilitation Privilege', 'workflow' => 'special', 'allows_half_day' => false, 'policy_reference' => $omnibus],
+            ['code' => 'RL', 'name' => 'Rehabilitation Privilege', 'workflow' => 'special', 'allows_half_day' => false, 'max_days_per_filing' => self::REHABILITATION_DAYS, 'counts_calendar_days' => true,
+                'description' => 'For wounds or injuries suffered in the performance of duty, up to 6 months with full salary and benefits. No Vacation or Sick Leave is earned while on it.', 'policy_reference' => $omnibus],
             ['code' => 'SLBW', 'name' => 'Special Leave Benefits for Women', 'workflow' => 'special', 'sex' => 'female', 'allows_half_day' => false,
+                'description' => 'Up to 2 months a year for a surgery on a gynecological disorder: a minor one needs up to 2 weeks of recuperation, a major one 3 weeks to 2 months. Beyond 2 months use Sick Leave, then Vacation Leave. Earned credits may cover the days before and in confinement.',
                 'policy_reference' => 'RA 9710 (Magna Carta of Women)'],
             ['code' => 'SEL', 'name' => 'Special Emergency (Calamity) Leave', 'max_days_per_year' => 5, 'policy_reference' => 'CSC issuances on special emergency (calamity) leave'],
             ['code' => 'AL', 'name' => 'Adoption Leave', 'workflow' => 'special', 'allows_half_day' => false, 'policy_reference' => 'Domestic adoption laws (RA 8552, as amended)'],
+            ['code' => 'ALS', 'name' => 'Adoption Leave (7 days for the spouse of a female adopter)', 'sex' => 'male', 'max_days_per_filing' => 7, 'allows_half_day' => false,
+                'policy_reference' => 'CSC MC No. 5, s. 2021: the legitimate spouse of a female adopter has 7 days with full pay (RA 8187); a single male adopter, or a married one with an unemployed wife, files Adoption Leave (60 days)'],
+            ['code' => 'MLM', 'name' => 'Maternity Leave (miscarriage or emergency termination of pregnancy)', 'workflow' => 'special', 'sex' => 'female', 'max_days_per_filing' => 60,
+                'counts_calendar_days' => true, 'allows_half_day' => false, 'policy_reference' => 'RA 11210: 60 days with full pay for a miscarriage or an emergency termination of pregnancy'],
+            ['code' => 'MLA', 'name' => 'Maternity Leave allocated to the child\'s father (7 days)', 'sex' => 'male', 'max_days_per_filing' => 7, 'allows_half_day' => false,
+                'policy_reference' => 'RA 11210, Sec. 6: the mother may allocate up to 7 of her 105 days to the child\'s father (or an alternate caregiver), who takes them with full pay from his own agency or employer'],
+            ['code' => 'FVP', 'name' => 'Family Visit Privilege', 'requires_family_visit' => true, 'max_days_per_month' => 2, 'allows_half_day' => false,
+                'description' => 'Two working days a month, travel time included, for Career Executive Service officials (Director II and above) whose work station is far from their family. The days are not cumulative: unused days of a month are forfeited.',
+                'policy_reference' => 'CESB Resolution No. 815, s. 2010 (Family/Home Visit Privilege)'],
+            ['code' => 'CTO', 'name' => 'Compensatory Time Off', 'requires_balance' => true,
+                'description' => 'Time off in place of overtime, taken from the compensatory overtime credits HRD entered from your signed certificate (8 hours is 1 day). Unused credits lapse on the certificate\'s valid-until date.',
+                'policy_reference' => 'CSC-DBM Joint Circular No. 2, s. 2004 (as amended by Joint Circular No. 2-A, s. 2005)'],
             ['code' => 'LWOP', 'name' => 'Leave Without Pay', 'policy_reference' => $omnibus],
             ['code' => 'WL', ...self::wellnessLeave()],
         ];
@@ -55,7 +72,7 @@ class LeaveTypeSeeder extends Seeder
 
             $charges = $type['charges'] ?? null;
             unset($type['charges']);
-            $rules = self::cscFilingRules()[$type['code']] ?? [];
+            $rules = [...(self::cscFilingRules()[$type['code']] ?? []), ...(self::laceRules()[$type['code']] ?? [])];
             $excess = $rules['excess_charged_to'] ?? null;
             unset($rules['excess_charged_to']);
             $type = [...$type, ...$rules];
@@ -121,7 +138,32 @@ class LeaveTypeSeeder extends Seeder
             'AL' => [...$everyone, 'max_days_per_filing' => 60, 'requires_attachment' => true,
                 'supporting_documents' => 'Pre-Adoptive Placement Authority (DSWD) or the Decree of Adoption',
                 'policy_reference' => 'RA 8552; CSC MC No. 5, s. 2021'],
+            'CTO' => $everyone,
             'LWOP' => $everyone,
+        ];
+    }
+
+    /**
+     * Rules the CSC's Leave Administration Course for Effectiveness (LACE, April
+     * 2026) adds, laid over cscFilingRules() for types the seeder creates. Kept
+     * apart because they use columns added later (the migration that added them
+     * fills in the same rules for types that already exist).
+     *
+     * - PL: taken before, during and after the birth, but ending no later than 60
+     *   days after the delivery (CSC MC No. 1, s. 2016).
+     * - ALS, MLM, MLA: the supporting documents each needs.
+     *
+     * @return array<string, array<string, mixed>>
+     */
+    public static function laceRules(): array
+    {
+        $everyone = ['eligible_statuses' => self::CSC_APPOINTEES];
+
+        return [
+            'PL' => ['event_label' => 'Date of delivery (the expected date, if the child is not born yet)', 'event_window_days' => 60, 'event_allows_before' => true],
+            'ALS' => [...$everyone, 'requires_attachment' => true, 'supporting_documents' => 'The Pre-Adoptive Placement Authority (DSWD) or the Decree of Adoption, and your marriage contract'],
+            'MLM' => [...$everyone, 'requires_attachment' => true, 'supporting_documents' => 'A medical certificate with the pathology report, signed by the attending physician or midwife'],
+            'MLA' => [...$everyone, 'requires_attachment' => true, 'supporting_documents' => 'The mother\'s written allocation and her approved maternity leave application'],
         ];
     }
 

@@ -62,7 +62,7 @@ class LeaveCalendarController extends Controller
             'typeOptions' => LeaveType::query()->orderBy('sort_order')->orderBy('name')->get()
                 ->map(fn (LeaveType $type) => ['value' => $type->id, 'label' => $type->name, 'code' => $type->code]),
             'leave' => $calendar->leave($month, $filters),
-            'holidays' => $calendar->holidays($month, $month->copy()->endOfMonth()),
+            'holidays' => $calendar->holidays($month, $month->copy()->endOfMonth(), ! empty($filters['office']) ? (int) $filters['office'] : null, ! empty($filters['office'])),
         ]);
     }
 

@@ -28,6 +28,7 @@ const props = defineProps({
     repeating: { type: Array, required: true },
     holidays: { type: Array, required: true },
     typeOptions: { type: Array, required: true },
+    officeOptions: { type: Array, required: true },
     canManage: { type: Boolean, required: true },
 });
 
@@ -49,7 +50,7 @@ const remove = async (holiday) => {
     }
 };
 
-const blank = { date: '', type: 'regular', name: '', proclamation: '', repeats_annually: false };
+const blank = { date: '', type: 'regular', name: '', proclamation: '', repeats_annually: false, offices: [] };
 const newDefaults = ref({ ...blank });
 
 const fields = [
@@ -65,6 +66,7 @@ const repeatingColumns = [
     { key: 'name', label: 'Holiday' },
     { key: 'type_label', label: 'Type' },
     { key: 'proclamation', label: 'Proclamation', value: (row) => row.proclamation ?? '' },
+    { key: 'applies_to', label: 'Applies to' },
     { key: 'actions', label: '', sortable: false, export: false, align: 'center' },
 ];
 
@@ -73,6 +75,7 @@ const columns = [
     { key: 'name', label: 'Holiday' },
     { key: 'type_label', label: 'Type' },
     { key: 'proclamation', label: 'Proclamation', value: (row) => row.proclamation ?? '' },
+    { key: 'applies_to', label: 'Applies to' },
     { key: 'actions', label: '', sortable: false, export: false, align: 'center' },
 ];
 </script>
@@ -101,6 +104,7 @@ const columns = [
                         <ActionButton icon="trash" tone="danger" :label="`Remove ${row.name}`" @click="remove(row)" />
                     </div>
                 </template>
+                <template #cell-applies_to="{ row }"><span :class="row.offices.length ? 'font-medium' : 'text-muted'">{{ row.applies_to }}</span></template>
             </DataTable>
         </Card>
 
@@ -121,6 +125,7 @@ const columns = [
                         <ActionButton icon="trash" tone="danger" :label="`Remove ${row.name}`" @click="remove(row)" />
                     </div>
                 </template>
+                <template #cell-applies_to="{ row }"><span :class="row.offices.length ? 'font-medium' : 'text-muted'">{{ row.applies_to }}</span></template>
             </DataTable>
         </Card>
     </div>
@@ -136,5 +141,19 @@ const columns = [
         store-url="/admin/hr/leave/holidays"
         :update-url="(record) => `/admin/hr/leave/holidays/${record.id}`"
         @close="open = false"
-    />
+    >
+        <template #default="{ form }">
+            <fieldset class="mt-4">
+                <legend class="text-sm font-medium">Applies to</legend>
+                <p class="mt-1 text-xs text-muted">Leave all unchecked for every office. Tick offices only for a local holiday; the Regional Office covers all its divisions and units.</p>
+                <div class="mt-2 grid gap-1 sm:grid-cols-2">
+                    <label v-for="office in officeOptions" :key="office.value" class="flex items-center gap-2 text-sm">
+                        <input v-model="form.offices" type="checkbox" :value="office.value" class="rounded border-border-strong" />
+                        {{ office.label }}
+                    </label>
+                </div>
+                <p v-if="form.errors.offices" class="mt-1 text-xs text-danger-fg">{{ form.errors.offices }}</p>
+            </fieldset>
+        </template>
+    </RecordModal>
 </template>

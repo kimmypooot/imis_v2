@@ -70,8 +70,13 @@ class DailyTimeRecord
         $ids = $employees->pluck('id')->unique()->values()->all();
 
         $punches = $this->punches->byDayForMany($employees, $from, $to);
-        $holidays = (new HolidayCalendar)->between($from, $to)
-            ->keyBy(fn (Holiday $holiday) => $holiday->date->toDateString());
+        $allHolidays = (new HolidayCalendar)->between($from, $to);
+        $scoped = $allHolidays->contains(fn (Holiday $holiday) => ! empty($holiday->offices));
+
+        if ($scoped && method_exists($employees, 'loadMissing')) {
+            $employees->loadMissing('user');
+        }
+
         $adjustments = $this->forEach($ids, fn (array $chunk) => DtrAdjustment::query()->whereIn('employee_id', $chunk)
             ->whereBetween('date', [$from->toDateString(), $to->toDateString()])->get())
             ->groupBy('employee_id');
@@ -94,6 +99,9 @@ class DailyTimeRecord
                 ->keyBy(fn (DtrAdjustment $adjustment) => $adjustment->date->toDateString())
                 ->toBase()->merge($overrides[$employee->id] ?? []);
             $schedules = $assignments->get($employee->id) ?? collect();
+            $unitId = $employee->user?->organizational_unit_id ? (int) $employee->user->organizational_unit_id : null;
+            $holidays = ($scoped ? $allHolidays->filter(fn (Holiday $holiday) => $holiday->appliesToUnit($unitId)) : $allHolidays)
+                ->keyBy(fn (Holiday $holiday) => $holiday->date->toDateString());
             $days = collect(CarbonPeriod::create($from, $to))->map(fn (Carbon $day) => $this->day(
                 $day,
                 $punches[$employee->id]->get($day->toDateString()),

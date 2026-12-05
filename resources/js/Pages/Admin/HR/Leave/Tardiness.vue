@@ -224,6 +224,8 @@ const columns = computed(() => [
                             <ActionButton v-if="canManage && row.unverified_days" icon="check" :label="`Verify ${row.name}'s entered days as HR`" @click="verifyAsHr(row)" />
                         </div>
                         <div v-if="row.habitual.tardiness" class="mt-1 text-xs text-warning-fg">Possible habitual tardiness (CSC MC No. 23, s. 1998): {{ row.habitual.tardiness }}.</div>
+                        <div v-if="row.habitual.undertime" class="mt-1 text-xs text-warning-fg">Possible habitual undertime (CSC MC No. 16, s. 2010): {{ row.habitual.undertime }}. A half-day absence counts: morning as tardiness, afternoon as undertime (MC No. 17, s. 2010).</div>
+                        <div v-if="row.awol" class="mt-1 text-xs font-medium" :class="row.awol.level === 'drop' ? 'text-danger-fg' : 'text-warning-fg'">AWOL watch: {{ row.awol.message }}</div>
                         <div v-if="row.habitual.absenteeism" class="mt-1 text-xs text-warning-fg">Possible habitual absenteeism (CSC MC No. 23, s. 1998): {{ row.habitual.absenteeism }}.</div>
                     </PersonCell>
                 </template>

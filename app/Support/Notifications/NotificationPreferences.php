@@ -7,7 +7,7 @@ use App\Models\User;
 /**
  * Admin-3, Account → Notification settings: every notification shows under
  * the bell; for each kind, a person may also have it emailed. Email is
- * off by default except the weekly summary, which is an email by nature.
+ * off by default for every kind, the weekly summary included; people turn it on themselves.
  * Kinds tied to a permission are only offered to those who hold it.
  * Nothing here can turn off a password-reset or set-password email.
  */
@@ -59,7 +59,7 @@ final class NotificationPreferences
         'executive_digest' => [
             'label' => 'Weekly summary',
             'description' => 'Mondays, when the office has it turned on: systems needing attention and figures off target.',
-            'email' => true,
+            'email' => false,
             'permission' => 'executive.view',
         ],
     ];

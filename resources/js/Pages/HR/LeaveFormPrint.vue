@@ -130,8 +130,8 @@ const imageStyle = (key) => ({ '--dx': `${adjust.value[key].dx}in`, '--dy': `${a
                 </div>
                 <div class="masthead-main">
                     <div class="agency">
-                        <img v-if="logo" :src="logo" alt="" class="logo" />
-                        <div>
+                        <div class="agency-text">
+                            <img v-if="logo" :src="logo" alt="" class="logo" />
                             <p>Republic of the Philippines</p>
                             <p class="agency-name">{{ form.agency.name }}</p>
                             <p>{{ form.agency.address }}</p>
@@ -350,8 +350,10 @@ p { margin: 0; }
 .form-no { font: italic 700 8pt/1.2 Calibri, Arial, sans-serif; }
 .annex { font-weight: 700; font-size: 10pt; }
 .masthead-main { position: relative; display: flex; justify-content: center; align-items: center; margin-top: 4px; min-height: 0.7in; }
-.agency { display: flex; align-items: center; gap: 0.18in; text-align: center; font-size: 9pt; }
-.agency .logo { height: 0.68in; width: auto; }
+/* The text is centered on the page; the logo hangs off its left side. */
+.agency { text-align: center; font-size: 9pt; }
+.agency-text { position: relative; display: inline-block; }
+.agency .logo { position: absolute; right: 100%; top: 50%; transform: translateY(-50%); margin-right: 0.18in; height: 0.68in; width: auto; }
 .agency-name { font-weight: 700; font-size: 10pt; text-transform: uppercase; }
 .stamp { position: absolute; right: 0.3in; top: 50%; transform: translateY(-50%); padding: 0.12in 0.14in; border: 1px dashed #777; font-size: 7pt; }
 .title-row { position: relative; margin: 6px 0; }

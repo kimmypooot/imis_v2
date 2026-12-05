@@ -231,6 +231,48 @@ class DtrVerificationTest extends TestCase
             ->where('rows.0.habitual.tardiness', fn ($text) => str_contains($text, 'September') && str_contains($text, 'October')));
     }
 
+    public function test_ten_undertime_days_in_two_months_are_flagged_as_possible_habitual_undertime(): void
+    {
+        $days = [
+            '2026-09-07', '2026-09-08', '2026-09-09', '2026-09-10', '2026-09-14', '2026-09-15', '2026-09-16', '2026-09-17', '2026-09-21', '2026-09-22', '2026-09-23',
+            '2026-10-12', '2026-10-13', '2026-10-14', '2026-10-15', '2026-10-19', '2026-10-20', '2026-10-21', '2026-10-22', '2026-10-26', '2026-10-27', '2026-10-28',
+        ];
+        // In on time, out hours early: undertime every day.
+        foreach ($days as $date) {
+            $this->punch('906', $date, '07:00', '12:30');
+        }
+
+        $this->actingAs($this->hr)->get('/admin/hr/leave/tardiness?month=2026-10')->assertInertia(fn (Assert $page) => $page
+            ->where('rows.0.habitual.undertime', fn ($text) => str_contains($text, 'September') && str_contains($text, 'October') && str_contains($text, 'Undertime')));
+    }
+
+    public function test_a_run_of_unauthorized_absences_is_flagged_as_awol_watch(): void
+    {
+        // On time through October 9, then nothing: 12 working days absent on the 4-day week (October 12 to 29).
+        foreach (['2026-10-01', '2026-10-02', '2026-10-05', '2026-10-06', '2026-10-07', '2026-10-08', '2026-10-09'] as $date) {
+            $this->punch('906', $date, '07:00', '17:00');
+        }
+
+        $this->actingAs($this->hr)->get('/admin/hr/leave/tardiness?month=2026-10')->assertInertia(fn (Assert $page) => $page
+            ->where('rows.0.awol.level', 'watch')
+            ->where('rows.0.awol.days', 12)
+            ->where('rows.0.awol.since', '2026-10-12')
+            ->where('rows.0.awol.message', fn ($text) => str_contains($text, 'Return-to-Work Order')));
+    }
+
+    public function test_thirty_working_days_in_a_row_across_months_may_mean_dropping_from_the_rolls(): void
+    {
+        // Present on August 31, then no punches at all: the run reaches back from November through October and September.
+        BiometricPunch::query()->delete();
+        $this->punch('906', '2026-08-31', '07:00', '17:00');
+
+        $this->actingAs($this->hr)->get('/admin/hr/leave/tardiness?month=2026-11')->assertInertia(fn (Assert $page) => $page
+            ->where('rows.0.awol.level', 'drop')
+            ->where('rows.0.awol.days', fn ($days) => $days >= 30)
+            ->where('rows.0.awol.since', '2026-09-01')
+            ->where('rows.0.awol.message', fn ($text) => str_contains($text, 'dropped from the rolls')));
+    }
+
     public function test_the_menu_entry_is_only_for_supervisors_and_heads(): void
     {
         $this->actingAs($this->supervisor)->get('/my/dtr')->assertInertia(fn (Assert $page) => $page->where('flags.dtrVerifier', true));

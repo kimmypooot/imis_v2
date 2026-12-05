@@ -19,6 +19,9 @@ Schedule::command('imis:expire-sessions')->everyFiveMinutes()->withoutOverlappin
 // HR-6: last month's leave accrual on the 1st (and the year start in January).
 Schedule::command('imis:leave-accrual')->monthlyOn(1, '01:00')->withoutOverlapping();
 
+// Compensatory Time Off: credits of expired certificates lapse.
+Schedule::command('imis:lapse-cto')->dailyAt('00:20')->timezone('Asia/Manila')->withoutOverlapping();
+
 // HR-1b: future-dated reassignments move the account's office on their date.
 Schedule::command('imis:apply-reassignments')->dailyAt('00:10')->withoutOverlapping();
 

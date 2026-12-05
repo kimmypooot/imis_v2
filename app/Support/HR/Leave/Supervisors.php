@@ -2,6 +2,7 @@
 
 namespace App\Support\HR\Leave;
 
+use App\Enums\AssignmentKind;
 use App\Models\Employee;
 use App\Models\User;
 use App\Support\HR\OfficeHeads;
@@ -13,6 +14,9 @@ use App\Support\Settings\Settings;
  * HR sets on their leave page wins; otherwise it follows their position
  * and office:
  *
+ * - someone on detail to another office, today: that office's head, who
+ *   monitors their attendance and acts on their leave while it lasts (the
+ *   Omnibus Rules on Leave, as taught in LACE, April 2026);
  * - staff of an office: its head (OfficeHeads) — the Chief Human Resource
  *   Specialist of a Regional Support Unit, the Director II of a Field or
  *   Satellite Office, or whoever heads it by designation today (OIC,
@@ -71,6 +75,10 @@ class Supervisors
             return ['id' => null, 'name' => Settings::get(self::CHAIRPERSON_SETTING), 'position' => self::CHAIRPERSON_TITLE, 'source' => 'external'];
         }
 
+        if ($detailHead = $this->detailHead($employee)) {
+            return $detailHead;
+        }
+
         $head = in_array($position, self::REPORT_TO_DIRECTOR_IV, true) || $user?->organizationalUnit?->code === 'ORD'
             ? $this->heads()['director_iv']
             : $this->heads()['offices'][$user?->organizational_unit_id] ?? null;
@@ -109,6 +117,26 @@ class Supervisors
      *
      * @return array{offices: array<int, User>, director_iv: ?User}
      */
+    /**
+     * The head of the office they are detailed to today, when they are.
+     *
+     * @return ?array{id: ?int, name: ?string, position: ?string, source: string}
+     */
+    private function detailHead(Employee $employee): ?array
+    {
+        $detail = $employee->assignments()
+            ->where('kind', AssignmentKind::Detail->value)
+            ->whereDate('effective_date', '<=', today())
+            ->where(fn ($query) => $query->whereNull('end_date')->orWhereDate('end_date', '>=', today()))
+            ->whereNotNull('to_unit_id')
+            ->latest('effective_date')->first();
+        $head = $detail ? ($this->heads()['offices'][$detail->to_unit_id] ?? null) : null;
+
+        return $head && $head->id !== $employee->user_id
+            ? ['id' => $head->id, 'name' => $head->name, 'position' => PositionTitles::withoutFormer($head->position), 'source' => 'detail']
+            : null;
+    }
+
     private function heads(): array
     {
         if ($this->heads !== null) {

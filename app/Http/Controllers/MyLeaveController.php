@@ -6,6 +6,7 @@ use App\Enums\AuditEvent;
 use App\Enums\LeaveApplicationStatus;
 use App\Models\LeaveApplication;
 use App\Support\HR\Leave\CalendarAudience;
+use App\Support\HR\Leave\CtoCertificates;
 use App\Support\HR\Leave\LeaveApplications;
 use App\Support\HR\Leave\LeaveCalendar;
 use App\Support\HR\Leave\LeaveCredits;
@@ -23,7 +24,7 @@ use Inertia\Response;
  */
 class MyLeaveController extends Controller
 {
-    public function show(Request $request, LeaveCredits $credits, LeaveApplications $applications): Response
+    public function show(Request $request, LeaveCredits $credits, LeaveApplications $applications, CtoCertificates $cto): Response
     {
         $employee = $request->user()->employee;
 
@@ -39,6 +40,8 @@ class MyLeaveController extends Controller
             ...$credits->cardPage($employee, $year),
             // Where the latest application under way stands (the rest are on My Leave Applications).
             'inProgress' => $applications->inProgress($employee),
+            // Compensatory Time Off left and its soonest expiry; the certificates stay with HRD.
+            'cto' => $cto->summary($employee),
         ]);
     }
 
@@ -81,7 +84,7 @@ class MyLeaveController extends Controller
             'colleagues' => $employee ? $calendar->colleagues($employee, $month, $everyone) : [],
             'seesEveryone' => $everyone,
             'division' => $request->user()->organizationalUnit?->name,
-            'holidays' => $calendar->holidays($month, $end),
+            'holidays' => $calendar->holidays($month, $end, $request->user()->organizational_unit_id ? (int) $request->user()->organizational_unit_id : null, true),
         ]);
     }
 

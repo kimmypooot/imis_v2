@@ -59,6 +59,25 @@ class LeaveSupervisorRuleTest extends TestCase
         $this->assertNull($this->supervisor($this->directorIi)['source']);
     }
 
+    public function test_someone_on_detail_reports_to_the_head_of_the_office_they_are_detailed_to(): void
+    {
+        $staff = $this->staff($this->hrd, 'Senior Personnel Specialist (Senior Human Resource Specialist)');
+        $this->assertSame($this->chief->user_id, $this->supervisor($staff)['id']);
+
+        // Detailed to the Leyte field office: its Director II monitors them and acts on their leave while it lasts.
+        EmployeeAssignment::query()->forceCreate([
+            'employee_id' => $staff->id, 'kind' => AssignmentKind::Detail, 'from_unit_id' => $this->hrd->id,
+            'to_unit_id' => $this->leyte->id, 'effective_date' => '2026-10-01', 'end_date' => '2026-10-31',
+        ]);
+        $detailed = $this->supervisor($staff->fresh());
+        $this->assertSame($this->directorIi->user_id, $detailed['id']);
+        $this->assertSame('detail', $detailed['source']);
+
+        // After it ends, back to their own office's head.
+        $this->travelTo('2026-11-02 09:00:00');
+        $this->assertSame($this->chief->user_id, $this->supervisor($staff->fresh())['id']);
+    }
+
     public function test_the_director_iv_reports_to_the_csc_chairperson_outside_imis(): void
     {
         $supervisor = $this->supervisor($this->directorIv);

@@ -27,7 +27,8 @@ class LeaveCalendar
     {
         $start = $month->copy()->startOfMonth();
         $end = $month->copy()->endOfMonth();
-        $daysOff = $this->holidays($start, $end)->where('day_off', true)->pluck('date')->flip();
+        $office = $filters['office'] ?? null;
+        $daysOff = $this->holidays($start, $end, $office ? (int) $office : null, $office !== null)->where('day_off', true)->pluck('date')->flip();
 
         $statuses = ($filters['pending'] ?? false)
             ? [LeaveApplicationStatus::Approved, LeaveApplicationStatus::ForReview, LeaveApplicationStatus::Returned]
@@ -101,9 +102,9 @@ class LeaveCalendar
     /**
      * @return Collection<int, array{date: string, name: string, day_off: bool}>
      */
-    public function holidays(Carbon $start, Carbon $end): Collection
+    public function holidays(Carbon $start, Carbon $end, ?int $unitId = null, bool $forOffice = false): Collection
     {
-        return (new HolidayCalendar)->between($start, $end)
+        return (new HolidayCalendar)->between($start, $end, $unitId, $forOffice)
             ->map(fn (Holiday $holiday) => ['date' => $holiday->date->toDateString(), 'name' => $holiday->name, 'day_off' => $holiday->type->isDayOff()]);
     }
 }

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Resources\EmployeeResource;
 use App\Support\HR\EmployeeAssignments;
+use App\Support\HR\LoyaltyAwards;
 use App\Support\HR\Plantilla\Plantilla;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -24,6 +25,7 @@ class MyEmployeeRecordController extends Controller
             // Your saved e-signature image (drawn or uploaded), if any.
             'signatureUrl' => $request->user()->signature_path ? '/my/signature?v='.substr(md5($request->user()->signature_path), 0, 8) : null,
             'employee' => $employee ? EmployeeResource::make($employee) : null,
+            'loyaltyLwop' => $employee ? app(LoyaltyAwards::class)->lwop($employee) : null,
             // HR-1b: your own movements between offices.
             'assignments' => $employee ? $assignments->timeline($employee, $request->user()) : null,
             // HR-4: the plantilla items you've held.

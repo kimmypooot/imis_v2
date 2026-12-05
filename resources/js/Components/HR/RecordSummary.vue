@@ -9,6 +9,13 @@ import Icon from '@cscro8/ui/Components/UI/Icon.vue';
 defineProps({
     items: { type: Array, required: true /** [{ icon, label, value, hint? }] */ },
 });
+
+// Normal size; a long value steps down so it still fits its tile.
+const sizeOf = (value) => {
+    const length = String(value ?? '').length;
+
+    return length > 32 ? 'text-[11px]' : length > 22 ? 'text-xs' : 'text-sm';
+};
 </script>
 
 <template>
@@ -19,8 +26,8 @@ defineProps({
             </span>
             <div class="min-w-0">
                 <dt class="text-xs text-text-muted">{{ item.label }}</dt>
-                <dd class="truncate text-sm font-semibold text-text" :title="String(item.value ?? '')">{{ item.value || '—' }}</dd>
-                <dd v-if="item.hint" class="truncate text-xs text-text-muted">{{ item.hint }}</dd>
+                <dd class="font-semibold break-words text-text" :class="sizeOf(item.value)">{{ item.value || '—' }}</dd>
+                <dd v-if="item.hint" class="break-words text-text-muted" :class="String(item.hint).length > 26 ? 'text-[11px]' : 'text-xs'">{{ item.hint }}</dd>
             </div>
         </div>
     </dl>

@@ -32,6 +32,7 @@ const props = defineProps({
     card: { type: Object, required: true },
     monthly: { type: Object, default: null },
     settings: { type: Object, required: true },
+    cto: { type: Array, default: () => [] },
     canManage: { type: Boolean, required: true },
     manageOptions: { type: Object, default: null },
 });
@@ -99,13 +100,35 @@ const submitCorrectMonth = () =>
         .transform((data) => Object.fromEntries(Object.entries(data).map(([key, value]) => [key, value === '' ? null : value])))
         .put(`${base.value}/card-months/${fixingMonth.value.id}`, { preserveScroll: true, onSuccess: () => (fixingMonth.value = null) });
 
+// ── Compensatory Time Off certificates ──────────────────────────────
+const ctoOpen = ref(false);
+const ctoForm = useForm({ hours: '', minutes: 0, issued_on: '', valid_until: '', remarks: '' });
+const openCto = () => {
+    ctoForm.reset();
+    ctoForm.clearErrors();
+    ctoForm.issued_on = new Date().toISOString().slice(0, 10);
+    ctoOpen.value = true;
+};
+const submitCto = () => ctoForm.post(`${base.value}/cto`, { preserveScroll: true, onSuccess: () => (ctoOpen.value = false) });
+const voidingCto = ref(null);
+const voidForm = useForm({ reason: '' });
+const openVoidCto = (certificate) => {
+    voidForm.reset();
+    voidForm.clearErrors();
+    voidingCto.value = certificate;
+};
+const submitVoidCto = () => voidForm.post(`${base.value}/cto/${voidingCto.value.id}/void`, { preserveScroll: true, onSuccess: () => (voidingCto.value = null) });
+const ctoTones = { valid: 'active', used: 'draft', expired: 'expired', lapsed: 'expired', voided: 'draft' };
+const ctoLabels = { valid: 'Valid', used: 'Used up', expired: 'Expired', lapsed: 'Lapsed', voided: 'Voided' };
+
 // ── Leave settings ────────────────────────────────────────────────────
 const settingsOpen = ref(false);
-const settingsForm = useForm({ immediate_supervisor_id: '', is_solo_parent: false, solo_parent_id_number: '', solo_parent_id_expiry: '' });
+const settingsForm = useForm({ immediate_supervisor_id: '', is_solo_parent: false, family_visit_eligible: false, solo_parent_id_number: '', solo_parent_id_expiry: '' });
 const openSettings = () => {
     settingsForm.defaults({
         immediate_supervisor_id: props.settings.immediate_supervisor_id ?? '',
         is_solo_parent: props.settings.is_solo_parent,
+        family_visit_eligible: props.settings.family_visit_eligible,
         solo_parent_id_number: props.settings.solo_parent_id_number ?? '',
         solo_parent_id_expiry: props.settings.solo_parent_id_expiry ?? '',
     });
@@ -159,13 +182,13 @@ const field = 'mt-1 block w-full';
             <template v-if="canManage" #actions>
                 <Button variant="secondary" @click="openSettings"><Icon name="pencil" size="sm" />Edit</Button>
             </template>
-            <dl class="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-3">
+            <dl class="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2 lg:grid-cols-4">
                 <div>
                     <dt class="text-text-muted">Immediate supervisor</dt>
                     <dd class="mt-0.5 font-medium text-text">
                         {{ settings.supervisor || 'Not set' }}
                         <p v-if="settings.supervisor_position" class="text-xs font-normal text-text-muted">
-                            {{ settings.supervisor_position }} · {{ settings.supervisor_source === 'set' ? 'set by HR' : 'by position and office' }}
+                            {{ settings.supervisor_position }} · {{ settings.supervisor_source === 'set' ? 'set by HR' : settings.supervisor_source === 'detail' ? 'head of the office they are detailed to' : 'by position and office' }}
                         </p>
                         <p v-if="!settings.supervisor" class="text-xs font-normal text-warning-fg">Needed before they can file leave (supervisor's recommendation).</p>
                     </dd>
@@ -173,6 +196,10 @@ const field = 'mt-1 block w-full';
                 <div>
                     <dt class="text-text-muted">Employment status</dt>
                     <dd class="mt-0.5 font-medium text-text">{{ employee.status }}</dd>
+                </div>
+                <div>
+                    <dt class="text-text-muted">Family Visit Privilege</dt>
+                    <dd class="mt-0.5 text-text"><StatusBadge v-if="settings.family_visit_eligible" status="active" label="Eligible" /><template v-else>Not eligible</template></dd>
                 </div>
                 <div>
                     <dt class="text-text-muted">Solo parent</dt>
@@ -190,8 +217,81 @@ const field = 'mt-1 block w-full';
             </dl>
         </Card>
 
+        <Card v-if="cto.length || canManage" title="Compensatory Time Off" icon="clock" description="Credits from the signed Certificate of Compensatory Overtime Credits kept by HRD. 8 hours is 1 day on the leave card; what is unused when a certificate expires lapses.">
+            <template v-if="canManage" #actions>
+                <Button variant="success" size="sm" @click="openCto"><Icon name="plus" size="sm" />Add certificate</Button>
+            </template>
+            <p v-if="!cto.length" class="text-sm text-text-muted">No certificates yet.</p>
+            <div v-else class="overflow-x-auto">
+                <table class="w-full text-sm">
+                    <thead class="text-xs text-text-muted">
+                        <tr>
+                            <th class="px-2 py-1.5 text-left">Issued</th>
+                            <th class="px-2 py-1.5 text-left">Valid until</th>
+                            <th class="px-2 py-1.5 text-right">Credited</th>
+                            <th class="px-2 py-1.5 text-right">Left</th>
+                            <th class="px-2 py-1.5 text-left">Status</th>
+                            <th v-if="canManage" class="px-2 py-1.5"></th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-border">
+                        <tr v-for="certificate in cto" :key="certificate.id">
+                            <td class="px-2 py-1.5 whitespace-nowrap">{{ formatCalendarDate(certificate.issued_on) }}<span v-if="certificate.remarks" class="block text-xs text-text-muted">{{ certificate.remarks }}</span></td>
+                            <td class="px-2 py-1.5 whitespace-nowrap">{{ formatCalendarDate(certificate.valid_until) }}</td>
+                            <td class="px-2 py-1.5 text-right tabular-nums">{{ certificate.credited }}<span class="block text-xs text-text-muted">{{ certificate.credited_days }} day(s)</span></td>
+                            <td class="px-2 py-1.5 text-right tabular-nums">
+                                <template v-if="['valid', 'expired'].includes(certificate.status)">{{ certificate.remaining }}<span class="block text-xs text-text-muted">{{ certificate.remaining_days }} day(s)</span></template>
+                                <template v-else-if="certificate.status === 'lapsed'"><span class="text-xs text-text-muted">{{ certificate.lapsed_days }} day(s) lapsed</span></template>
+                                <template v-else>—</template>
+                            </td>
+                            <td class="px-2 py-1.5"><StatusBadge :status="ctoTones[certificate.status]" :label="ctoLabels[certificate.status]" /></td>
+                            <td v-if="canManage" class="px-2 py-1.5 text-right">
+                                <Button v-if="['valid', 'used', 'expired'].includes(certificate.status)" variant="secondary" size="sm" @click="openVoidCto(certificate)">Void</Button>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </Card>
+
         <LeaveCard :year="year" :years="years" :balances="balances" :card="card" :monthly="monthly" :can-reverse="canManage" @year="changeYear" @reverse="openReverse" @correct="openCorrect" @correct-month="openCorrectMonth" />
     </div>
+
+    <Modal :open="ctoOpen" title="Add a CTO certificate" icon="plus" tone="success" @close="ctoOpen = false">
+        <form id="cto-form" class="grid gap-4 sm:grid-cols-2" @submit.prevent="submitCto">
+            <p class="rounded-md bg-surface-muted px-3 py-2 text-xs text-text-muted sm:col-span-2">Enter what the signed Certificate of Compensatory Overtime Credits says. The hours are credited to the leave card as days (8 hours is 1 day) and lapse after the valid-until date. Keep the paper with HRD.</p>
+            <div>
+                <TextInput id="cto-hours" v-model="ctoForm.hours" type="number" label="Hours" required :error="ctoForm.errors.hours" />
+            </div>
+            <div>
+                <TextInput id="cto-minutes" v-model="ctoForm.minutes" type="number" label="Minutes" required :error="ctoForm.errors.minutes" />
+            </div>
+            <div>
+                <TextInput id="cto-issued" v-model="ctoForm.issued_on" type="date" label="Date issued" required :error="ctoForm.errors.issued_on" />
+            </div>
+            <div>
+                <TextInput id="cto-valid" v-model="ctoForm.valid_until" type="date" label="Valid until" required :error="ctoForm.errors.valid_until" />
+            </div>
+            <div class="sm:col-span-2">
+                <TextInput id="cto-remarks" v-model="ctoForm.remarks" label="Remarks (optional)" :error="ctoForm.errors.remarks" />
+            </div>
+        </form>
+        <template #footer>
+            <Button variant="secondary" icon="close" @click="ctoOpen = false">Cancel</Button>
+            <Button type="submit" form="cto-form" variant="success" :loading="ctoForm.processing">Credit the hours</Button>
+        </template>
+    </Modal>
+
+    <Modal :open="voidingCto !== null" title="Void this certificate?" tone="danger" @close="voidingCto = null">
+        <form id="cto-void-form" class="space-y-3" @submit.prevent="submitVoidCto">
+            <p class="text-sm text-text">Its credits come off the leave card (the entry is reversed, not deleted). Use this for a certificate entered by mistake.</p>
+            <TextInput id="cto-void-reason" v-model="voidForm.reason" label="Reason" required :error="voidForm.errors.reason" />
+        </form>
+        <template #footer>
+            <Button variant="secondary" icon="close" @click="voidingCto = null">Cancel</Button>
+            <Button type="submit" form="cto-void-form" variant="danger" :loading="voidForm.processing">Void the certificate</Button>
+        </template>
+    </Modal>
 
     <Modal :open="entryOpen" title="Opening balance or adjustment" icon="plus" tone="success" size="lg" @close="entryOpen = false">
         <form id="leave-entry-form" class="grid gap-4 sm:grid-cols-2" @submit.prevent="submitEntry">
@@ -290,6 +390,9 @@ const field = 'mt-1 block w-full';
             </div>
             <div class="sm:col-span-2">
                 <Checkbox id="settings-solo-parent" v-model="settingsForm.is_solo_parent" label="Solo parent (for Solo Parent Leave)" />
+            </div>
+            <div class="sm:col-span-2">
+                <Checkbox id="settings-family-visit" v-model="settingsForm.family_visit_eligible" label="Eligible for the Family Visit Privilege (Director II and above)" />
             </div>
             <template v-if="settingsForm.is_solo_parent">
                 <div>

@@ -16,9 +16,38 @@ use Illuminate\Support\Collection;
 class HolidayCalendar
 {
     /**
+     * @param  bool  $forOffice  keep only the holidays that apply in the office $unitId (null: the Regional Office)
      * @return Collection<int, Holiday> sorted by date; repeating ones carry the year's date
      */
-    public function between(Carbon|string $from, Carbon|string $to): Collection
+    public function between(Carbon|string $from, Carbon|string $to, ?int $unitId = null, bool $forOffice = false): Collection
+    {
+        $holidays = $this->all($from, $to);
+
+        if (! $forOffice || $holidays->every(fn (Holiday $holiday) => empty($holiday->offices))) {
+            return $holidays;
+        }
+
+        $keys = Holiday::scopeKeysFor($unitId);
+
+        return $holidays->filter(fn (Holiday $holiday) => $holiday->offices === null || $holiday->offices === [] || array_intersect(array_map('strval', $holiday->offices), $keys) !== [])->values();
+    }
+
+    /**
+     * Only the holidays that apply in every office: what the Regional Office's
+     * work arrangement follows, since a local holiday doesn't change the week
+     * for everyone else.
+     *
+     * @return Collection<int, Holiday>
+     */
+    public function everywhere(Carbon|string $from, Carbon|string $to): Collection
+    {
+        return $this->all($from, $to)->filter(fn (Holiday $holiday) => empty($holiday->offices))->values();
+    }
+
+    /**
+     * @return Collection<int, Holiday>
+     */
+    private function all(Carbon|string $from, Carbon|string $to): Collection
     {
         $from = Carbon::parse($from)->startOfDay();
         $to = Carbon::parse($to)->startOfDay();

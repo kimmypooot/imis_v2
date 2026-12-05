@@ -51,6 +51,7 @@ const columns = computed(() => ({
         { key: 'name', label: 'Employee' },
         { key: 'office', label: 'Office', value: (row) => row.office ?? '', hidden: true },
         { key: 'vl_balance', label: 'VL balance', align: 'right' },
+        { key: 'monetized', label: 'VL monetized this year', align: 'right' },
         { key: 'taken', label: 'VL/FL taken this year', align: 'right' },
         { key: 'short', label: 'Still to take', align: 'right' },
     ],
@@ -124,7 +125,7 @@ const subtitle = computed(() => (props.filters.report === 'on_leave' ? formatCal
                 <span class="whitespace-nowrap">{{ formatDateTime(row.posted_at) }}</span>
                 <div v-if="row.recorded_by" class="text-xs text-text-muted">by {{ row.recorded_by }}</div>
             </template>
-            <template v-for="key in ['vl_balance', 'taken', 'short', 'days_without_pay', 'amount']" :key="key" #[`cell-${key}`]="{ row }">
+            <template v-for="key in ['vl_balance', 'monetized', 'taken', 'short', 'days_without_pay', 'amount']" :key="key" #[`cell-${key}`]="{ row }">
                 <span class="tabular-nums">{{ days(row[key]) }}</span>
             </template>
         </DataTable>

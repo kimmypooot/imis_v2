@@ -25,6 +25,9 @@ class UpcomingActivities
     /** Today and the six days after. */
     public const DAYS = 7;
 
+    /** The office whose holidays are shown: the person the list is for. */
+    private ?int $unitId = null;
+
     public function __construct(private readonly HolidayCalendar $holidays) {}
 
     /**
@@ -33,6 +36,7 @@ class UpcomingActivities
      */
     public function for(User $user, ?Carbon $now = null, ?string $month = null): array
     {
+        $this->unitId = $user->organizational_unit_id ? (int) $user->organizational_unit_id : null;
         $today = $this->today($now);
         $last = $today->copy()->addDays(self::DAYS - 1);
 
@@ -176,7 +180,7 @@ class UpcomingActivities
      */
     private function dayOffHolidays(Carbon $from, Carbon $to): Collection
     {
-        return $this->holidays->between($from, $to)->filter(fn (Holiday $holiday) => $holiday->type->isDayOff())->values();
+        return $this->holidays->between($from, $to, $this->unitId, true)->filter(fn (Holiday $holiday) => $holiday->type->isDayOff())->values();
     }
 
     private function parseMonth(?string $month): ?Carbon

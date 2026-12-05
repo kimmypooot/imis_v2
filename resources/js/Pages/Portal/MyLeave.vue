@@ -8,6 +8,7 @@ import Button from '@cscro8/ui/Components/UI/Button.vue';
 import Icon from '@cscro8/ui/Components/UI/Icon.vue';
 import Card from '@cscro8/ui/Components/UI/Card.vue';
 import EmptyState from '@cscro8/ui/Components/UI/EmptyState.vue';
+import { formatCalendarDate } from '../../Utils/datetime';
 import LeaveCard from '../../Components/HR/LeaveCard.vue';
 import LeaveTracker from '../../Components/HR/LeaveTracker.vue';
 
@@ -27,6 +28,8 @@ defineProps({
     monthly: { type: Object, default: null },
     // Applications under way, newest first: the latest is tracked here.
     inProgress: { type: Array, default: () => [] },
+    // Compensatory Time Off left: hours and the soonest expiry (null when none).
+    cto: { type: Object, default: null },
 });
 
 const { busy, handlers } = useBusy();
@@ -82,6 +85,13 @@ const shortcuts = [
         </Card>
 
         <BusyRegion :busy="busy">
+        <Card v-if="cto" title="Compensatory Time Off" icon="clock">
+            <p class="text-sm text-text">
+                You have <strong class="tabular-nums">{{ cto.remaining }}</strong> ({{ cto.days }} day{{ cto.days === 1 ? '' : 's' }}) of compensatory time off left.
+                The soonest of it expires on <strong>{{ formatCalendarDate(cto.expires_on) }}</strong>; unused credits lapse after their valid-until date. File it as Compensatory Time Off under your leave applications.
+            </p>
+        </Card>
+
         <LeaveCard :year="year" :years="years" :balances="balances" :card="card" :monthly="monthly" @year="changeYear" />
     </BusyRegion>
     </div>

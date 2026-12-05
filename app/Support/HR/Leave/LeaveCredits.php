@@ -122,7 +122,7 @@ class LeaveCredits
         $withEntries = null;
 
         return $types->filter(function (LeaveType $type) use ($employee, &$withEntries) {
-            if (! $type->requires_solo_parent_id || $employee->is_solo_parent) {
+            if ((! $type->requires_solo_parent_id || $employee->is_solo_parent) && $type->code !== CtoCertificates::CODE) {
                 return true;
             }
             $withEntries ??= $employee->leaveLedger()->distinct()->pluck('leave_type_id')->all();
@@ -555,9 +555,12 @@ class LeaveCredits
                         continue;
                     }
 
-                    $earned = $this->proRated((float) $type->monthly_accrual, $this->daysWithoutPay($employee, $start, $end), $year, $month);
+                    $unpaid = $this->daysWithoutPay($employee, $start, $end);
+                    $rehabilitation = $this->rehabilitationDays($employee, $start, $end);
+                    $earned = $this->proRated((float) $type->monthly_accrual, $unpaid + $rehabilitation, $year, $month);
+                    $less = $earned >= (float) $type->monthly_accrual ? '' : ($rehabilitation > 0 && $unpaid <= 0 ? ' (none earned while on rehabilitation leave)' : ' (less leave without pay'.($rehabilitation > 0 ? ' and rehabilitation leave' : '').')');
                     $this->post($employee, $type, LedgerEntryKind::Accrual, $earned, $end,
-                        "{$type->code} earned, ".$start->format('F Y').($earned < (float) $type->monthly_accrual ? ' (less leave without pay)' : ''), $actor, $year, $month);
+                        "{$type->code} earned, ".$start->format('F Y').$less, $actor, $year, $month);
                     $counts['posted']++;
                 }
             }
@@ -728,6 +731,10 @@ class LeaveCredits
                 : "{$type->name} needs a valid Solo Parent ID on file with HR.";
         }
 
+        if ($type->requires_family_visit && ! $employee->family_visit_eligible) {
+            $reasons[] = "{$type->name} is for officials of Director II and above; HR marks who is eligible.";
+        }
+
         return $reasons;
     }
 
@@ -762,6 +769,10 @@ class LeaveCredits
             return ['label' => $employee->is_solo_parent && $employee->solo_parent_id_expiry?->lt($on->copy()->startOfDay()) ? 'Solo Parent ID expired' : 'needs a Solo Parent ID on file', 'permanent' => false];
         }
 
+        if ($type->requires_family_visit && ! $employee->family_visit_eligible) {
+            return ['label' => 'for Director II and above', 'permanent' => true];
+        }
+
         return null;
     }
 
@@ -775,6 +786,7 @@ class LeaveCredits
         return [
             'immediate_supervisor_id' => ['nullable', 'integer', 'exists:users,id'],
             'is_solo_parent' => ['boolean'],
+            'family_visit_eligible' => ['boolean'],
             'solo_parent_id_number' => ['nullable', 'required_if:is_solo_parent,true', 'string', 'max:50'],
             'solo_parent_id_expiry' => ['nullable', 'date'],
         ];
@@ -795,7 +807,7 @@ class LeaveCredits
             $data['solo_parent_id_expiry'] = null;
         }
 
-        $employee->forceFill(collect($data)->only(['immediate_supervisor_id', 'is_solo_parent', 'solo_parent_id_number', 'solo_parent_id_expiry'])->all());
+        $employee->forceFill(collect($data)->only(['immediate_supervisor_id', 'is_solo_parent', 'family_visit_eligible', 'solo_parent_id_number', 'solo_parent_id_expiry'])->all());
         $changed = array_keys($employee->getDirty());
         $employee->save();
 
@@ -812,6 +824,28 @@ class LeaveCredits
             ->where('status', LeaveApplicationStatus::Approved)
             ->whereDate('date_from', '>=', $start)->whereDate('date_from', '<=', $end)
             ->sum('days_without_pay'), 3);
+    }
+
+    /**
+     * Working days in the period on approved Rehabilitation Privilege: no
+     * Vacation or Sick Leave is earned while on it (Omnibus Rules on Leave).
+     */
+    public function rehabilitationDays(Employee $employee, Carbon $start, Carbon $end): float
+    {
+        $days = 0.0;
+
+        $applications = LeaveApplication::query()
+            ->where('employee_id', $employee->id)
+            ->where('status', LeaveApplicationStatus::Approved)
+            ->whereHas('leaveType', fn ($query) => $query->where('code', 'RL'))
+            ->whereDate('date_from', '<=', $end)->whereDate('date_to', '>=', $start)
+            ->get(['date_from', 'date_to']);
+
+        foreach ($applications as $application) {
+            $days += app(WorkingDays::class)->count($application->date_from->max($start), $application->date_to->min($end), false, false, $employee);
+        }
+
+        return round($days, 3);
     }
 
     // ── Internals ────────────────────────────────────────────────────
@@ -831,7 +865,7 @@ class LeaveCredits
         return round($rate * max(0, $weekdays - min($daysWithoutPay, $weekdays)) / $weekdays, 3);
     }
 
-    private function post(
+    public function post(
         Employee $employee,
         LeaveType $type,
         LedgerEntryKind $kind,

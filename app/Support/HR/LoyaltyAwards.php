@@ -2,7 +2,9 @@
 
 namespace App\Support\HR;
 
+use App\Enums\LeaveApplicationStatus;
 use App\Models\Employee;
+use App\Models\LeaveApplication;
 use Illuminate\Support\Carbon;
 
 /**
@@ -61,6 +63,49 @@ class LoyaltyAwards
             // A milestone completed in this calendar year (the dashboard's list).
             'award_this_year' => ! $separated && $this->isMilestone($completesThisYear) ? $completesThisYear : null,
         ];
+    }
+
+    /**
+     * Leave without pay toward the award they reach this year, or the next. Service stays continuous for the
+     * 10-year award with no more than 50 days of authorized LWOP in those 10
+     * years, and for a 5-year milestone with no more than 25 days in those 5
+     * (Omnibus Rules on Leave, as taught in LACE, April 2026). Counts the
+     * approved leave without pay filed here and the LWOP on the service record
+     * entries, up to today. Null when there is no start date or they separated.
+     *
+     * @return ?array{award: int, period_years: int, from: string, to: string, days: float, limit: int, within: bool}
+     */
+    public function lwop(Employee $employee, ?Carbon $today = null): ?array
+    {
+        $start = $this->start($employee);
+        $today ??= today();
+        if ($start === null || ($employee->separation_date !== null && $employee->separation_date->lte($today))) {
+            return null;
+        }
+
+        // The award they reach this calendar year, else the next one.
+        $years = intdiv((int) $start->diffInMonths($today), 12);
+        $thisYear = $today->year - $start->year;
+        $award = $this->isMilestone($thisYear)
+            ? $thisYear
+            : ($years >= self::FIRST_AWARD_YEARS
+                ? self::FIRST_AWARD_YEARS + (intdiv($years - self::FIRST_AWARD_YEARS, self::AWARD_EVERY_YEARS) + 1) * self::AWARD_EVERY_YEARS
+                : self::FIRST_AWARD_YEARS);
+        $period = $award === self::FIRST_AWARD_YEARS ? self::FIRST_AWARD_YEARS : self::AWARD_EVERY_YEARS;
+        $from = $start->copy()->addYearsNoOverflow($award - $period)->startOfDay();
+        $to = $start->copy()->addYearsNoOverflow($award)->startOfDay();
+        $limit = $period === self::FIRST_AWARD_YEARS ? 50 : 25;
+
+        $filed = (float) LeaveApplication::query()
+            ->where('employee_id', $employee->id)
+            ->where('status', LeaveApplicationStatus::Approved)
+            ->whereHas('leaveType', fn ($query) => $query->where('code', 'LWOP'))
+            ->whereDate('date_from', '>=', $from)->whereDate('date_from', '<=', $to->lt($today) ? $to : $today)
+            ->sum('days');
+        $recorded = (float) $employee->serviceRecordEntries()->whereDate('date_from', '>=', $from)->whereDate('date_from', '<=', $to)->sum('leave_without_pay');
+        $days = round($filed + $recorded, 3);
+
+        return ['award' => $award, 'period_years' => $period, 'from' => $from->toDateString(), 'to' => $to->toDateString(), 'days' => $days, 'limit' => $limit, 'within' => $days <= $limit];
     }
 
     public function isMilestone(int $years): bool

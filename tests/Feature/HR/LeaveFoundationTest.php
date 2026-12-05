@@ -62,7 +62,7 @@ class LeaveFoundationTest extends TestCase
         $this->seed(LeaveTypeSeeder::class);
 
         $this->assertSame('14.00', LeaveType::query()->where('code', 'PL')->value('max_days_per_filing'));
-        $this->assertSame(15, LeaveType::query()->count());
+        $this->assertSame(20, LeaveType::query()->count());
         // Wellness Leave, CSC MC No. 01, s. 2026.
         $wellness = LeaveType::query()->where('code', 'WL')->sole();
         $this->assertTrue($wellness->is_active);

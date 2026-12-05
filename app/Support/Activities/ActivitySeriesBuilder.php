@@ -86,7 +86,7 @@ class ActivitySeriesBuilder
         };
 
         if ($series->skip_holidays && $dates->isNotEmpty()) {
-            $daysOff = $this->holidays->between($start, $until)
+            $daysOff = $this->holidays->between($start, $until, $series->organizational_unit_id ? (int) $series->organizational_unit_id : null, true)
                 ->filter(fn (Holiday $holiday) => $holiday->type->isDayOff())
                 ->map(fn (Holiday $holiday) => $holiday->date->toDateString())
                 ->flip();

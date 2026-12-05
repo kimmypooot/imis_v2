@@ -20,6 +20,7 @@ defineOptions({ layout: PortalLayout });
  */
 const props = defineProps({
     employee: { type: Object, default: null },
+    loyaltyLwop: { type: Object, default: null },
     // HR-1b: your movements between offices (read-only).
     assignments: { type: Object, default: null },
     // HR-4: the plantilla items you've held.
@@ -51,7 +52,7 @@ const summary = computed(() => (props.employee ? [
 
     <div v-if="employee" class="space-y-3">
         <RecordSummary :items="summary" />
-        <EmployeeDetails :employee="employee" />
+        <EmployeeDetails :employee="employee" :loyalty-lwop="loyaltyLwop" />
         <PlantillaHistory v-if="plantilla" :periods="plantilla" />
         <AssignmentTimeline v-if="assignments" :assignments="assignments" />
         <MySignatureCard :url="signatureUrl" />

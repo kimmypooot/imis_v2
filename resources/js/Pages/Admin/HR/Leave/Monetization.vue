@@ -91,14 +91,17 @@ const columns = [
 
         <DataTable :columns="columns" :rows="requests" caption="Leave monetization requests" :export-name="`imis-monetization-${status}`" :numbered="false" :empty-text="`No ${status} requests.`">
             <template #cell-name="{ row }">
-                <PersonCell :name="row.name" :photo-url="row.photo_url" :href="`/admin/hr/employees/${row.employee_id}/leave`" :subtitle="`${row.reference_number} · ${row.kind_label}`" />
+                <PersonCell :name="row.name" :photo-url="row.photo_url" :href="`/admin/hr/employees/${row.employee_id}/leave`" :subtitle="`${row.reference_number} · ${row.kind_label}`">
+                    <p v-if="row.reason" class="mt-1 text-xs text-text-muted">Reason: {{ row.reason }}</p>
+                </PersonCell>
             </template>
             <template #cell-figures="{ row }">
                 <CellFacts
                     class="tabular-nums"
                     :facts="[
                         { label: 'Days (VL / SL)', value: `${days(row.days)} (${days(row.vl_days)} / ${days(row.sl_days)})` },
-                        { label: 'Monthly salary', value: formatPeso(row.monthly_salary) },
+                        { label: row.salary_basis === 'highest' ? 'Highest monthly salary' : 'Monthly salary', value: formatPeso(row.monthly_salary) },
+                        ...(row.factor ? [{ label: 'Factor', value: String(row.factor) }] : []),
                         { label: 'Amount', value: formatPeso(row.amount) },
                     ]"
                 />
