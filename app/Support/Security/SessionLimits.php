@@ -49,6 +49,22 @@ class SessionLimits
         return max(0, $started + (int) config('session.absolute_lifetime') * 60 - now()->getTimestamp());
     }
 
+    /**
+     * Whether a stored session (its raw `payload`) is a sign-in past the
+     * absolute cap. Such a session is already dead - the next request would
+     * end it - so session lists leave it out. "Remember me" sign-ins have no cap.
+     */
+    public function payloadExpired(string $payload): bool
+    {
+        $data = @unserialize(base64_decode($payload), ['allowed_classes' => false]);
+
+        if (! is_array($data) || ($data[self::REMEMBERED] ?? false) || ! isset($data[self::STARTED])) {
+            return false;
+        }
+
+        return (int) $data[self::STARTED] + (int) config('session.absolute_lifetime') * 60 < now()->getTimestamp();
+    }
+
     public function expired(Session $session): bool
     {
         return $this->applies($session) && $this->started($session) && $this->absoluteRemaining($session) === 0;

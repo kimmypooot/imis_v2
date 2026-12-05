@@ -30,6 +30,8 @@ class AuthenticatedSessionController extends Controller
             // Public by design (it's embedded in the page); the secret
             // never leaves the server.
             'turnstileSiteKey' => Turnstile::enabled() ? config('services.turnstile.site_key') : null,
+            // 0 hides "Keep me signed in"; otherwise the label says how long it lasts.
+            'rememberDays' => SecurityPolicy::rememberDays(),
             'rememberAccounts' => SecurityPolicy::rememberAccountsEnabled(),
             'passkeysEnabled' => SecurityPolicy::passkeysEnabled(),
         ]);
@@ -45,7 +47,7 @@ class AuthenticatedSessionController extends Controller
         $request->session()->regenerate();
 
         // Starts the idle/absolute limits; "Remember me" opts out of them.
-        $limits->start($request->session(), $request->boolean('remember'));
+        $limits->start($request->session(), $request->remembered);
 
         // Login history (legacy imis_history_login_logs), keyed by the
         // regenerated session id so Active Sessions can match it.

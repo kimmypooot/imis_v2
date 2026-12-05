@@ -64,9 +64,12 @@ class LoginHistoryRecorder
     /**
      * Ends another user's session immediately: deletes it from the session
      * store and rotates their "remember me" token, so the browser can't
-     * silently sign back in.
+     * silently sign back in. `$endedBy` is who ended it: an administrator,
+     * or the person themselves from "Where you're signed in".
+     *
+     * @param  'admin'|'user'  $endedBy
      */
-    public function forceEnd(string $sessionId): ?int
+    public function forceEnd(string $sessionId, string $endedBy = 'admin'): ?int
     {
         $table = config('session.table', 'sessions');
         $userId = DB::table($table)->where('id', $sessionId)->value('user_id');
@@ -79,12 +82,14 @@ class LoginHistoryRecorder
 
         $this->systems->signOut($sessionId);
 
-        User::query()->whereKey($userId)->first()?->forceFill(['remember_token' => Str::random(60)])->saveQuietly();
+        if ($user = User::query()->find($userId)) {
+            RememberCookie::rotate($user);
+        }
 
         LoginHistory::query()
             ->where('session_id', $sessionId)
             ->whereNull('logged_out_at')
-            ->update(['logged_out_at' => now(), 'ended_by' => 'admin']);
+            ->update(['logged_out_at' => now(), 'ended_by' => $endedBy]);
 
         return (int) $userId;
     }

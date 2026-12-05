@@ -7,6 +7,7 @@ import Icon from '@cscro8/ui/Components/UI/Icon.vue';
 
 const sections = [
     { label: 'Password', hint: 'Keep your account secure', href: '/account/password', icon: 'lock' },
+    { label: 'Where you\'re signed in', hint: 'Your devices and sessions', href: '/account/sessions', icon: 'desktop' },
     { label: 'Fingerprint sign-in', hint: 'Sign in without a password', href: '/account/passkeys', icon: 'shield' },
     { label: 'Notifications', hint: 'Choose what is emailed', href: '/account/notifications', icon: 'bell' },
     { label: 'Record access', hint: 'Who opened your HR record', href: '/my/record-access', icon: 'eye' },

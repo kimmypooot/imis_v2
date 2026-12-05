@@ -84,7 +84,16 @@ class PasskeySignIn
         $user = $request->user();
 
         $user->recordLogin();
-        app(SessionLimits::class)->start($request->session(), $request->boolean('remember'));
+        // The package logs in with the browser's "remember" choice; the same
+        // policy as the password sign-in decides whether it stands.
+        $remembered = $request->boolean('remember') && SecurityPolicy::mayRemember($user);
+
+        if ($request->boolean('remember') && ! $remembered) {
+            RememberCookie::discard();
+            RememberCookie::rotate($user);
+        }
+
+        app(SessionLimits::class)->start($request->session(), $remembered);
         app(LoginHistoryRecorder::class)->started($request, $user);
         $request->session()->flash('signed_in', 'portal');
 

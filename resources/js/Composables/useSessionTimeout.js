@@ -120,7 +120,7 @@ export function useSessionTimeout(limits) {
 
             if (response.status === 401 || response.status === 419) {
                 const body = await response.json().catch(() => ({}));
-                end(body.reason === 'limit' ? 'limit' : 'idle');
+                end(body.reason === 'limit' || body.reason === 'remember' ? 'limit' : 'idle');
 
                 return;
             }

@@ -317,6 +317,21 @@ final class SettingRegistry
                 'default' => null,
                 'constraints' => ['min' => 30, 'max' => 1440],
             ],
+            'security_remember_days' => [
+                'type' => SettingType::Integer,
+                'group' => SettingGroup::Security,
+                'label' => '"Keep me signed in" lasts (days)',
+                'description' => 'How long a browser that ticked "Keep me signed in" stays signed in (1–90). 0 removes the option for everyone. Ending a session, a password change or a reset still signs those browsers out.',
+                'default' => 14,
+                'constraints' => ['required' => true, 'min' => 0, 'max' => 90],
+            ],
+            'security_remember_privileged' => [
+                'type' => SettingType::Boolean,
+                'group' => SettingGroup::Security,
+                'label' => '"Keep me signed in" for HR, payroll and admin accounts',
+                'description' => 'Accounts that can open other people\'s HR, payroll or SALN records, or manage users and settings, look after personal data under RA 10173. Leave this off so they sign in again each time and the idle and maximum-length limits always apply to them.',
+                'default' => false,
+            ],
             'security_login_max_attempts' => [
                 'type' => SettingType::Integer,
                 'group' => SettingGroup::Security,

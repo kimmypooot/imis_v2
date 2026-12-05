@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Support\Security\LoginHistoryRecorder;
+use App\Support\Security\SecurityPolicy;
 use App\Support\Security\SessionLimits;
 use Closure;
 use Illuminate\Http\Request;
@@ -37,7 +38,11 @@ class EnforceSessionLimits
             $this->limits->start($session, Auth::viaRemember());
         }
 
-        if (! $this->limits->expired($session)) {
+        // A browser kept signed in before the policy tightened (the option
+        // was turned off, or the account gained HR/payroll/admin access).
+        $notAllowed = Auth::viaRemember() && ! SecurityPolicy::mayRemember($user);
+
+        if (! $notAllowed && ! $this->limits->expired($session)) {
             return $next($request);
         }
 
@@ -48,10 +53,12 @@ class EnforceSessionLimits
         $session->regenerateToken();
 
         if ($request->expectsJson()) {
-            return response()->json(['alive' => false, 'reason' => 'limit'], 401);
+            return response()->json(['alive' => false, 'reason' => $notAllowed ? 'remember' : 'limit'], 401);
         }
 
         return redirect()->guest(route('login'))
-            ->with('status', 'Your session reached its time limit. Please sign in again.');
+            ->with('status', $notAllowed
+                ? 'Staying signed in is not allowed for this account any more. Please sign in again.'
+                : 'Your session reached its time limit. Please sign in again.');
     }
 }

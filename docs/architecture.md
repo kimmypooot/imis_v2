@@ -2203,8 +2203,25 @@ Carried over from the legacy `auth/login.php` and `includes/session.php`:
   a redirect to the login page with a message, or a JSON 401
   (`reason: limit`) for the heartbeat. The dialog gives the same warning,
   with no way to extend.
-- **"Remember me"** sign-ins are exempt from both limits (the remember
-  cookie would sign them straight back in), and get no warning.
+- **"Keep me signed in"** sign-ins are exempt from both limits (the
+  remember cookie would sign them straight back in), and get no warning.
+  Instead the cookie is capped: `security_remember_days` (System Settings →
+  Security, default 14, 0 = option off), set on the guard by `LoginRequest`
+  and at boot for passkey sign-ins. `SecurityPolicy::mayRemember()` also
+  refuses it for accounts holding a sensitive HR, payroll or admin
+  permission (`PRIVILEGED_PERMISSIONS`) unless `security_remember_privileged`
+  is on; the login page shows the day count (`rememberDays` prop) and hides
+  the box at 0. A browser kept signed in before the policy tightened is
+  signed out by `EnforceSessionLimits` (`reason: remember` for the
+  heartbeat). `RememberCookie` rotates, re-issues or discards the cookie.
+- **Where you're signed in** (`/account/sessions`,
+  `Account\SessionController`, `Pages/Account/Sessions.vue`): the person's
+  own live sessions (database driver) with end-one and sign-out-everywhere-
+  else. Ending a session goes through `LoginHistoryRecorder::forceEnd($id,
+  'user')`, which rotates the remember token (so no browser can sign itself
+  back in; the browser in use gets its cookie re-issued) and is audited as
+  `auth.session_ended`. Sessions are addressed by a SHA-256 of the id,
+  never the id. Admins keep Admin → Active Sessions.
 - The limits reach the browser as the `sessionLimits` shared prop, as
   durations, not timestamps, so the client's clock never needs to match.
 - **Login history**: `login_histories.ended_by` gains `timeout`, written
@@ -2219,7 +2236,7 @@ Carried over from the legacy `auth/login.php` and `includes/session.php`:
   database driver a rotation can race the heartbeat or a parallel Inertia
   request and sign the user out. The id is still regenerated at sign-in.
 
-Covered by `tests/Feature/Auth/SessionLimitsTest.php` and the lockout
+Covered by `tests/Feature/Auth/SessionLimitsTest.php`, `RememberMeTest`, `tests/Feature/Account/AccountSessionsTest.php` and the lockout
 assertion in `UsernameLoginTest`.
 
 ## Dashboard Systems Directory (Division Drill-down) — IMPLEMENTED (Phase 18)

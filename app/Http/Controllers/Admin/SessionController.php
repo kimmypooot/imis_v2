@@ -9,6 +9,7 @@ use App\Http\Controllers\Controller;
 use App\Models\LoginHistory;
 use App\Models\User;
 use App\Support\Security\LoginHistoryRecorder;
+use App\Support\Security\SessionLimits;
 use App\Support\Security\UserAgents;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -23,7 +24,7 @@ use Inertia\Response;
  */
 class SessionController extends Controller
 {
-    public function index(Request $request): Response
+    public function index(Request $request, SessionLimits $limits): Response
     {
         abort_unless($request->user()->hasPermission(PermissionName::SessionsView->value), 403);
         abort_unless(config('session.driver') === 'database', 404, 'Active sessions need the database session driver.');
@@ -33,7 +34,7 @@ class SessionController extends Controller
             ->where('last_activity', '>=', now()->subMinutes((int) config('session.lifetime'))->getTimestamp())
             ->orderByDesc('last_activity')
             ->get(['id', 'user_id', 'ip_address', 'user_agent', 'last_activity', 'payload'])
-            ->reject(fn (object $session) => $this->pastAbsoluteLimit($session->payload))
+            ->reject(fn (object $session) => $limits->payloadExpired($session->payload))
             ->values();
 
         $users = User::query()->with('activeRoles')->whereKey($sessions->pluck('user_id')->unique()->all())->get()->keyBy('id');
@@ -61,21 +62,6 @@ class SessionController extends Controller
             ])->values(),
             'canRevoke' => $request->user()->hasPermission(PermissionName::SessionsRevoke->value),
         ]);
-    }
-
-    /**
-     * A sign-in that is past the 8-hour cap (and not "remember me") is
-     * already dead — the next request would end it — so it is not listed.
-     */
-    private function pastAbsoluteLimit(string $payload): bool
-    {
-        $data = @unserialize(base64_decode($payload), ['allowed_classes' => false]);
-
-        if (! is_array($data) || ($data['auth.remembered'] ?? false) || ! isset($data['auth.started_at'])) {
-            return false;
-        }
-
-        return (int) $data['auth.started_at'] + (int) config('session.absolute_lifetime') * 60 < now()->getTimestamp();
     }
 
     /**

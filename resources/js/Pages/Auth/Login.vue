@@ -25,6 +25,8 @@ const props = defineProps({
     turnstileSiteKey: { type: String, default: null },
     // System Settings → Security: whether saved-account cards are offered.
     rememberAccounts: { type: Boolean, default: false },
+    // How many days "Keep me signed in" lasts; 0 means the option is off.
+    rememberDays: { type: Number, default: 0 },
     // System Settings → Security: whether fingerprint / face sign-in is offered.
     passkeysEnabled: { type: Boolean, default: true },
 });
@@ -399,7 +401,8 @@ const submit = () => {
             </div>
 
             <div class="flex items-center justify-between">
-                <Checkbox id="remember" v-model="form.remember" label="Keep me signed in" />
+                <Checkbox v-if="rememberDays > 0" id="remember" v-model="form.remember" :label="`Keep me signed in (${rememberDays} ${rememberDays === 1 ? 'day' : 'days'})`" />
+                <span v-else />
 
                 <Link href="/forgot-password" class="text-sm font-medium text-link hover:text-primary-hover">
                     Forgot password?

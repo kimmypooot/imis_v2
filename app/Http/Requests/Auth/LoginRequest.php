@@ -28,6 +28,9 @@ class LoginRequest extends FormRequest
     // Settings → Security (SecurityPolicy); 5 and 15 minutes by default,
     // as in the legacy IMIS.
 
+    /** Whether this sign-in was kept signed in (ticked, and the policy allows it for the account). */
+    public bool $remembered = false;
+
     /**
      * Determine if the user is authorized to make this request.
      */
@@ -120,7 +123,13 @@ class LoginRequest extends FormRequest
             ]);
         }
 
-        Auth::login($user, $this->boolean('remember'));
+        $this->remembered = $this->boolean('remember') && SecurityPolicy::mayRemember($user);
+
+        if ($this->remembered) {
+            Auth::guard('web')->setRememberDuration(SecurityPolicy::rememberDays() * 1440);
+        }
+
+        Auth::login($user, $this->remembered);
         $user->recordLogin();
 
         // The legacy IMIS default (12345) must be replaced before anything

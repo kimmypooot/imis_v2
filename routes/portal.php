@@ -4,6 +4,7 @@ use App\Http\Controllers\Account\NotificationSettingsController;
 use App\Http\Controllers\Account\PasskeyController;
 use App\Http\Controllers\Account\PasswordController;
 use App\Http\Controllers\Account\PushSubscriptionController;
+use App\Http\Controllers\Account\SessionController as AccountSessionController;
 use App\Http\Controllers\ActivityController;
 use App\Http\Controllers\ActivityManageController;
 use App\Http\Controllers\ActivitySheetController;
@@ -90,6 +91,11 @@ Route::middleware('auth')->group(function () {
     Route::put('account/password', [PasswordController::class, 'update'])
         ->middleware('throttle:6,1')
         ->name('account.password.update');
+
+    // Where you're signed in: your own sessions, and ending them.
+    Route::get('account/sessions', [AccountSessionController::class, 'index'])->name('account.sessions.index');
+    Route::delete('account/sessions', [AccountSessionController::class, 'destroyOthers'])->middleware('throttle:6,1')->name('account.sessions.destroy-others');
+    Route::delete('account/sessions/{key}', [AccountSessionController::class, 'destroy'])->middleware('throttle:12,1')->name('account.sessions.destroy');
 
     // Fingerprint / face sign-in (passkeys). Adding and removing a device are
     // the package's own routes (/user/passkeys), behind `password.confirm`;
