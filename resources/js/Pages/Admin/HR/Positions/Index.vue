@@ -10,6 +10,7 @@ import StatusBadge from '@cscro8/ui/Components/UI/StatusBadge.vue';
 import CellFacts from '@cscro8/ui/Components/UI/CellFacts.vue';
 import Button from '@cscro8/ui/Components/UI/Button.vue';
 import Icon from '@cscro8/ui/Components/UI/Icon.vue';
+import PositionTitle from '../../../../Components/HR/PositionTitle.vue';
 import RecordModal from '../../../../Components/Admin/RecordModal.vue';
 import { confirm } from '@cscro8/ui/Composables/useDialog.js';
 import { formatPeso } from '../../../../Utils/money';
@@ -136,7 +137,7 @@ const columns = [
             empty-text="No positions yet. Use “Add titles from staff” to start from the titles on staff accounts."
         >
             <template #cell-title="{ row }">
-                {{ row.title }}
+                <PositionTitle :title="row.title" />
                 <div v-if="row.remarks" class="text-xs text-text-muted">{{ row.remarks }}</div>
             </template>
             <template #cell-salary_grade="{ row }">

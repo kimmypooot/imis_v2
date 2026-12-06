@@ -1,4 +1,5 @@
 <script setup>
+import PositionTitle from '../../../Components/HR/PositionTitle.vue';
 import { computed, ref } from 'vue';
 import { Head, Link } from '@inertiajs/vue3';
 import PortalLayout from '../../../Layouts/PortalLayout.vue';
@@ -130,8 +131,8 @@ const plural = (count, word) => `${count} ${word}${count === 1 ? '' : 's'}`;
                         @click="toggleUnit(unit.id)"
                     >
                         <span class="min-w-0 flex-1">
-                            <span class="block truncate text-sm font-semibold text-text">{{ unit.name }}</span>
-                            <span v-if="unit.short_name" class="block truncate text-xs text-text-muted">{{ unit.short_name }}</span>
+                            <span class="block break-words text-sm font-semibold text-text">{{ unit.name }}</span>
+                            <span v-if="unit.short_name" class="block break-words text-xs text-text-muted">{{ unit.short_name }}</span>
                         </span>
                         <span class="shrink-0 rounded-full bg-info-bg px-2.5 py-1 text-xs font-medium text-link">
                             {{ plural(unit.employee_count, 'employee') }}
@@ -161,8 +162,8 @@ const plural = (count, word) => `${count} ${word}${count === 1 ? '' : 's'}`;
                                 </div>
                                 <UserAvatar v-else :name="person.name" :photo-url="person.profile_photo_url" size="lg" highlight />
                                 <div class="min-w-0">
-                                    <p class="truncate text-sm font-medium" :class="person.vacant ? 'italic text-text-muted' : 'text-text'">{{ person.name }}</p>
-                                    <p v-if="person.position" class="truncate text-xs text-text-muted">{{ person.position }}</p>
+                                    <p class="break-words text-sm font-medium" :class="person.vacant ? 'italic text-text-muted' : 'text-text'">{{ person.name }}</p>
+                                    <p v-if="person.position" class="break-words text-xs text-text-muted"><PositionTitle :title="person.position" /></p>
                                     <span
                                         v-if="person.role"
                                         class="mt-1 inline-block rounded-full bg-primary px-2 py-px text-2xs font-semibold uppercase tracking-wide text-white"
