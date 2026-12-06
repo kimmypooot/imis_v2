@@ -21,10 +21,14 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::table('leave_types', function (Blueprint $table) {
-            // A leave tied to an event (a birth) that may start before it, but must end within the window after it.
-            $table->boolean('event_allows_before')->default(false)->after('event_window_days');
-        });
+        // MySQL commits a column change at once, so a run that failed later on
+        // left it behind; running again must not add it twice.
+        if (! Schema::hasColumn('leave_types', 'event_allows_before')) {
+            Schema::table('leave_types', function (Blueprint $table) {
+                // A leave tied to an event (a birth) that may start before it, but must end within the window after it.
+                $table->boolean('event_allows_before')->default(false)->after('event_window_days');
+            });
+        }
 
         // Only where leave types already exist: a new install gets them all from the seeder.
         if (DB::table('leave_types')->exists()) {

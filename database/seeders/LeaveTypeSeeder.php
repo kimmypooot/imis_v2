@@ -4,6 +4,7 @@ namespace Database\Seeders;
 
 use App\Models\LeaveType;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\Schema;
 
 /**
  * HR-6: the leave types of CS Form No. 6, with entitlements from the
@@ -65,6 +66,8 @@ class LeaveTypeSeeder extends Seeder
             ['code' => 'WL', ...self::wellnessLeave()],
         ];
 
+        $columns = Schema::getColumnListing('leave_types');
+
         foreach ($types as $order => $type) {
             if (LeaveType::query()->where('code', $type['code'])->exists()) {
                 continue;
@@ -76,6 +79,13 @@ class LeaveTypeSeeder extends Seeder
             $excess = $rules['excess_charged_to'] ?? null;
             unset($rules['excess_charged_to']);
             $type = [...$type, ...$rules];
+
+            // A migration that runs this seeder before the migration that adds
+            // a column the type needs (FVP, CTO) leaves the type out; the later
+            // migration seeds it once the column exists.
+            if (array_diff(array_keys($type), $columns) !== []) {
+                continue;
+            }
 
             LeaveType::query()->create([
                 ...$type,
