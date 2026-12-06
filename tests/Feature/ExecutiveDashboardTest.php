@@ -4,14 +4,19 @@ namespace Tests\Feature;
 
 use App\Models\Application;
 use App\Models\AuditLog;
+use App\Models\Employee;
 use App\Models\ExecutiveSnapshot;
 use App\Models\ExecutiveTarget;
+use App\Models\LeaveApplication;
+use App\Models\LeaveType;
+use App\Models\PayrollRun;
 use App\Models\Permission;
 use App\Models\Role;
 use App\Models\Setting;
 use App\Models\User;
 use App\Notifications\ExecutiveAlert;
 use App\Notifications\ExecutiveDigest;
+use App\Support\Executive\MetricAlerts;
 use App\Support\Executive\MetricCollector;
 use App\Support\Executive\MetricFeed;
 use App\Support\Executive\Sources\MetricSource;
@@ -19,6 +24,7 @@ use App\Support\Executive\Sources\SystemFeedSource;
 use App\Support\Executive\TargetStatus;
 use App\Support\Settings\SettingRegistry;
 use Database\Seeders\HrRoleSeeder;
+use Database\Seeders\LeaveTypeSeeder;
 use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request as HttpRequest;
@@ -55,10 +61,45 @@ class ExecutiveDashboardTest extends TestCase
             ->component('Executive/Dashboard')
             ->where('canManage', false)
             ->where('dashboard.systems.0.key', 'imis')
-            ->where('dashboard.sections', fn ($sections) => collect($sections)->pluck('key')->all() === ['hr', 'leave', 'ld', 'payroll', 'portal', 'imis']
+            ->where('dashboard.sections', fn ($sections) => collect($sections)->pluck('key')->all() === ['hr', 'leave', 'attendance', 'ld', 'payroll']
                 && collect($sections)->every(fn ($section) => $section['state'] === 'ok')));
 
         $this->actingAs($this->userWith(['executive.view']))->get('/executive/print')->assertInertia(fn (Assert $page) => $page->component('Executive/Print'));
+    }
+
+    public function test_imis_health_and_usage_are_only_for_those_who_manage_the_dashboard(): void
+    {
+        app(MetricCollector::class)->collect();
+
+        $this->actingAs($this->userWith(['executive.view', 'executive.manage']))->get('/executive')->assertInertia(fn (Assert $page) => $page
+            ->where('dashboard.sections', fn ($sections) => collect($sections)->pluck('key')->all() === ['hr', 'leave', 'attendance', 'ld', 'payroll', 'portal', 'imis']
+                && collect($sections)->where('technical', true)->pluck('key')->all() === ['portal', 'imis']));
+    }
+
+    public function test_a_failed_collection_shows_its_reason_only_to_those_who_manage_the_dashboard(): void
+    {
+        ExecutiveSnapshot::query()->create(['source' => 'hr', 'collected_at' => now(), 'status' => 'failed', 'error' => 'SQLSTATE[HY000] secret detail', 'metrics' => []]);
+
+        $error = fn (User $user) => collect($this->actingAs($user)->get('/executive')->viewData('page')['props']['dashboard']['sections'])->firstWhere('key', 'hr')['error'];
+
+        $this->assertSame('The latest figures could not be received.', $error($this->userWith(['executive.view'])));
+        $this->assertSame('SQLSTATE[HY000] secret detail', $error($this->userWith(['executive.view', 'executive.manage'])));
+    }
+
+    public function test_alerts_about_imis_itself_go_only_to_those_who_manage_the_dashboard(): void
+    {
+        Notification::fake();
+        $viewer = $this->userWith(['executive.view']);
+        $manager = $this->userWith(['executive.view', 'executive.manage']);
+        $collector = app(MetricCollector::class);
+        $imis = collect($collector->modules())->first(fn (MetricSource $source) => $source->key() === 'imis');
+
+        ExecutiveSnapshot::query()->create(['source' => 'imis', 'collected_at' => now()->subHour(), 'status' => 'ok', 'metrics' => []]);
+        $failed = ExecutiveSnapshot::query()->create(['source' => 'imis', 'collected_at' => now(), 'status' => 'failed', 'error' => 'boom', 'metrics' => []]);
+        app(MetricAlerts::class)->compare($imis, ExecutiveSnapshot::query()->where('status', 'ok')->first(), $failed, collect());
+
+        Notification::assertSentTo($manager, ExecutiveAlert::class);
+        Notification::assertNotSentTo($viewer, ExecutiveAlert::class);
     }
 
     public function test_settings_need_the_manage_permission(): void
@@ -246,11 +287,34 @@ class ExecutiveDashboardTest extends TestCase
             && collect($digest->toMail($viewer)->introLines)->contains(fn ($line) => str_contains($line, 'systems')));
     }
 
+    public function test_the_figures_top_management_asked_for_are_collected(): void
+    {
+        $this->travelTo('2026-06-15 09:00:00');
+        $this->seed(LeaveTypeSeeder::class);
+        $employee = Employee::factory()->create();
+        LeaveApplication::query()->create([
+            'employee_id' => $employee->id,
+            'leave_type_id' => LeaveType::query()->where('code', 'VL')->sole()->id,
+            'date_from' => '2026-06-22', 'date_to' => '2026-06-22', 'days' => 1,
+            'status' => 'for_review', 'submitted_at' => now()->subDays(6),
+        ]);
+        PayrollRun::query()->create(['year' => 2026, 'month' => 6, 'status' => 'with_accounting']);
+
+        $figure = fn (string $source, string $key) => collect(app(MetricCollector::class)->modules())
+            ->first(fn (MetricSource $module) => $module->key() === $source)
+            ? collect(collect(app(MetricCollector::class)->modules())->first(fn (MetricSource $module) => $module->key() === $source)->collect())->firstWhere('key', $key)
+            : null;
+
+        $this->assertEquals(6, $figure('leave', 'leave.longest_wait')['value']);
+        $this->assertSame(50, $figure('payroll', 'payroll.progress')['value']);
+        $this->assertSame(0.0, (float) $figure('attendance', 'attendance.absences')['value']);
+    }
+
     public function test_the_collect_command_runs_every_source(): void
     {
         $this->artisan('imis:collect-metrics')->assertSuccessful();
 
-        $this->assertSame(6, ExecutiveSnapshot::query()->where('status', 'ok')->count());
+        $this->assertSame(7, ExecutiveSnapshot::query()->where('status', 'ok')->count());
     }
 
     public function test_top_management_gets_the_dashboard(): void

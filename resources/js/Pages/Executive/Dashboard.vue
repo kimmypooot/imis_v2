@@ -51,7 +51,9 @@ const refresh = () => {
 };
 
 const summary = computed(() => props.dashboard.summary);
-const modules = computed(() => props.dashboard.sections.filter((section) => section.kind === 'module'));
+const modules = computed(() => props.dashboard.sections.filter((section) => section.kind === 'module' && !section.technical));
+// IMIS's own health and usage: only people who manage the dashboard receive these.
+const technicalSections = computed(() => props.dashboard.sections.filter((section) => section.technical));
 const systemSections = computed(() => props.dashboard.sections.filter((section) => section.kind === 'system'));
 const allMetrics = computed(() => props.dashboard.sections.flatMap((section) => section.metrics.map((metric) => ({ metric, section }))));
 
@@ -68,8 +70,8 @@ const attention = computed(() => {
     }
 
     for (const section of props.dashboard.sections) {
-        if (section.state === 'failing') items.push({ id: `s:${section.key}`, tone: 'danger', title: section.label, where: 'Figures', text: 'Not updating. The last collection failed.' });
-        else if (section.state === 'stale') items.push({ id: `s:${section.key}`, tone: 'warning', title: section.label, where: 'Figures', text: 'Figures are not current.' });
+        if (section.state === 'failing') items.push({ id: `s:${section.key}`, tone: 'danger', title: section.label, where: 'Figures', text: 'These figures could not be updated. The last ones received are shown.' });
+        else if (section.state === 'stale') items.push({ id: `s:${section.key}`, tone: 'warning', title: section.label, where: 'Figures', text: 'These figures are out of date.' });
     }
 
     for (const system of props.dashboard.systems) {
@@ -87,7 +89,10 @@ const attentionCount = (section) =>
 const tabs = computed(() => [
     { key: 'overview', label: 'Overview', icon: 'home' },
     ...modules.value.map((section) => ({ key: section.key, label: section.label, badge: attentionCount(section) || undefined })),
-    { key: 'systems', label: 'Connected systems', icon: 'grid', badge: systemSections.value.reduce((sum, section) => sum + attentionCount(section), 0) || undefined },
+    { key: 'systems', label: 'Other systems', icon: 'grid', badge: systemSections.value.reduce((sum, section) => sum + attentionCount(section), 0) || undefined },
+    ...(technicalSections.value.length
+        ? [{ key: 'technical', label: 'IMIS health and usage', icon: 'shield', badge: technicalSections.value.reduce((sum, section) => sum + attentionCount(section), 0) || undefined }]
+        : []),
 ]);
 const tab = ref('overview');
 const showTab = (key) => {
@@ -302,7 +307,8 @@ const toneChip = { danger: 'bg-danger-bg text-danger-fg', warning: 'bg-warning-b
                         <span v-if="section.collectedAt">Updated {{ formatAge(section.collectedAt) }}</span>
                     </div>
                     <p v-if="section.error" class="mb-3 rounded-md bg-danger-bg px-3 py-2 text-sm text-danger-fg">
-                        The last collection failed: {{ section.error }}<template v-if="section.metrics.length"> Showing the last figures received.</template>
+                        These figures could not be updated.<template v-if="section.metrics.length"> The last figures received are shown.</template>
+                        <template v-if="canManage"> Reason: {{ section.error }}</template>
                     </p>
                     <div v-if="section.metrics.length" class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
                         <MetricTile v-for="metric in section.metrics" :key="metric.id" :metric="metric" :pinned="pins.includes(metric.id)" @open="open" @toggle-pin="togglePin" />
@@ -310,8 +316,25 @@ const toneChip = { danger: 'bg-danger-bg text-danger-fg', warning: 'bg-warning-b
                     <EmptyState v-else-if="!section.error" inline icon="chartBar" title="No figures yet" />
                 </template>
 
+                <template v-if="technicalSections.length" #technical>
+                    <p class="mb-3 text-sm text-text-muted">For the people who run IMIS. Top management does not see this tab.</p>
+                    <div class="space-y-8">
+                        <section v-for="section in technicalSections" :key="section.key" :aria-label="section.label">
+                            <h2 class="mb-3 flex flex-wrap items-center gap-2 text-lg font-semibold text-text">
+                                {{ section.label }}
+                                <Badge v-if="sectionStates[section.state]" :tone="sectionStates[section.state].tone">{{ sectionStates[section.state].label }}</Badge>
+                            </h2>
+                            <p v-if="section.error" class="mb-3 rounded-md bg-danger-bg px-3 py-2 text-sm text-danger-fg">These figures could not be updated. Reason: {{ section.error }}</p>
+                            <div v-if="section.metrics.length" class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                                <MetricTile v-for="metric in section.metrics" :key="metric.id" :metric="metric" :pinned="pins.includes(metric.id)" @open="open" @toggle-pin="togglePin" />
+                            </div>
+                            <EmptyState v-else-if="!section.error" inline icon="chartBar" title="No figures yet" />
+                        </section>
+                    </div>
+                </template>
+
                 <template #systems>
-                    <EmptyState v-if="!systemSections.length" icon="grid" title="No connected system sends figures yet" description="Connected systems appear here once their summary feed is set up in Settings." />
+                    <EmptyState v-if="!systemSections.length" icon="grid" title="No other system shares figures yet" description="Other systems appear here once ICT sets them up to share their figures." />
                     <div v-else class="space-y-8">
                         <section v-for="section in systemSections" :key="section.key" :aria-label="section.label">
                             <h2 class="mb-3 flex flex-wrap items-center gap-2 text-lg font-semibold text-text">
@@ -320,7 +343,8 @@ const toneChip = { danger: 'bg-danger-bg text-danger-fg', warning: 'bg-warning-b
                                 <span v-if="section.collectedAt" class="text-sm font-normal text-text-muted">Updated {{ formatAge(section.collectedAt) }}</span>
                             </h2>
                             <p v-if="section.error" class="mb-3 rounded-md bg-danger-bg px-3 py-2 text-sm text-danger-fg">
-                                The last collection failed: {{ section.error }}<template v-if="section.metrics.length"> Showing the last figures received.</template>
+                                These figures could not be updated.<template v-if="section.metrics.length"> The last figures received are shown.</template>
+                                <template v-if="canManage"> Reason: {{ section.error }}</template>
                             </p>
                             <div v-if="section.metrics.length" class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
                                 <MetricTile v-for="metric in section.metrics" :key="metric.id" :metric="metric" :pinned="pins.includes(metric.id)" @open="open" @toggle-pin="togglePin" />

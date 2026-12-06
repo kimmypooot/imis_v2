@@ -2,6 +2,7 @@
 
 namespace App\Support\Executive;
 
+use App\Enums\PermissionName;
 use App\Enums\Status;
 use App\Models\Application;
 use App\Models\ExecutiveSnapshot;
@@ -21,10 +22,18 @@ use Illuminate\Support\Collection;
  *   target.
  * Links into a module are kept only for viewers with that module's
  * permission. Totals only, so viewing isn't audited.
+ *
+ * IMIS's own health and portal usage are for the people who run IMIS, not
+ * for top management: only viewers who manage the dashboard
+ * (`executive.manage`) get those sections, marked `technical`, and the
+ * counts at the top leave them out for everyone else.
  */
 class ExecutiveDashboard
 {
     public const TREND_DAYS = 30;
+
+    /** Sources about running IMIS itself, kept from viewers who don't manage the dashboard. */
+    public const TECHNICAL_SOURCES = ['imis', 'portal'];
 
     /** Figures older than this are flagged as not current (collection runs every 30 minutes). */
     public const STALE_MINUTES = 120;
@@ -46,7 +55,9 @@ class ExecutiveDashboard
     public function build(): array
     {
         $targets = ExecutiveTarget::query()->get()->keyBy('metric');
-        $sources = $this->collector->sources();
+        $sources = collect($this->collector->sources())
+            ->filter(fn (MetricSource $source) => $this->mayView($source->key()))
+            ->all();
 
         $built = [
             'systems' => $this->systems(),
@@ -57,6 +68,27 @@ class ExecutiveDashboard
         ];
 
         return [...$built, 'summary' => self::summarize($built)];
+    }
+
+    public static function isTechnical(string $source): bool
+    {
+        return in_array($source, self::TECHNICAL_SOURCES, true);
+    }
+
+    private function manages(): bool
+    {
+        return $this->viewer->hasPermission(PermissionName::ExecutiveManage->value);
+    }
+
+    private function mayView(string $source): bool
+    {
+        return ! self::isTechnical($source) || $this->manages();
+    }
+
+    /** The reason a collection failed is for those who manage the dashboard; everyone else gets a plain line. */
+    private function errorFor(?string $error): string
+    {
+        return $this->manages() && $error ? $error : 'The latest figures could not be received.';
     }
 
     /**
@@ -90,6 +122,11 @@ class ExecutiveDashboard
             ->orderBy('sort_order')->orderBy('name')->get();
 
         foreach ($applications as $application) {
+            // Systems that don't share figures say nothing to top management; those who run IMIS still see them.
+            if (! $application->feed_url && ! $application->under_maintenance && ! $this->manages()) {
+                continue;
+            }
+
             $tiles[] = $this->systemTile($application);
         }
 
@@ -107,11 +144,11 @@ class ExecutiveDashboard
         $warnings = (int) ($metrics['health.warnings']['value'] ?? 0);
 
         [$state, $detail] = match (true) {
-            $snapshot === null => ['waiting', 'Waiting for the first collection'],
-            ! $snapshot->succeeded() => ['failing', 'Health checks could not run'],
-            $failing > 0 => ['down', $metrics['health.failing']['note'] ?? "{$failing} checks failing"],
-            $warnings > 0 => ['attention', $warnings === 1 ? '1 check needs attention' : "{$warnings} checks need attention"],
-            default => ['ok', 'All health checks pass'],
+            $snapshot === null => ['waiting', 'No figures yet'],
+            ! $snapshot->succeeded() => ['failing', 'Could not check IMIS'],
+            $failing > 0 => ['down', 'ICT should be told'],
+            $warnings > 0 => ['attention', 'Working, but ICT should take a look'],
+            default => ['ok', 'Working normally'],
         };
 
         return $this->tile('imis', 'IMIS', 'shield', $state, $detail, $snapshot?->collected_at);
@@ -126,11 +163,11 @@ class ExecutiveDashboard
 
         [$state, $detail] = match (true) {
             $application->under_maintenance => ['maintenance', $application->maintenance_message ?: 'Under maintenance'],
-            ! $application->feed_url => ['not_connected', 'No summary feed yet'],
-            $snapshot === null => ['waiting', 'Waiting for the first collection'],
+            ! $application->feed_url => ['not_connected', 'Not sharing figures yet'],
+            $snapshot === null => ['waiting', 'No figures yet'],
             ! $snapshot->succeeded() => ['failing', $this->failingSince(SystemFeedSource::keyFor($application))],
-            $this->isStale($snapshot->collected_at) => ['stale', 'Figures are not current'],
-            default => ['ok', 'Figures up to date'],
+            $this->isStale($snapshot->collected_at) => ['stale', 'Figures are out of date'],
+            default => ['ok', 'Figures are up to date'],
         };
 
         return $this->tile("system:{$application->id}", $application->short_name ?: $application->name, $application->icon ?: 'grid', $state, $detail, $snapshot?->collected_at, $application->name);
@@ -157,8 +194,8 @@ class ExecutiveDashboard
         $lastGood = $this->history()->get($source, collect())->last();
 
         return $lastGood
-            ? 'Not answering; last figures from '.$lastGood->collected_at->timezone('Asia/Manila')->format('M j, g:i A')
-            : 'Not answering yet';
+            ? 'Last figures from '.$lastGood->collected_at->timezone('Asia/Manila')->format('M j, g:i A')
+            : 'No figures received yet';
     }
 
     /**
@@ -174,6 +211,7 @@ class ExecutiveDashboard
         if ($latest === null) {
             return [
                 'key' => $source->key(), 'label' => $source->label(), 'kind' => $source->kind(),
+                'technical' => self::isTechnical($source->key()),
                 'state' => 'waiting', 'collectedAt' => null, 'error' => null, 'metrics' => [],
             ];
         }
@@ -190,9 +228,10 @@ class ExecutiveDashboard
             'key' => $source->key(),
             'label' => $source->label(),
             'kind' => $source->kind(),
+            'technical' => self::isTechnical($source->key()),
             'state' => $state,
             'collectedAt' => $current?->collected_at->toIso8601String(),
-            'error' => $latest->succeeded() ? null : $latest->error,
+            'error' => $latest->succeeded() ? null : $this->errorFor($latest->error),
             'metrics' => collect($current?->metrics ?? [])
                 ->map(fn (array $metric) => $this->metric($source->key(), $metric, $series, $targets))
                 ->all(),

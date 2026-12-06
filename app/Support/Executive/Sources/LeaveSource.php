@@ -38,6 +38,8 @@ class LeaveSource implements MetricSource
             ->where('status', LeaveApplicationStatus::Approved)
             ->whereYear('date_from', $today->year)->whereMonth('date_from', $today->month);
 
+        $oldest = LeaveApplication::query()->where('status', LeaveApplicationStatus::ForReview)->whereNotNull('submitted_at')->orderBy('submitted_at')->first();
+
         return [
             [
                 'key' => 'leave.on_leave_today',
@@ -53,6 +55,15 @@ class LeaveSource implements MetricSource
                 'label' => 'Leave applications awaiting action',
                 'value' => LeaveApplication::query()->where('status', LeaveApplicationStatus::ForReview)->count(),
                 'unit' => 'count',
+                'href' => '/admin/hr/leave/applications',
+                'permission' => PermissionName::LeaveView->value,
+            ],
+            [
+                'key' => 'leave.longest_wait',
+                'label' => 'Longest wait for a leave decision',
+                'value' => $oldest ? (float) max(0, (int) floor($oldest->submitted_at->diffInDays(now()))) : 0,
+                'unit' => 'days',
+                'note' => $oldest ? 'The oldest application still waiting' : 'Nothing is waiting',
                 'href' => '/admin/hr/leave/applications',
                 'permission' => PermissionName::LeaveView->value,
             ],

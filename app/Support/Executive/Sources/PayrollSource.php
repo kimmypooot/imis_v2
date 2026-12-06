@@ -39,9 +39,17 @@ class PayrollSource implements MetricSource
             $run->status === PayrollRunStatus::Finalized => 'Finalized',
             default => $run->status->label().' — not final',
         };
+        $progress = match ($run?->status) {
+            null => 0,
+            PayrollRunStatus::Draft => 25,
+            PayrollRunStatus::WithAccounting => 50,
+            PayrollRunStatus::Returned => 75,
+            PayrollRunStatus::Finalized => 100,
+        };
         $link = ['href' => '/admin/hr/payroll', 'permission' => PermissionName::PayrollView->value];
 
         return [
+            ['key' => 'payroll.progress', 'label' => 'Payroll progress this month', 'value' => $progress, 'unit' => 'percent', 'period' => $today->format('F Y'), 'note' => $state, ...$link],
             ['key' => 'payroll.gross_month', 'label' => 'Gross pay this month', 'value' => $run ? (float) $run->entries()->sum('gross_pay') : null, 'unit' => 'peso', 'period' => $today->format('F Y'), 'note' => $state, ...$link],
             ['key' => 'payroll.net_month', 'label' => 'Net pay this month', 'value' => $run ? (float) $run->entries()->sum('net_pay') : null, 'unit' => 'peso', 'period' => $today->format('F Y'), 'note' => $state, ...$link],
             ['key' => 'payroll.payslip_requests_pending', 'label' => 'Payslip requests awaiting approval', 'value' => PayslipRequest::query()->where('status', PayslipRequestStatus::Pending)->count(), 'unit' => 'count', ...$link],

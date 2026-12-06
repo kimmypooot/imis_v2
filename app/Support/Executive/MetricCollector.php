@@ -6,6 +6,7 @@ use App\Enums\Status;
 use App\Models\Application;
 use App\Models\ExecutiveSnapshot;
 use App\Models\ExecutiveTarget;
+use App\Support\Executive\Sources\AttendanceSource;
 use App\Support\Executive\Sources\HumanResourcesSource;
 use App\Support\Executive\Sources\ImisHealthSource;
 use App\Support\Executive\Sources\LearningSource;
@@ -40,6 +41,7 @@ class MetricCollector
     private const MODULES = [
         HumanResourcesSource::class,
         LeaveSource::class,
+        AttendanceSource::class,
         LearningSource::class,
         PayrollSource::class,
         PortalUsageSource::class,

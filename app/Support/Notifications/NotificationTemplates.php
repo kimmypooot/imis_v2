@@ -454,18 +454,18 @@ final class NotificationTemplates
         // Executive Dashboard.
         'executive_not_updating' => [
             'group' => 'Executive Dashboard',
-            'label' => 'Figures not updating',
-            'description' => 'To top management, when a system\'s figures could not be collected.',
-            'title' => '{system}: figures not updating',
-            'message' => 'The last collection failed: {error}',
+            'label' => 'Figures could not be updated',
+            'description' => 'To top management, when a system\'s figures could not be received.',
+            'title' => '{system}: figures could not be updated',
+            'message' => 'The latest figures could not be received, so the dashboard shows the last ones it has. Reason: {error}',
             'placeholders' => ['system' => 'Recruitment System', 'error' => 'Connection timed out'],
         ],
         'executive_updating_again' => [
             'group' => 'Executive Dashboard',
             'label' => 'Figures updating again',
-            'description' => 'To top management, when a system\'s figures are collected again after a failure.',
-            'title' => '{system}: figures updating again',
-            'message' => 'The latest collection succeeded.',
+            'description' => 'To top management, when a system\'s figures are received again after a failure.',
+            'title' => '{system}: figures are coming in again',
+            'message' => 'The figures are coming in again and the dashboard is up to date.',
             'placeholders' => ['system' => 'Recruitment System'],
         ],
         'executive_behind_target' => [

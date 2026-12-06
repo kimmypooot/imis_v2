@@ -5380,6 +5380,27 @@ only, so viewing the dashboard isn't audited.
 - `/executive/print`: the same figures as a report to print or save as
   PDF, with no app layout.
 
+### Plain language for top management (December 2026)
+Top management is not technical, so the dashboard is written for them:
+- The Directors' questions were agreed (2026-12-06). New figures:
+  *Longest wait for a leave decision* (`LeaveSource`), *Payroll progress*
+  (0/25/50/75/100% by run status, `PayrollSource`) and the *Attendance*
+  section (`AttendanceSource`: staff late at least once and days absent
+  for the last finished month, from `DailyTimeRecord`; only employees with
+  a biometric punch that month are counted, the note says how many are
+  left out). Recruitment progress is not built: it needs that system's
+  own feed. Targets ("what is good") are still data, not yet given.
+- IMIS health and portal usage are *technical* sources
+  (`ExecutiveDashboard::TECHNICAL_SOURCES`): only viewers with
+  `executive.manage` get them (an "IMIS health and usage" tab), the
+  counts at the top leave them out for everyone else, and their alerts go
+  to `ExecutiveAudience::managers()`.
+- A failed collection's raw reason is shown only to managers; others get
+  a plain line. Systems with no feed are left off the board for
+  non-managers.
+- Wording lives in `format.js`, the tile details in `ExecutiveDashboard`
+  and the alert text in `NotificationTemplates`.
+
 ### Presentation (revamp, front end only)
 The page reads the same `ExecutiveDashboard` data; only the layout changed.
 - A navy headline band: one sentence on whether anything is wrong

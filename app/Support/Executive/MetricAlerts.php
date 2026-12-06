@@ -61,7 +61,7 @@ class MetricAlerts
             return;
         }
 
-        $audience = ExecutiveAudience::members();
+        $audience = ExecutiveDashboard::isTechnical($source->key()) ? ExecutiveAudience::managers() : ExecutiveAudience::members();
 
         foreach ($alerts as $alert) {
             Notification::send($audience, new ExecutiveAlert(...$alert));

@@ -22,4 +22,15 @@ final class ExecutiveAudience
             ->whereHas('activeRoles.permissions', fn ($query) => $query->where('name', PermissionName::ExecutiveView->value))
             ->get();
     }
+
+    /**
+     * The part of the audience that also manages the dashboard: the only
+     * people told about IMIS's own health, which top management doesn't see.
+     *
+     * @return Collection<int, User>
+     */
+    public static function managers(): Collection
+    {
+        return self::members()->filter(fn (User $user) => $user->hasPermission(PermissionName::ExecutiveManage->value))->values();
+    }
 }

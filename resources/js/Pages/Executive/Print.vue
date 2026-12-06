@@ -83,7 +83,7 @@ const print = () => window.print();
                     </tr>
                 </tbody>
             </table>
-            <p v-else class="muted">{{ section.error ? `Not updating: ${section.error}` : 'No figures yet.' }}</p>
+            <p v-else class="muted">{{ section.error ? 'These figures could not be updated.' : 'No figures yet.' }}</p>
         </template>
 
         <footer>Printed {{ printed }} by {{ printedBy }} from the IMIS. Totals only; no personal records.</footer>

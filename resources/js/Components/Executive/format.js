@@ -51,17 +51,17 @@ export const systemStates = {
     attention: { label: 'Needs attention', tone: 'warning' },
     down: { label: 'Problem', tone: 'danger' },
     maintenance: { label: 'Maintenance', tone: 'warning' },
-    failing: { label: 'Not answering', tone: 'danger' },
-    stale: { label: 'Not current', tone: 'warning' },
-    waiting: { label: 'Waiting', tone: 'neutral' },
-    not_connected: { label: 'Not connected', tone: 'neutral' },
+    failing: { label: 'Not responding', tone: 'danger' },
+    stale: { label: 'Out of date', tone: 'warning' },
+    waiting: { label: 'No figures yet', tone: 'neutral' },
+    not_connected: { label: 'Not sharing figures', tone: 'neutral' },
 };
 
 export const sectionStates = {
     ok: null,
-    stale: { label: 'Not current', tone: 'warning' },
-    failing: { label: 'Not updating', tone: 'danger' },
-    waiting: { label: 'Waiting for the first collection', tone: 'neutral' },
+    stale: { label: 'Out of date', tone: 'warning' },
+    failing: { label: 'Could not update', tone: 'danger' },
+    waiting: { label: 'No figures yet', tone: 'neutral' },
 };
 
 /** "5 minutes ago", "3 hours ago", "Jan 4". */
@@ -131,7 +131,7 @@ export function headline(summary, notUpdating) {
     if (summary.behind) problems.push(`${plural(summary.behind, 'figure is', 'figures are')} behind target`);
     if (summary.atRisk) problems.push(`${plural(summary.atRisk, 'figure is', 'figures are')} at risk`);
     if (summary.systemsNeedingAttention) problems.push(`${plural(summary.systemsNeedingAttention, 'system needs', 'systems need')} attention`);
-    if (notUpdating) problems.push(`${plural(notUpdating, 'source is', 'sources are')} not updating`);
+    if (notUpdating) problems.push(`${plural(notUpdating, 'set of figures is', 'sets of figures are')} out of date`);
 
     if (!problems.length) {
         return { tone: 'success', text: summary.withTargets ? 'Everything is on track.' : 'Every system is running.' };
