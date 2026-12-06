@@ -80,10 +80,14 @@ const inputMode = computed(() => {
     </div>
 
     <!-- Labelled input / select / textarea -->
-    <div v-else>
-        <label :for="id" :class="compact ? 'sr-only' : 'block text-sm font-medium text-text'">
-            {{ field.label }}<span v-if="field.required && !field.when" class="text-danger-fg" aria-hidden="true"> *</span>
-        </label>
+    <!-- The label and its help take the room they need above, so the boxes of a row line up along the bottom whatever wraps. -->
+    <div v-else class="flex h-full flex-col">
+        <div class="flex-1">
+            <label :for="id" :class="compact ? 'sr-only' : 'block text-sm font-medium text-text'">
+                {{ field.label }}<span v-if="field.required && !field.when" class="text-danger-fg" aria-hidden="true"> *</span>
+            </label>
+            <p v-if="field.help && !compact" :id="helpId" class="mt-0.5 text-xs text-text-muted">{{ field.help }}</p>
+        </div>
 
         <select
             v-if="field.type === 'select'"
@@ -148,7 +152,6 @@ const inputMode = computed(() => {
             </datalist>
         </div>
 
-        <p v-if="field.help && !error && !compact" :id="helpId" class="mt-1 text-xs text-text-muted">{{ field.help }}</p>
         <p v-if="error" :id="errorId" class="mt-1 text-xs text-danger-fg">{{ error }}</p>
     </div>
 </template>

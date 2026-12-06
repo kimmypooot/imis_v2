@@ -159,7 +159,7 @@ final class PdsSchema
                         'elementary' => 'Elementary', 'secondary' => 'Secondary', 'vocational' => 'Vocational / Trade Course',
                         'college' => 'College', 'graduate' => 'Graduate Studies',
                     ])),
-                    self::field('school', 'Name of school (write in full)', required: true, width: 'xl', help: 'The school\x27s full name. Do not abbreviate.'),
+                    self::field('school', 'Name of school (write in full)', required: true, width: 'xl', help: 'The school\'s full name. Do not abbreviate.'),
                     self::field('degree', 'Basic education/degree/course (write in full)', span: 'full',
                         help: 'Elementary: PRIMARY EDUCATION. Secondary: HIGH SCHOOL (old curriculum), or JUNIOR HIGH SCHOOL or SENIOR HIGH SCHOOL (K-12). College and graduate studies: the course in full, e.g. BS PSYCHOLOGY, MA IN HISTORY.'),
                     self::field('attendance_from', 'Attended from (year)', 'year', placeholder: 'YYYY'),
@@ -238,7 +238,7 @@ final class PdsSchema
                 'noun' => 'organization',
                 'summary' => [['date_from', 'date_to'], 'organization', 'position', 'hours'],
                 'fields' => [
-                    self::field('organization', 'Name & address of organization (write in full)', required: true, max: 512, span: 'full', help: 'The organization\x27s full name and address, where you served as a volunteer.'),
+                    self::field('organization', 'Name & address of organization (write in full)', required: true, max: 512, span: 'full', help: 'The organization\'s full name and address, where you served as a volunteer.'),
                     self::field('date_from', 'From', 'date'),
                     self::field('date_to', 'To', 'date'),
                     self::field('hours', 'Number of hours', 'number', min: 0, max: 99999, step: '0.5', unit: 'hrs', width: 'sm'),
