@@ -14,6 +14,7 @@ const props = defineProps({
 });
 
 const state = computed(() => systemStates[props.system.state] ?? systemStates.waiting);
+const explained = computed(() => !['ok', 'not_connected'].includes(props.system.state) && Boolean(props.system.detail));
 const chip = {
     success: 'bg-success-bg text-success-fg',
     warning: 'bg-warning-bg text-warning-fg',
@@ -39,6 +40,8 @@ const word = {
                 <span class="font-semibold" :class="word[state.tone] ?? word.neutral">{{ state.label }}</span>
                 <span v-if="system.updatedAt" class="text-text-muted"> · {{ formatAge(system.updatedAt) }}</span>
             </p>
+            <!-- Why, in words, whenever the status is not simply "running": a tooltip alone is not seen on a touch screen or a projector. -->
+            <p v-if="explained" class="line-clamp-2 text-xs text-text-muted">{{ system.detail }}</p>
         </div>
     </article>
 </template>

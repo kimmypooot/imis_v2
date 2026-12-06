@@ -146,7 +146,9 @@ class ExecutiveDashboard
         [$state, $detail] = match (true) {
             $snapshot === null => ['waiting', 'No figures yet'],
             ! $snapshot->succeeded() => ['failing', 'Could not check IMIS'],
-            $failing > 0 => ['down', 'ICT should be told'],
+            $failing > 0 => ['down', $this->manages() && ($metrics['health.failing']['note'] ?? null)
+                ? 'Not working: '.$metrics['health.failing']['note']
+                : 'Part of IMIS is not working. ICT should be told.'],
             $warnings > 0 => ['attention', 'Working, but ICT should take a look'],
             default => ['ok', 'Working normally'],
         };
