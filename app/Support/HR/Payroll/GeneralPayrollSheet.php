@@ -148,7 +148,7 @@ class GeneralPayrollSheet
             'office' => $entry->office ?: 'No office',
             'surname' => $this->surname($entry, $user),
             'given' => $this->given($entry, $user),
-            'position' => $entry->position,
+            'position' => PayrollDesignation::of($entry->position),
             'basic' => $basic,
             'pera' => round($gross - $basic, 2),
             'gross' => $gross,

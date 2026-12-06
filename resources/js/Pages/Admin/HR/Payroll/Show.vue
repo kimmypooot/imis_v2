@@ -175,11 +175,14 @@ const taxColumns = [
     <PageHeader
         :title="`Payroll — ${run.period}`"
         :breadcrumbs="canViewAll ? [{ label: 'Human Resources', href: '/admin/hr' }, { label: 'Payroll', href: '/admin/hr/payroll' }, { label: run.period }] : [{ label: 'Payroll Tax Review', href: '/payroll/tax-review' }, { label: run.period }]"
-    >
-        <template #actions>
-            <Button variant="secondary" :href="`/admin/hr/payroll/runs/${run.id}/general-payroll`" external><Icon name="printer" size="sm" />General Payroll</Button>
-            <Button variant="secondary" :href="`/admin/hr/payroll/runs/${run.id}/remittances`"><Icon name="database" size="sm" />Remittances</Button>
-            <Button v-if="canViewAll" variant="secondary" :href="`/admin/hr/payroll/runs/${run.id}/reconciliation`"><Icon name="clipboard" size="sm" />Compare with workbook</Button>
+    />
+
+    <!-- The page's actions get their own row, so the title and breadcrumb keep the full width. -->
+    <div class="mb-3 flex flex-wrap items-center gap-2">
+        <Button variant="secondary" :href="`/admin/hr/payroll/runs/${run.id}/general-payroll`" external><Icon name="printer" size="sm" />General Payroll</Button>
+        <Button variant="secondary" :href="`/admin/hr/payroll/runs/${run.id}/remittances`"><Icon name="database" size="sm" />Remittances</Button>
+        <Button v-if="canViewAll" variant="secondary" :href="`/admin/hr/payroll/runs/${run.id}/reconciliation`"><Icon name="clipboard" size="sm" />Compare with workbook</Button>
+        <div class="ml-auto flex flex-wrap items-center gap-2">
             <template v-if="canManage">
                 <template v-if="withHrd">
                     <Button variant="secondary" @click="regenerate"><Icon name="refresh" size="sm" />Regenerate</Button>
@@ -190,8 +193,8 @@ const taxColumns = [
                 <Button v-else-if="isFinalized" variant="secondary" @click="askReason('reopen')">Reopen to correct</Button>
             </template>
             <Button v-if="canEnterTax && withAccounting" variant="success" @click="returnDialog = true"><Icon name="arrowLeft" size="sm" />Return to HRD</Button>
-        </template>
-    </PageHeader>
+        </div>
+    </div>
 
     <div class="mb-3 grid gap-3 lg:grid-cols-3">
         <Card title="Status" icon="clipboard">

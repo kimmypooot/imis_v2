@@ -8,7 +8,7 @@ import { Head } from '@inertiajs/vue3';
  * the same 59 rows to a page (agency lines, title, acknowledgement, three
  * header rows, the project line, six people on four rows each, the total,
  * the four certifications) and gridlines all over, as the workbook prints
- * them. Everything is scaled together so the page fits 13 × 8.5 in landscape.
+ * them. Everything is scaled together so the page fits 13 × 8.5 in landscape (folio) with a 0.1 in margin.
  * The workbook's row-number column (AE) and check columns (AF onward) are
  * left out, so AMOUNT RECEIVED is the last column. No app layout.
  */
@@ -27,9 +27,6 @@ const FIRST_LINE = ['I', 'J', 'K', 'L', 'M', 'P', 'S', 'T', 'U', 'V', 'W', 'X', 
 const SECOND_LINE = ['I', 'J', 'K', 'L', 'M', 'P', 'S', 'T', 'V', 'W', 'X'];
 /** The columns that hold a figure of their own on the PERA row. */
 const FIELDS = { F: 'gsis_ps', G: 'gsis_gov', H: 'ecc', N: 'phic_ps', O: 'phic_gov', Q: 'hdmf_ps', R: 'hdmf_er' };
-/** Rows a person takes on a page: a page holds six, with the workbook's blank row after each. */
-const BLOCK_ROWS = 4;
-const PER_PAGE = 6;
 
 const columns = computed(() => Object.keys(WIDTHS).filter((key) => key !== 'Z' || props.sheet.has_other));
 const dataColumns = computed(() => columns.value.filter((key) => !['A', 'B', 'C', 'D', 'E', 'AD'].includes(key)));
@@ -40,7 +37,7 @@ const span = (from, to) => columns.value.indexOf(to) - columns.value.indexOf(fro
 /** The columns after this one, to finish a row. */
 const after = (key) => columns.value.length - columns.value.indexOf(key) - 1;
 /** Excel's column width in points (7 px a unit plus 5 px padding, at 96 dpi), so the whole sheet scales by one factor. */
-const scale = computed(() => (12.5 * 72) / columns.value.reduce((total, key) => total + 0.75 * (7 * WIDTHS[key] + 5), 0));
+const scale = computed(() => (12.7 * 72) / columns.value.reduce((total, key) => total + 0.75 * (7 * WIDTHS[key] + 5), 0));
 
 /** The workbook's accounting format: two decimals, a dash for zero. */
 const money = (value) => {
@@ -73,8 +70,8 @@ const inTotals = (totals, key) => {
 
     return key === 'Z' ? money(totals.other) : '';
 };
-/** Blank rows between the last person and the total row (row 40). */
-const padding = (rows) => Math.max(0, (PER_PAGE - rows.length) * BLOCK_ROWS) + 1;
+/** One blank row between the last person and the total row: a page with fewer than six people is not padded out to six. */
+const padding = () => 1;
 </script>
 
 <template>
@@ -168,7 +165,6 @@ const padding = (rows) => Math.max(0, (PER_PAGE - rows.length) * BLOCK_ROWS) + 1
                         <th>MPL</th>
                         <th>GPL</th>
                         <th></th>
-                        <th></th>
                     </tr>
 
                     <template v-if="page">
@@ -183,7 +179,7 @@ const padding = (rows) => Math.max(0, (PER_PAGE - rows.length) * BLOCK_ROWS) + 1
                             <tr class="data">
                                 <td></td>
                                 <td class="text">{{ row.surname }}</td>
-                                <td class="text position">{{ row.position }}</td>
+                                <td></td>
                                 <td class="num">{{ money(row.basic) }}</td>
                                 <td></td>
                                 <td v-for="key in dataColumns" :key="key"></td>
@@ -192,7 +188,7 @@ const padding = (rows) => Math.max(0, (PER_PAGE - rows.length) * BLOCK_ROWS) + 1
                             <tr class="data">
                                 <td></td>
                                 <td class="text">{{ row.given }}</td>
-                                <td></td>
+                                <td class="text">{{ row.position }}</td>
                                 <td class="num">{{ money(row.pera) }}</td>
                                 <td class="num">{{ money(row.gross) }}</td>
                                 <td v-for="key in dataColumns" :key="key" class="num">{{ inPeraRow(row, key) }}</td>
@@ -205,7 +201,7 @@ const padding = (rows) => Math.max(0, (PER_PAGE - rows.length) * BLOCK_ROWS) + 1
                             </tr>
                             <tr class="data"><td v-for="key in columns" :key="key"></td></tr>
                         </template>
-                        <tr v-for="n in padding(page.rows)" :key="`pad${n}`" class="data"><td v-for="key in columns" :key="key"></td></tr>
+                        <tr v-for="n in padding()" :key="`pad${n}`" class="data"><td v-for="key in columns" :key="key"></td></tr>
                         <tr class="data total">
                             <td></td>
                             <td class="text centered">T O T A L</td>
@@ -217,7 +213,7 @@ const padding = (rows) => Math.max(0, (PER_PAGE - rows.length) * BLOCK_ROWS) + 1
                         </tr>
                     </template>
                     <template v-else>
-                        <!-- the last page: a recap of every office, three rows apiece -->
+                        <!-- the last page: a recap of every office, two rows apiece so thirteen offices still fit one page -->
                         <tr class="data"><td v-for="key in columns" :key="key"></td></tr>
                         <template v-for="item in sheet.recap" :key="item.office">
                             <tr class="data">
@@ -229,7 +225,6 @@ const padding = (rows) => Math.max(0, (PER_PAGE - rows.length) * BLOCK_ROWS) + 1
                                 <td v-for="key in dataColumns" :key="key" class="num">{{ inTotals(item.totals, key) }}</td>
                                 <td class="num strong">{{ money(item.totals.net) }}</td>
                             </tr>
-                            <tr class="data"><td v-for="key in columns" :key="key"></td></tr>
                             <tr class="data"><td v-for="key in columns" :key="key"></td></tr>
                         </template>
                         <tr class="data total">
@@ -245,7 +240,6 @@ const padding = (rows) => Math.max(0, (PER_PAGE - rows.length) * BLOCK_ROWS) + 1
 
                     <!-- rows 41-59: the certifications -->
                     <tr><td v-for="key in columns" :key="key"></td></tr>
-                    <tr><td v-for="key in columns" :key="key"></td></tr>
                     <tr>
                         <td></td>
                         <td :colspan="span('B', 'P')" class="text run">(1) I CERTIFY on my official oath that the above Payroll is correct.</td>
@@ -257,14 +251,16 @@ const padding = (rows) => Math.max(0, (PER_PAGE - rows.length) * BLOCK_ROWS) + 1
                     <tr>
                         <td :colspan="span('A', 'C')"></td>
                         <td :colspan="span('D', 'I')" class="centered strong">{{ upper(sheet.signatories.certifier) }}</td>
-                        <td :colspan="span('J', 'T')"></td>
-                        <td :colspan="span('U', 'AD')" class="centered strong">{{ upper(sheet.signatories.accountant) }}</td>
+                        <td :colspan="span('J', 'Q')"></td>
+                        <td :colspan="span('R', 'Y')" class="centered strong">{{ upper(sheet.signatories.accountant) }}</td>
+                        <td :colspan="after('Y')"></td>
                     </tr>
                     <tr>
                         <td :colspan="span('A', 'C')"></td>
                         <td :colspan="span('D', 'I')" class="centered">Chief PS (Chief HRS)</td>
-                        <td :colspan="span('J', 'T')"></td>
-                        <td :colspan="span('U', 'AD')" class="centered">Accountant III</td>
+                        <td :colspan="span('J', 'Q')"></td>
+                        <td :colspan="span('R', 'Y')" class="centered">Accountant III</td>
+                        <td :colspan="after('Y')"></td>
                     </tr>
                     <tr><td v-for="key in columns" :key="key"></td></tr>
                     <tr>
@@ -280,16 +276,17 @@ const padding = (rows) => Math.max(0, (PER_PAGE - rows.length) * BLOCK_ROWS) + 1
                     <tr>
                         <td :colspan="span('A', 'C')"></td>
                         <td :colspan="span('D', 'I')" class="centered strong">{{ upper(sheet.signatories.approver) }}</td>
-                        <td :colspan="span('J', 'T')"></td>
-                        <td :colspan="span('U', 'AD')" class="centered strong">{{ upper(sheet.signatories.paying_officer) }}</td>
+                        <td :colspan="span('J', 'Q')"></td>
+                        <td :colspan="span('R', 'Y')" class="centered strong">{{ upper(sheet.signatories.paying_officer) }}</td>
+                        <td :colspan="after('Y')"></td>
                     </tr>
                     <tr>
                         <td :colspan="span('A', 'C')"></td>
                         <td :colspan="span('D', 'I')" class="centered">Director IV</td>
-                        <td :colspan="span('J', 'T')"></td>
-                        <td :colspan="span('U', 'AD')" class="centered">Chief PS (Chief HRS)</td>
+                        <td :colspan="span('J', 'Q')"></td>
+                        <td :colspan="span('R', 'Y')" class="centered">Chief PS (Chief HRS)</td>
+                        <td :colspan="after('Y')"></td>
                     </tr>
-                    <tr><td v-for="key in columns" :key="key"></td></tr>
                 </tbody>
             </table>
             <p class="foot">Page {{ index + 1 }} of {{ pageCount }}<span v-if="run.status !== 'finalized'"> · DRAFT — NOT FINAL</span></p>
@@ -310,13 +307,13 @@ const padding = (rows) => Math.max(0, (PER_PAGE - rows.length) * BLOCK_ROWS) + 1
 
 /* One printed page: 13 × 8.5 in landscape. Every size below is the workbook's, times --k. */
 .sheet {
-    position: relative; width: 13in; height: 8.5in; margin: 0 auto 0.3in; padding: 0.25in 0.25in 0; box-sizing: border-box; overflow: hidden;
+    position: relative; width: 13in; height: 8.5in; margin: 0 auto 0.3in; padding: 0.1in 0.1in 0; box-sizing: border-box; overflow: hidden;
     background: #fff; color: #000; border: 1px solid #ccc;
-    font: calc(22pt * var(--k) * 1.2) / 1.1 Arial, Helvetica, sans-serif;
+    font: calc(22pt * var(--k)) / 1.1 Arial, Helvetica, sans-serif;
 }
 .grid { border-collapse: collapse; width: 100%; table-layout: fixed; }
 .grid td, .grid th {
-    height: calc(35.1pt * var(--k)); padding: 0 calc(3pt * var(--k)); border: 0; overflow: hidden; white-space: nowrap;
+    height: calc(35.1pt * var(--k)); padding: 0 calc(3.5pt * var(--k)); border: 0; overflow: hidden; white-space: nowrap;
     font-size: inherit; font-weight: 400; vertical-align: middle;
 }
 .grid .agency { border: 0; text-align: center; }
@@ -328,7 +325,6 @@ const padding = (rows) => Math.max(0, (PER_PAGE - rows.length) * BLOCK_ROWS) + 1
 .grid .head th.employer { background: #ffff00; font-weight: 700; }
 .grid .data td:not(:first-child) { border-left: 0.6px solid #000; border-right: 0.6px solid #000; }
 .grid .data .project { overflow: visible; }
-.grid .data .position { font-size: 0.8em; white-space: normal; line-height: 1; }
 .grid .total td:not(:first-child) { border-top: 0.6px solid #000; border-bottom: 0.6px solid #000; }
 .text { text-align: left; }
 .grid .run { overflow: visible; }
