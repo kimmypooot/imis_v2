@@ -8,8 +8,8 @@ import Card from '@cscro8/ui/Components/UI/Card.vue';
 import Button from '@cscro8/ui/Components/UI/Button.vue';
 import EmptyState from '@cscro8/ui/Components/UI/EmptyState.vue';
 import Modal from '@cscro8/ui/Components/Feedback/Modal.vue';
+import Alert from '@cscro8/ui/Components/Feedback/Alert.vue';
 import Tooltip from '@cscro8/ui/Components/UI/Tooltip.vue';
-import TextInput from '@cscro8/ui/Components/Forms/TextInput.vue';
 import Checkbox from '@cscro8/ui/Components/Forms/Checkbox.vue';
 import InputError from '@cscro8/ui/Components/Forms/InputError.vue';
 import DtrSheetTable from '../../Components/HR/DtrSheetTable.vue';
@@ -57,7 +57,8 @@ const localToday = (() => {
 const finished = (sheet) => sheet.to < localToday;
 // Printing and exporting give a final copy: they wait for the period to end and for unsaved entries to be saved or cancelled.
 const lock = (sheet) => {
-    if (!finished(sheet)) return `Finalize your DTR to enable this. It opens once the period ends (${exportOpens(sheet, true)}).`;
+    if (!finished(sheet)) return `Generate your DTR to enable this. It opens once the period ends (${exportOpens(sheet, true)}).`;
+    if (needsSigning(sheet)) return 'Generate your DTR to enable this. Generating records it with HRD.';
     if (editingFrom.value) return 'Save or cancel your changes to enable this, so the copy matches your DTR in IMIS.';
 
     return null;
@@ -83,7 +84,7 @@ const openPick = (sheet) => {
 const savePick = () => pickForm.post('/my/dtr/signatory', { preserveScroll: true, onSuccess: () => (picking.value = null) });
 
 const signing = ref(null);
-const form = useForm({ from: '', to: '', password: '', use_signature: true });
+const form = useForm({ from: '', to: '', certify: false, use_signature: true });
 const openSign = (sheet) => {
     signing.value = sheet;
     form.reset();
@@ -202,7 +203,14 @@ const clockLabel = (value) => {
 };
 const dayLabel = (date) => new Date(`${date}T00:00:00`).toLocaleDateString(undefined, { month: 'short', day: 'numeric', weekday: 'short' });
 
-const submit = () => form.post('/my/dtr/sign', { preserveScroll: true, onSuccess: () => (signing.value = null) });
+// A second prompt before generating: it is recorded with HRD and not altered afterwards.
+const confirmingGenerate = ref(false);
+const submit = () =>
+    form.post('/my/dtr/sign', {
+        preserveScroll: true,
+        onSuccess: () => (signing.value = null),
+        onFinish: () => (confirmingGenerate.value = false),
+    });
 </script>
 
 <template>
@@ -231,7 +239,7 @@ const submit = () => form.post('/my/dtr/sign', { preserveScroll: true, onSuccess
                     </Tooltip>
                     <Button v-else icon="check" @click="askToConfirm">Save {{ changes.length }} {{ changes.length === 1 ? 'change' : 'changes' }}</Button>
                 </template>
-                <Button v-else-if="!editingFrom" variant="secondary" icon="pencil" @click="startEdit(sheet)">Edit my entries</Button>
+                <Button v-else-if="!editingFrom && !sheet.signature" variant="secondary" icon="pencil" @click="startEdit(sheet)">Edit my entries</Button>
                 <Button v-if="needsSigning(sheet) && !editingFrom" variant="success" icon="pencil" @click="openSign(sheet)">{{ sheet.signature ? 'Generate again' : 'Generate DTR' }}</Button>
                 <Tooltip v-if="lock(sheet)" :label="lock(sheet)">
                     <Button variant="secondary" icon="printer" disabled>Print CS Form 48</Button>
@@ -257,7 +265,7 @@ const submit = () => form.post('/my/dtr/sign', { preserveScroll: true, onSuccess
                     <span v-if="!sheet.signatory.active" class="text-warning-fg">· no longer active, choose someone else</span>
                 </template>
                 <span v-else class="text-warning-fg">No one yet: choose who verifies this sheet</span>
-                <Button :variant="sheet.signatory?.chosen ? 'secondary' : 'primary'" size="sm" icon="pencil" @click="openPick(sheet)">
+                <Button v-if="!sheet.signature" :variant="sheet.signatory?.chosen ? 'secondary' : 'primary'" size="sm" icon="pencil" @click="openPick(sheet)">
                     {{ sheet.signatory?.chosen ? 'Change verifier' : 'Choose verifier' }}
                 </Button>
             </p>
@@ -269,7 +277,8 @@ const submit = () => form.post('/my/dtr/sign', { preserveScroll: true, onSuccess
                     {{ sheet.signature.status === 'valid' ? 'Generated' : 'Changed since generated' }}
                 </span>
                 <span class="ml-2 text-text-muted">{{ formatDateTime(sheet.signature.signed_at) }} · code {{ sheet.signature.code }}</span>
-                <span v-if="sheet.signature.status !== 'valid'" class="ml-2 text-warning-fg">This sheet changed after you generated it (an HRD adjustment, or a different person to verify it). Review it and generate it again.</span>
+                <span v-if="sheet.signature.status !== 'valid'" class="ml-2 text-warning-fg">HRD changed this sheet after you generated it. Review it and generate it again.</span>
+                <span v-else class="ml-2 text-text-muted">Recorded with HRD and locked. For any change, contact HRD.</span>
             </p>
             <p v-else-if="finished(sheet) && esignatureAllowed && !hasSignature" class="mb-3 text-sm text-text-muted">
                 To put your e-signature on this sheet, first <Link href="/my/employee-record" class="text-link hover:underline">save your e-signature</Link>. You can still generate it without one.
@@ -324,18 +333,31 @@ const submit = () => form.post('/my/dtr/sign', { preserveScroll: true, onSuccess
     <DtrPrintChoice action="export" acknowledge :url="exporting ? exportUrl(exporting) : null" :period="exporting?.period ?? ''" @close="exporting = null" />
 
     <Modal :open="signing !== null" title="Generate your DTR" icon="pencil" tone="success" @close="signing = null">
-        <form id="dtr-sign-form" class="space-y-3" @submit.prevent="submit">
-            <p v-if="signing" class="text-sm text-text">
-                You are certifying on your honor that the {{ signing.period }} record above is a true and correct report of the hours of work you performed. A validation code and QR go on the printed form{{ esignatureAllowed ? ', with your saved e-signature if you choose' : ', which you sign by hand' }}. If HRD changes the sheet afterwards, the printed copy says it has changed.
+        <form id="dtr-sign-form" class="space-y-3" @submit.prevent="confirmingGenerate = true">
+            <Alert class="text-justify" tone="danger" title="This cannot be changed afterwards">Once generated, your DTR is recorded with HRD and will not be altered anymore. For any change after submission, you need to contact HRD.</Alert>
+            <p v-if="signing" class="text-justify text-sm text-text">
+                You are certifying on your honor that the <strong class="font-semibold">{{ signing.period }}</strong> record above is a true and correct report of the hours of work you performed. A validation code and QR go on the printed form{{ esignatureAllowed ? ', with your saved e-signature if you choose' : ', which you sign by hand' }}. If HRD changes the sheet afterwards, the printed copy says it has changed.
             </p>
             <Checkbox v-if="esignatureAllowed && hasSignature" id="dtr-use-signature" v-model="form.use_signature" label="Put my e-signature on the printed form" />
             <p v-else class="text-xs text-text-muted">{{ esignatureAllowed ? 'You have no saved e-signature, so the form prints without it. You can sign it by hand.' : 'Print the form and sign it by hand, as COA requires wet signatures.' }}</p>
-            <TextInput id="dtr-sign-password" v-model="form.password" type="password" label="Your password" required autocomplete="current-password" :error="form.errors.password" />
+            <label class="flex items-start gap-2 text-sm text-text">
+                <input v-model="form.certify" type="checkbox" class="mt-0.5 h-4 w-4 shrink-0 rounded-sm border-border-strong text-link focus:ring-2 focus:ring-focus-ring" />
+                <span class="text-justify">I certify on my honor that this DTR is a true and correct record of the hours of work I performed.</span>
+            </label>
+            <InputError :message="form.errors.certify" />
             <InputError :message="form.errors.to || form.errors.from || form.errors.signature" />
         </form>
         <template #footer>
             <Button variant="secondary" icon="close" @click="signing = null">Cancel</Button>
-            <Button type="submit" form="dtr-sign-form" variant="success" :loading="form.processing">Generate</Button>
+            <Button type="submit" form="dtr-sign-form" variant="success" :loading="form.processing" :disabled="!form.certify">Generate</Button>
+        </template>
+    </Modal>
+
+    <Modal :open="confirmingGenerate" title="Are you sure you want to save your DTR?" icon="exclamation" tone="danger" @close="confirmingGenerate = false">
+        <p class="text-justify text-sm text-text">Your DTR will be recorded with HRD. This cannot be undone here.</p>
+        <template #footer>
+            <Button variant="secondary" icon="close" :disabled="form.processing" @click="confirmingGenerate = false">Go back</Button>
+            <Button variant="success" icon="check" :loading="form.processing" @click="submit">Yes, generate my DTR</Button>
         </template>
     </Modal>
 </template>

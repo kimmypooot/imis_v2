@@ -2104,7 +2104,7 @@ applications to approve (`LeaveApplications::queueFor`), payslip requests
 (`DtrEntryVerification::pending`), and the HR queues behind the sidebar
 counts in `HrQueues` (PDS submissions, L&D entries, data-correction
 requests, SALNs, payroll tax, payrolls back from Accounting), each only for
-those who may open the page. **Your own**: last month's DTR to sign, or a
+those who may open the page. **Your own**: last month's DTR to generate (recorded with HRD; printing opens after), or a
 leave application, SALN (with the Committee's remarks) or PDS returned for
 correction. Each item carries `count`, `waiting` (whole days since the
 oldest thing in it; for leave, since it reached the current approver) and a
@@ -4661,6 +4661,21 @@ sets the work arrangements and how leave is charged.
   OBAS, Pass Slips and Regional Office Orders are not in IMIS yet (HRD is to
   provide the templates).
 
+- **Generating the DTR and its lock** (`DtrSignatures`, `MyDtrController::sign`):
+  an employee certifies a finished sheet with a tick box (`certify`), no
+  password, after a second "are you sure" prompt that says it is final. A
+  generated sheet (a current `DtrSignature`) is locked: the employee cannot
+  enter times for its days (`DtrAdjustments::saveByEmployee`), change who
+  verifies it, or generate it again while it is valid. Only HRD's
+  adjustments change it; the sheet then reads "changed", and the employee
+  generates it again without being able to edit. Print and Export to Excel
+  open only once it is generated. The Tardiness page shows each employee's
+  status (`dtr_status`: generated, changed, not_generated) and does not hold
+  charging back.
+- **General Payroll print** (`Admin/HR/Payroll/GeneralPayroll.vue`): folio
+  landscape, 0.1 in margin, people with no filler rows, the recap two rows an
+  office, and short designations (`PayrollDesignation`, from the
+  accounting office's "Final Payroll" workbook).
 - **OBAS and pass slips** (`DtrSlip`, `Support/HR/Dtr/DtrSlips`; `/my/slips`,
   Admin → HR → DTR → OB & Pass Slips): filed before the business (control
   numbers OB-yyyy-nnnnn and PS-yyyy-nnnnn, the immediate supervisor as the

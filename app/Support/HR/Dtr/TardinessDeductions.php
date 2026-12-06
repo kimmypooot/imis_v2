@@ -6,6 +6,8 @@ use App\Enums\AuditEvent;
 use App\Enums\PermissionName;
 use App\Models\DtrAdjustment;
 use App\Models\DtrLeaveDeduction;
+use App\Models\DtrSignatory;
+use App\Models\DtrSignature;
 use App\Models\Employee;
 use App\Models\LeaveType;
 use App\Models\User;
@@ -54,6 +56,7 @@ class TardinessDeductions
         private readonly LeaveCredits $credits = new LeaveCredits,
         private readonly HabitualAttendance $habitual = new HabitualAttendance,
         private readonly AwolWatch $awolWatch = new AwolWatch,
+        private readonly DtrSignatures $signatures = new DtrSignatures,
     ) {}
 
     /**
@@ -81,9 +84,10 @@ class TardinessDeductions
         $habituals = $this->habitual->evaluateMany($employees, $from, array_map(fn (array $built) => $built['days'], $records));
         $postedCharges = $this->activeFor($employees->pluck('id')->all(), $from);
         $vacationBalances = $vacation ? $this->credits->balancesOf($employees->pluck('id')->all(), $vacation, $to) : [];
+        $generated = $this->generatedStatuses($employees, $from, $to, $records);
 
         return $employees
-            ->map(function (Employee $employee) use ($from, $vacation, $cardThrough, $key, $records, $habituals, $postedCharges, $vacationBalances) {
+            ->map(function (Employee $employee) use ($from, $vacation, $cardThrough, $key, $records, $habituals, $postedCharges, $vacationBalances, $generated) {
                 $built = $records[$employee->id];
                 $totals = $built['totals'];
                 $minutes = $totals['late_minutes'] + $totals['undertime_minutes'];
@@ -103,6 +107,8 @@ class TardinessDeductions
 
                 return [
                     'employee_id' => $employee->id,
+                    // Whether the employee generated their DTR for the month: generated, changed (since), or not_generated.
+                    'dtr_status' => $generated[$employee->id] ?? 'not_generated',
                     'name' => $employee->user->name,
                     'photo_url' => $employee->user->profile_photo_url,
                     'biometric_id' => $employee->biometric_id,
@@ -407,6 +413,42 @@ class TardinessDeductions
             'days' => (float) $deduction->days,
             'reason' => $reason,
         ]);
+    }
+
+    /**
+     * Each employee's generated-DTR status for the month: `generated` (every
+     * sheet is as they generated it), `changed` (a sheet differs now from what they generated)
+     * or `not_generated`. A sheet
+     * covering the whole month is compared with the record already built.
+     *
+     * @param  Collection<int, Employee>  $employees
+     * @param  array<int, array<string, mixed>>  $records
+     * @return array<int, string>
+     */
+    private function generatedStatuses(Collection $employees, Carbon $from, Carbon $to, array $records): array
+    {
+        $signatures = DtrSignature::query()->current()
+            ->whereIn('employee_id', $employees->pluck('id'))
+            ->whereDate('period_from', '>=', $from->toDateString())
+            ->whereDate('period_to', '<=', $to->toDateString())
+            ->with('employee')
+            ->get()
+            ->groupBy('employee_id');
+
+        return $signatures->map(function (Collection $sheets, int $employeeId) use ($from, $to, $records): string {
+            foreach ($sheets as $signature) {
+                $whole = $signature->period_from->isSameDay($from) && $signature->period_to->isSameDay($to);
+                $hash = $whole && isset($records[$employeeId])
+                    ? $this->signatures->hashOf($signature->employee, $from, $to, $records[$employeeId], DtrSignatory::forSheet($employeeId, $from, $to)?->signatory_user_id)
+                    : null;
+
+                if ($this->signatures->status($signature, $hash) !== 'valid') {
+                    return 'changed';
+                }
+            }
+
+            return 'generated';
+        })->all();
     }
 
     /**

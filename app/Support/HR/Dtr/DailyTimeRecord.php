@@ -345,7 +345,7 @@ class DailyTimeRecord
 
     private function restLabel(?WorkSchedule $schedule): string
     {
-        return $schedule && str_contains(strtolower($schedule->name), 'compressed') ? 'CWW' : 'Rest day';
+        return $schedule && str_contains(strtolower($schedule->name), 'compressed') ? 'Compressed Work Week' : 'Rest day';
     }
 
     /**

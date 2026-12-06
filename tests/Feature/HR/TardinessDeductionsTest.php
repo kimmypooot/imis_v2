@@ -17,6 +17,7 @@ use App\Models\Permission;
 use App\Models\Role;
 use App\Models\User;
 use App\Models\WorkSchedule;
+use App\Support\HR\Dtr\DtrSignatures;
 use App\Support\HR\Dtr\TardinessDeductions;
 use App\Support\HR\Leave\LeaveCredits;
 use Database\Seeders\LeaveTypeSeeder;
@@ -65,6 +66,20 @@ class TardinessDeductionsTest extends TestCase
         Carbon::setTestNow();
 
         parent::tearDown();
+    }
+
+    public function test_each_row_says_whether_the_employee_generated_their_dtr(): void
+    {
+        $month = Carbon::parse('2026-10-01');
+        $row = fn () => collect((new TardinessDeductions)->forMonth($month))->firstWhere('employee_id', $this->employee->id);
+        $this->assertSame('not_generated', $row()['dtr_status']);
+
+        $signatures = app(DtrSignatures::class);
+        $signatures->sign($this->employee, $this->employee->user, $month, $month->copy()->endOfMonth(), false);
+        $this->assertSame('generated', $row()['dtr_status']);
+
+        DtrAdjustment::factory()->create(['employee_id' => $this->employee->id, 'date' => '2026-10-09', 'kind' => 'times', 'time_in' => '08:00:00', 'time_out' => '17:00:00']);
+        $this->assertSame('changed', $row()['dtr_status']);
     }
 
     public function test_the_month_lists_late_and_undertime_with_the_table_iv_days_and_the_balance(): void

@@ -246,10 +246,10 @@ class NeedsAttention
             ->contains(fn (array $sheet): bool => (int) $sheet['totals']['minutes'] > 0 && ($sheet['signature']['status'] ?? null) !== 'valid');
         if ($toSign) {
             $due = $this->dtrSignDue();
-            $items[] = $this->item('dtr-sign', 'own', 'sign',
-                "Sign your {$last->format('F')} DTR",
-                'Due '.$due->format('j M').': your daily time record for '.$last->format('F Y').' is not signed yet',
-                '/my/dtr?month='.$last->format('Y-m'), 'Sign', 1,
+            $items[] = $this->item('dtr-generate', 'own', 'generate',
+                "Generate your {$last->format('F')} DTR",
+                'Due '.$due->format('j M').': generate your daily time record for '.$last->format('F Y').' to record it with HRD and print it',
+                '/my/dtr?month='.$last->format('Y-m'), 'Generate', 1,
                 null,
                 today()->greaterThan($due) ? 'Overdue' : null,
             );

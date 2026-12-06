@@ -108,11 +108,18 @@ const absenceText = (row) =>
     [row.absences ? plural(row.absences, 'absence') : null, row.half_day_absences ? `${plural(row.half_day_absences, 'half-day absence')}` : null].filter(Boolean).join(' and ');
 const total = computed(() => props.rows.reduce((sum, row) => sum + row.minutes, 0));
 
+// Whether the employee generated their DTR for the month.
+const dtrStatus = {
+    generated: { label: 'Generated', tone: 'success' },
+    changed: { label: 'Changed since generated', tone: 'warning' },
+    not_generated: { label: 'Not generated', tone: 'neutral' },
+};
 // Minutes and days fold into one cell; hidden columns keep each figure in the export.
 const columns = computed(() => [
     { key: 'name', label: 'Employee' },
     { key: 'time', label: 'Tardiness & undertime', sortable: false, export: false },
     { key: 'available', label: 'VL at month end', align: 'right', value: (row) => days(row.available) },
+    { key: 'dtr_status', label: 'DTR', value: (row) => dtrStatus[row.dtr_status].label },
     { key: 'charge', label: 'Charge', sortable: false, value: (row) => (row.deduction ? `Charged ${days(row.deduction.days)} to ${row.deduction.type}` : row.card_managed ? 'On the workbook' : 'Not charged') },
     ...(props.canManage ? [{ key: 'actions', label: '', sortable: false, export: false, align: 'right' }] : []),
     { key: 'late_minutes', label: 'Late', hidden: true, value: (row) => hm(row.late_minutes) },
@@ -238,6 +245,9 @@ const columns = computed(() => [
                             { label: 'Days (Table IV)', value: row.minutes ? days(row.days) : '—' },
                         ]"
                     />
+                </template>
+                <template #cell-dtr_status="{ row }">
+                    <Badge :tone="dtrStatus[row.dtr_status].tone" pill>{{ dtrStatus[row.dtr_status].label }}</Badge>
                 </template>
                 <template #cell-available="{ row }">
                     <span class="tabular-nums" :class="!row.deduction && row.without_pay > 0 ? 'text-danger-fg' : ''">{{ days(row.available) }}</span>

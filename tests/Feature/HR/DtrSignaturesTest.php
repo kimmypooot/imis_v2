@@ -67,9 +67,10 @@ class DtrSignaturesTest extends TestCase
         );
     }
 
-    public function test_signing_again_replaces_the_earlier_signing(): void
+    public function test_generating_again_replaces_the_earlier_one_once_hrd_changed_the_sheet(): void
     {
         $first = $this->sign('2026-10-01', '2026-10-18');
+        DtrAdjustment::factory()->create(['employee_id' => $this->employee->id, 'date' => '2026-10-05', 'kind' => 'credit', 'remark' => 'Event']);
         $second = $this->sign('2026-10-01', '2026-10-18');
         $service = new DtrSignatures;
 
@@ -77,6 +78,14 @@ class DtrSignaturesTest extends TestCase
         $this->assertSame('replaced', $service->status($first->fresh()));
         $this->assertSame('valid', $service->status($second));
         $this->assertNotSame($first->code, $second->code);
+    }
+
+    public function test_a_valid_generated_sheet_cannot_be_generated_again(): void
+    {
+        $this->sign('2026-10-01', '2026-10-18');
+
+        $this->expectException(ValidationException::class);
+        $this->sign('2026-10-01', '2026-10-18');
     }
 
     public function test_an_adjustment_made_afterwards_makes_the_signed_sheet_changed(): void

@@ -39,10 +39,10 @@ class DtrSigningTest extends TestCase
         $this->employee->user->forceFill(['signature_path' => 'signatures/mine.png'])->save();
     }
 
-    public function test_an_employee_signs_a_finished_sheet_with_their_password_and_it_is_audited(): void
+    public function test_an_employee_signs_a_finished_sheet_by_certifying_it_and_it_is_audited(): void
     {
         $this->actingAs($this->employee->user)
-            ->post('/my/dtr/sign', ['from' => '2026-10-01', 'to' => '2026-10-31', 'password' => 'password'])
+            ->post('/my/dtr/sign', ['from' => '2026-10-01', 'to' => '2026-10-31', 'certify' => true])
             ->assertRedirect()
             ->assertSessionHasNoErrors();
 
@@ -51,12 +51,45 @@ class DtrSigningTest extends TestCase
         $this->assertSame(1, AuditLog::query()->where('event', 'dtr.signed')->count());
     }
 
+    public function test_a_generated_dtr_cannot_be_generated_again_or_have_entries_added(): void
+    {
+        $post = ['from' => '2026-10-01', 'to' => '2026-10-31', 'certify' => true];
+        $this->actingAs($this->employee->user)->post('/my/dtr/sign', $post)->assertSessionHasNoErrors();
+
+        $this->actingAs($this->employee->user)->post('/my/dtr/sign', $post)->assertSessionHasErrors('to');
+        $this->assertSame(1, DtrSignature::query()->count());
+
+        $this->actingAs($this->employee->user)->post('/my/dtr/adjustments', [
+            'entries' => [['date' => '2026-10-09', 'time_in' => '08:00', 'time_out' => '17:00', 'remark' => 'Missed punch']],
+            'certify' => true,
+        ])->assertSessionHasErrors('entries');
+        $this->assertSame(0, DtrAdjustment::query()->count());
+    }
+
+    public function test_after_hrd_changes_a_generated_dtr_the_employee_generates_it_again_but_still_cannot_enter_times(): void
+    {
+        $post = ['from' => '2026-10-01', 'to' => '2026-10-31', 'certify' => true];
+        $this->actingAs($this->employee->user)->post('/my/dtr/sign', $post)->assertSessionHasNoErrors();
+
+        DtrAdjustment::factory()->create(['employee_id' => $this->employee->id, 'date' => '2026-10-09', 'kind' => 'times', 'time_in' => '08:00:00', 'time_out' => '17:00:00']);
+        $this->actingAs($this->employee->user)->get('/my/dtr/print?from=2026-10-01&to=2026-10-31')
+            ->assertInertia(fn (Assert $page) => $page->where('sheet.signature.status', 'changed'));
+
+        $this->actingAs($this->employee->user)->post('/my/dtr/adjustments', [
+            'entries' => [['date' => '2026-10-12', 'time_in' => '08:00', 'time_out' => '17:00', 'remark' => 'Missed punch']],
+            'certify' => true,
+        ])->assertSessionHasErrors('entries');
+
+        $this->actingAs($this->employee->user)->post('/my/dtr/sign', $post)->assertSessionHasNoErrors();
+        $this->assertSame(2, DtrSignature::query()->count());
+    }
+
     public function test_a_sheet_can_be_generated_without_the_e_signature(): void
     {
         $this->employee->user->forceFill(['signature_path' => null])->save();
 
         $this->actingAs($this->employee->user)
-            ->post('/my/dtr/sign', ['from' => '2026-10-01', 'to' => '2026-10-31', 'password' => 'password', 'use_signature' => false])
+            ->post('/my/dtr/sign', ['from' => '2026-10-01', 'to' => '2026-10-31', 'certify' => true, 'use_signature' => false])
             ->assertSessionHasNoErrors();
 
         $signature = DtrSignature::query()->sole();
@@ -64,11 +97,11 @@ class DtrSigningTest extends TestCase
         $this->assertNull($signature->signature_path);
     }
 
-    public function test_a_wrong_password_signs_nothing(): void
+    public function test_an_uncertified_sheet_signs_nothing(): void
     {
         $this->actingAs($this->employee->user)
-            ->post('/my/dtr/sign', ['from' => '2026-10-01', 'to' => '2026-10-31', 'password' => 'wrong'])
-            ->assertSessionHasErrors('password');
+            ->post('/my/dtr/sign', ['from' => '2026-10-01', 'to' => '2026-10-31', 'certify' => false])
+            ->assertSessionHasErrors('certify');
 
         $this->assertSame(0, DtrSignature::query()->count());
     }
@@ -76,7 +109,7 @@ class DtrSigningTest extends TestCase
     public function test_a_sheet_that_has_not_finished_cannot_be_signed(): void
     {
         $this->actingAs($this->employee->user)
-            ->post('/my/dtr/sign', ['from' => today()->startOfMonth()->toDateString(), 'to' => today()->toDateString(), 'password' => 'password'])
+            ->post('/my/dtr/sign', ['from' => today()->startOfMonth()->toDateString(), 'to' => today()->toDateString(), 'certify' => true])
             ->assertSessionHasErrors('to');
 
         $this->assertSame(0, DtrSignature::query()->count());
@@ -87,7 +120,7 @@ class DtrSigningTest extends TestCase
         $this->employee->user->forceFill(['signature_path' => null])->save();
 
         $this->actingAs($this->employee->user)
-            ->post('/my/dtr/sign', ['from' => '2026-10-01', 'to' => '2026-10-31', 'password' => 'password'])
+            ->post('/my/dtr/sign', ['from' => '2026-10-01', 'to' => '2026-10-31', 'certify' => true])
             ->assertSessionHasErrors('signature');
     }
 
@@ -100,7 +133,7 @@ class DtrSigningTest extends TestCase
 
         // Asking for the signature anyway still generates the DTR, without the image.
         $this->actingAs($this->employee->user)
-            ->post('/my/dtr/sign', ['from' => '2026-10-01', 'to' => '2026-10-31', 'password' => 'password', 'use_signature' => true])
+            ->post('/my/dtr/sign', ['from' => '2026-10-01', 'to' => '2026-10-31', 'certify' => true, 'use_signature' => true])
             ->assertSessionDoesntHaveErrors();
 
         $signature = DtrSignature::query()->sole();
@@ -113,13 +146,13 @@ class DtrSigningTest extends TestCase
     public function test_a_user_without_an_employee_record_cannot_sign(): void
     {
         $this->actingAs(User::factory()->create())
-            ->post('/my/dtr/sign', ['from' => '2026-10-01', 'to' => '2026-10-31', 'password' => 'password'])
+            ->post('/my/dtr/sign', ['from' => '2026-10-01', 'to' => '2026-10-31', 'certify' => true])
             ->assertNotFound();
     }
 
     public function test_sheets_carry_the_signature_and_its_status(): void
     {
-        $this->actingAs($this->employee->user)->post('/my/dtr/sign', ['from' => '2026-10-01', 'to' => '2026-10-31', 'password' => 'password']);
+        $this->actingAs($this->employee->user)->post('/my/dtr/sign', ['from' => '2026-10-01', 'to' => '2026-10-31', 'certify' => true]);
         $code = DtrSignature::query()->sole()->code;
 
         $this->actingAs($this->employee->user)->get('/my/dtr?month=2026-10')
@@ -149,7 +182,7 @@ class DtrSigningTest extends TestCase
     public function test_the_print_carries_the_signature_and_the_validation_link(): void
     {
         config(['app.url' => 'https://imis.example.ph']);
-        $this->actingAs($this->employee->user)->post('/my/dtr/sign', ['from' => '2026-10-01', 'to' => '2026-10-31', 'password' => 'password']);
+        $this->actingAs($this->employee->user)->post('/my/dtr/sign', ['from' => '2026-10-01', 'to' => '2026-10-31', 'certify' => true]);
         $signature = DtrSignature::query()->sole();
 
         $this->actingAs($this->employee->user)->get('/my/dtr/print?from=2026-10-01&to=2026-10-31')
@@ -165,7 +198,7 @@ class DtrSigningTest extends TestCase
 
     public function test_a_print_after_an_adjustment_says_the_sheet_changed(): void
     {
-        $this->actingAs($this->employee->user)->post('/my/dtr/sign', ['from' => '2026-10-01', 'to' => '2026-10-31', 'password' => 'password']);
+        $this->actingAs($this->employee->user)->post('/my/dtr/sign', ['from' => '2026-10-01', 'to' => '2026-10-31', 'certify' => true]);
         DtrAdjustment::factory()->create(['employee_id' => $this->employee->id, 'date' => '2026-10-05', 'kind' => 'credit', 'remark' => 'Event']);
 
         $this->actingAs($this->employee->user)->get('/my/dtr/print?from=2026-10-01&to=2026-10-31')

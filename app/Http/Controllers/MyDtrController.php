@@ -17,6 +17,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response as HttpResponse;
 use Illuminate\Support\Carbon;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -157,14 +158,14 @@ class MyDtrController extends Controller
         return back()->with('status', trim(
             ($count ? "Saved {$count} ".($count === 1 ? 'day' : 'days').' as certified true and correct. ' : '')
             .($result['removed'] ? "Took back {$result['removed']} of your entries. " : '')
-            .'If you had signed a sheet, sign it again.'
+            .'Generate the DTR once your entries are complete.'
         ));
     }
 
     /**
      * Generates a finished sheet's validation code and QR, with your saved
-     * e-signature on the form if you choose. Re-checks your password, like
-     * the other e-signatures.
+     * e-signature on the form if you choose. Needs the employee's certification (a tick box), not a
+     * password.
      */
     public function sign(Request $request, DtrSignatures $signatures): RedirectResponse
     {
@@ -173,9 +174,9 @@ class MyDtrController extends Controller
 
         $data = $request->validate([
             ...DtrSheets::rangeRules($request->input('from')),
-            'password' => ['required', 'current_password'],
+            'certify' => ['accepted'],
             'use_signature' => ['boolean'],
-        ], ['password.current_password' => 'That password is incorrect.']);
+        ], ['certify.accepted' => 'Tick the box to certify your DTR.']);
 
         $signature = $signatures->sign($employee, $request->user(), Carbon::parse($data['from']), Carbon::parse($data['to']), $request->boolean('use_signature', true));
 
@@ -207,6 +208,10 @@ class MyDtrController extends Controller
 
         // One real sheet only: not a range across a reassignment.
         $sheets->forRange($employee, $from, $to);
+
+        if (DtrSignatures::generatedCovering($employee, $from)) {
+            throw ValidationException::withMessages(['signatory_id' => 'This DTR is already generated, so who verifies it cannot be changed. Contact HRD.']);
+        }
 
         $result = $signatories->choose($employee, $from, $to, isset($data['signatory_id']) ? (int) $data['signatory_id'] : null);
         $period = DtrSheets::periodLabel($from, $to);

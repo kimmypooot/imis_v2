@@ -268,7 +268,7 @@ class DtrWorkbook
             $box($r, $breakInAt, 1, $g['breakIn'], $this->clock($row['break_in'] ?? null), $cell);
             $box($r, $timeOutAt, 1, $g['timeOut'], $this->clock($row['out'] ?? null), $cell);
             $box($r, $workedAt, 1, $g['worked'], $this->worked($row['minutes'] ?? 0), $cell);
-            $box($r, $remarksAt, 1, $g['remarks'], (string) ($row['remark'] ?? ''), $remark);
+            $box($r, $remarksAt, 1, $g['remarks'], $double && ($row['remark'] ?? '') === 'Compressed Work Week' ? 'CWW' : (string) ($row['remark'] ?? ''), $remark);
         }
 
         // Totals.

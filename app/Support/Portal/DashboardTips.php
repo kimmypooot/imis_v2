@@ -109,8 +109,8 @@ final class DashboardTips
         ],
         'dtr_sign' => [
             'audience' => 'Employees',
-            'title' => 'Sign your DTR in IMIS',
-            'body' => 'Once a month is over, sign your DTR on My DTR with your saved e-signature. The printed form carries a code anyone can use to check it.',
+            'title' => 'Generate your DTR in IMIS',
+            'body' => 'Once a month is over, generate your DTR on My DTR. That records it with HRD and enables printing; the printed form carries a code anyone can use to check it.',
             'href' => '/my/dtr',
             'action' => 'Open My DTR',
         ],

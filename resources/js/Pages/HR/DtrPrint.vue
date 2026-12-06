@@ -70,7 +70,8 @@ const upper = (value) => String(value ?? '').toUpperCase();
 const remarkText = (row) => {
     if (!row?.remark || (isDouble.value && row.status === 'incomplete')) return '';
 
-    return row.remark;
+    // Tight on the double form: the short name there.
+    return isDouble.value && row.remark === 'Compressed Work Week' ? 'CWW' : row.remark;
 };
 
 /*

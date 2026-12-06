@@ -74,6 +74,20 @@ class DtrSignatures
         ], JSON_THROW_ON_ERROR));
     }
 
+    /**
+     * Whether a generated DTR (one that has not been replaced) covers this day:
+     * the employee cannot enter times for it, or change who verifies it. Only
+     * HRD can adjust it, after which the employee generates it again.
+     */
+    public static function generatedCovering(Employee $employee, Carbon $date): bool
+    {
+        return DtrSignature::query()->current()
+            ->where('employee_id', $employee->id)
+            ->whereDate('period_from', '<=', $date->toDateString())
+            ->whereDate('period_to', '>=', $date->toDateString())
+            ->exists();
+    }
+
     public function current(Employee $employee, Carbon $from, Carbon $to): ?DtrSignature
     {
         return DtrSignature::query()->current()
@@ -104,6 +118,10 @@ class DtrSignatures
         }
         if (! $to->lt(today())) {
             throw ValidationException::withMessages(['to' => 'A sheet can be signed once its last day has passed.']);
+        }
+        $existing = $this->current($employee, $from, $to);
+        if ($existing && $this->status($existing) === 'valid') {
+            throw ValidationException::withMessages(['to' => 'This DTR is already generated and cannot be changed. Contact HRD for any change.']);
         }
         if ($withSignature && ! Signatures::exists($user->signature_path)) {
             throw ValidationException::withMessages(['signature' => 'Save your e-signature first (My Employee Record).']);

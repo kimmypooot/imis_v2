@@ -5,7 +5,6 @@ namespace Tests\Feature\HR;
 use App\Enums\UserStatus;
 use App\Models\AuditLog;
 use App\Models\DtrSignatory;
-use App\Models\DtrSignature;
 use App\Models\Employee;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -77,21 +76,15 @@ class DtrSignatoriesTest extends TestCase
         $this->assertSame(0, DtrSignatory::query()->count());
     }
 
-    public function test_picking_after_signing_makes_the_signing_stale_but_leaves_other_signings_alone(): void
+    public function test_who_verifies_cannot_be_changed_once_the_dtr_is_generated(): void
     {
-        $this->actingAs($this->employee->user)->post('/my/dtr/sign', [...self::SHEET, 'password' => 'password'])->assertSessionHasNoErrors();
-        $this->actingAs($this->employee->user)->get('/my/dtr/print?from=2026-10-01&to=2026-10-31')
-            ->assertInertia(fn (Assert $page) => $page->where('sheet.signature.status', 'valid'));
+        $this->actingAs($this->employee->user)->post('/my/dtr/sign', [...self::SHEET, 'certify' => true])->assertSessionHasNoErrors();
 
         $chief = User::factory()->create();
-        $this->actingAs($this->employee->user)->post('/my/dtr/signatory', [...self::SHEET, 'signatory_id' => $chief->id]);
+        $this->actingAs($this->employee->user)->post('/my/dtr/signatory', [...self::SHEET, 'signatory_id' => $chief->id])
+            ->assertSessionHasErrors('signatory_id');
 
-        $this->actingAs($this->employee->user)->get('/my/dtr/print?from=2026-10-01&to=2026-10-31')
-            ->assertInertia(fn (Assert $page) => $page->where('sheet.signature.status', 'changed'));
-
-        // Signing again fingerprints the sheet with that signatory.
-        $this->actingAs($this->employee->user)->post('/my/dtr/sign', [...self::SHEET, 'password' => 'password']);
-        $this->assertSame(2, DtrSignature::query()->count());
+        $this->assertSame(0, DtrSignatory::query()->count());
         $this->actingAs($this->employee->user)->get('/my/dtr/print?from=2026-10-01&to=2026-10-31')
             ->assertInertia(fn (Assert $page) => $page->where('sheet.signature.status', 'valid'));
     }

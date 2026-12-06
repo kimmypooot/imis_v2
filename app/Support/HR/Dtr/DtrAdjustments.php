@@ -92,6 +92,8 @@ class DtrAdjustments
                 $errors[] = "{$day}: a day that has not happened yet can't be entered.";
             } elseif ($date->lt($earliest)) {
                 $errors[] = "{$day}: it is too old to change here. Ask HRD.";
+            } elseif (DtrSignatures::generatedCovering($employee, $date)) {
+                $errors[] = "{$day}: your DTR for this period is already generated and cannot be changed. Contact HRD.";
             } elseif (self::monthCharged($employee, $date)) {
                 $errors[] = "{$day}: {$date->format('F Y')} was already charged to leave credits. Ask HRD.";
             } elseif ($existing && ! $existing->entered_by_employee) {

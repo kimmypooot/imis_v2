@@ -125,7 +125,7 @@ class AtAGlance
             'key' => 'dtr',
             'label' => 'Late & undertime',
             'value' => intdiv($minutes, 60).':'.str_pad((string) ($minutes % 60), 2, '0', STR_PAD_LEFT),
-            'hint' => $toSign ? 'sign '.$last->format('F') : $month->format('F'),
+            'hint' => $toSign ? 'generate '.$last->format('F') : $month->format('F'),
             'href' => '/my/dtr'.($toSign ? '?month='.$last->format('Y-m') : ''),
             'icon' => 'clock',
             'tone' => $toSign ? 'warning' : ($minutes ? 'info' : 'success'),

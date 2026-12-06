@@ -37,7 +37,7 @@ class AtAGlanceTest extends TestCase
         $this->assertSame('/my/dtr', $tiles['dtr']['href']);
     }
 
-    public function test_last_months_unsigned_sheet_with_hours_asks_to_be_signed(): void
+    public function test_last_months_ungenerated_sheet_with_hours_asks_to_be_generated(): void
     {
         $this->travelTo('2026-11-26 10:00:00');
         $employee = Employee::factory()->create(['biometric_id' => '906']);
@@ -49,7 +49,7 @@ class AtAGlanceTest extends TestCase
 
         $tile = collect(app(AtAGlance::class)->for($employee->user))->firstWhere('key', 'dtr');
 
-        $this->assertSame('sign October', $tile['hint']);
+        $this->assertSame('generate October', $tile['hint']);
         $this->assertSame('/my/dtr?month=2026-10', $tile['href']);
         $this->assertSame('warning', $tile['tone']);
     }

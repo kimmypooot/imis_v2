@@ -96,8 +96,8 @@ class NeedsAttentionTest extends TestCase
         $this->actingAs($employee->user)->get('/dashboard')
             ->assertInertia(fn (Assert $page) => $page
                 ->loadDeferredProps(fn (Assert $reload) => $reload
-                    ->where('attention.0.key', 'dtr-sign')
-                    ->where('attention.0.meta', 'Due 5 Dec: your daily time record for November 2026 is not signed yet')
+                    ->where('attention.0.key', 'dtr-generate')
+                    ->where('attention.0.meta', 'Due 5 Dec: generate your daily time record for November 2026 to record it with HRD and print it')
                     ->where('attention.0.flag', null)));
 
         $this->travelTo('2026-12-08 09:00:00');
@@ -106,7 +106,7 @@ class NeedsAttentionTest extends TestCase
         $this->actingAs($employee->user)->get('/dashboard')
             ->assertInertia(fn (Assert $page) => $page
                 ->loadDeferredProps(fn (Assert $reload) => $reload
-                    ->where('attention.0.key', 'dtr-sign')
+                    ->where('attention.0.key', 'dtr-generate')
                     ->where('attention.0.flag', 'Overdue')));
     }
 
