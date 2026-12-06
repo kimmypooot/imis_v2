@@ -88,6 +88,28 @@ class DtrSignatures
             ->exists();
     }
 
+    /**
+     * HRD unlocks a generated sheet so the employee can correct it and
+     * generate it again. The generation is kept, superseded, with who
+     * unlocked it and why. A month already charged to leave credits stays
+     * closed: reverse the charge first.
+     */
+    public function unlock(Employee $employee, Carbon $from, Carbon $to, User $actor, string $reason): DtrSignature
+    {
+        $signature = $this->current($employee, $from, $to);
+
+        if (! $signature) {
+            throw ValidationException::withMessages(['from' => 'This DTR has not been generated, so there is nothing to unlock.']);
+        }
+        if (DtrAdjustments::monthCharged($employee, $from)) {
+            throw ValidationException::withMessages(['from' => $from->format('F Y').' was already charged to leave credits. Reverse the charge first, then unlock the DTR.']);
+        }
+
+        $signature->update(['superseded_at' => now(), 'unlocked_by' => $actor->id, 'unlocked_at' => now(), 'unlock_reason' => $reason]);
+
+        return $signature;
+    }
+
     public function current(Employee $employee, Carbon $from, Carbon $to): ?DtrSignature
     {
         return DtrSignature::query()->current()

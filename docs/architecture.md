@@ -4672,6 +4672,13 @@ sets the work arrangements and how leave is charged.
   open only once it is generated. The Tardiness page shows each employee's
   status (`dtr_status`: generated, changed, not_generated) and does not hold
   charging back.
+  **HRD unlock** (`DtrSignatures::unlock`, `EmployeeDtrController::unlock`,
+  `dtr.manage`, never on one's own record): with a reason, HRD supersedes the
+  generated sheet (`unlocked_by`, `unlocked_at`, `unlock_reason` on the
+  kept `DtrSignature`), so the employee can correct it and generate it
+  again. It is audited (`dtr.unlocked`) and the employee is notified
+  (`dtr_unlocked`). A month already charged to leave credits is refused:
+  reverse the charge first.
 - **General Payroll print** (`Admin/HR/Payroll/GeneralPayroll.vue`): folio
   landscape, 0.1 in margin, people with no filler rows, the recap two rows an
   office, and short designations (`PayrollDesignation`, from the

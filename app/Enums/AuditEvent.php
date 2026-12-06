@@ -155,6 +155,7 @@ enum AuditEvent: string
     case DtrExported = 'dtr.exported';
     case DtrSigned = 'dtr.signed';
     case DtrSignatoryChosen = 'dtr.signatory_chosen';
+    case DtrUnlocked = 'dtr.unlocked';
     case DtrLeaveDeducted = 'dtr_leave.deducted';
     case DtrLeaveDeductionReversed = 'dtr_leave.reversed';
     case DtrAdjustmentSaved = 'dtr_adjustment.saved';

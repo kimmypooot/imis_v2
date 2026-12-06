@@ -53,6 +53,9 @@ class DtrSigningTest extends TestCase
 
     public function test_a_generated_dtr_cannot_be_generated_again_or_have_entries_added(): void
     {
+        // Early November: October is still open to the employee's own entries.
+        $this->travelTo('2026-11-10 09:00:00');
+
         $post = ['from' => '2026-10-01', 'to' => '2026-10-31', 'certify' => true];
         $this->actingAs($this->employee->user)->post('/my/dtr/sign', $post)->assertSessionHasNoErrors();
 
@@ -68,6 +71,9 @@ class DtrSigningTest extends TestCase
 
     public function test_after_hrd_changes_a_generated_dtr_the_employee_generates_it_again_but_still_cannot_enter_times(): void
     {
+        // Early November: October is still open to the employee's own entries.
+        $this->travelTo('2026-11-10 09:00:00');
+
         $post = ['from' => '2026-10-01', 'to' => '2026-10-31', 'certify' => true];
         $this->actingAs($this->employee->user)->post('/my/dtr/sign', $post)->assertSessionHasNoErrors();
 
@@ -82,6 +88,46 @@ class DtrSigningTest extends TestCase
 
         $this->actingAs($this->employee->user)->post('/my/dtr/sign', $post)->assertSessionHasNoErrors();
         $this->assertSame(2, DtrSignature::query()->count());
+    }
+
+    public function test_hrd_can_unlock_a_generated_dtr_with_a_reason_and_the_employee_corrects_and_generates_again(): void
+    {
+        // Early November: October is still open to the employee's own entries.
+        $this->travelTo('2026-11-10 09:00:00');
+
+        $post = ['from' => '2026-10-01', 'to' => '2026-10-31', 'certify' => true];
+        $this->actingAs($this->employee->user)->post('/my/dtr/sign', $post)->assertSessionHasNoErrors();
+        $hrd = $this->userWith(['dtr.manage']);
+
+        $this->actingAs($hrd)->post("/admin/hr/employees/{$this->employee->id}/dtr/unlock", ['from' => '2026-10-01', 'to' => '2026-10-31', 'reason' => 'A missed punch on October 9'])
+            ->assertSessionHasNoErrors();
+
+        $unlocked = DtrSignature::query()->sole();
+        $this->assertNotNull($unlocked->superseded_at);
+        $this->assertSame([$hrd->id, 'A missed punch on October 9'], [$unlocked->unlocked_by, $unlocked->unlock_reason]);
+        $this->assertSame(1, AuditLog::query()->where('event', 'dtr.unlocked')->count());
+        $this->assertSame(1, $this->employee->user->notifications()->count());
+
+        $this->actingAs($this->employee->user)->post('/my/dtr/adjustments', [
+            'entries' => [['date' => '2026-10-09', 'time_in' => '08:00', 'time_out' => '17:00', 'remark' => 'Missed punch']],
+            'certify' => true,
+        ])->assertSessionHasNoErrors();
+        $this->actingAs($this->employee->user)->post('/my/dtr/sign', $post)->assertSessionHasNoErrors();
+        $this->assertSame(2, DtrSignature::query()->count());
+    }
+
+    public function test_unlocking_needs_a_reason_the_manage_permission_and_a_generated_dtr(): void
+    {
+        $post = ['from' => '2026-10-01', 'to' => '2026-10-31'];
+        $url = "/admin/hr/employees/{$this->employee->id}/dtr/unlock";
+        $this->actingAs($this->employee->user)->post('/my/dtr/sign', [...$post, 'certify' => true]);
+
+        $this->actingAs($this->userWith(['dtr.view']))->post($url, [...$post, 'reason' => 'x'])->assertForbidden();
+        $this->actingAs($this->userWith(['dtr.manage']))->post($url, $post)->assertSessionHasErrors('reason');
+        $this->assertNull(DtrSignature::query()->sole()->superseded_at);
+
+        $this->actingAs($this->userWith(['dtr.manage']))->post($url, [...$post, 'reason' => 'ok'])->assertSessionHasNoErrors();
+        $this->actingAs($this->userWith(['dtr.manage']))->post($url, [...$post, 'reason' => 'again'])->assertSessionHasErrors('from');
     }
 
     public function test_a_sheet_can_be_generated_without_the_e_signature(): void

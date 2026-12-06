@@ -256,6 +256,14 @@ final class NotificationTemplates
             'message' => '{summary} for {month}. Open Tardiness & Undertime and press Sync with DTR.',
             'placeholders' => ['month' => 'November 2026', 'summary' => '12 employees have tardiness or undertime not yet charged'],
         ],
+        'dtr_unlocked' => [
+            'group' => 'Leave records & DTR',
+            'label' => 'DTR unlocked',
+            'description' => 'To the employee, when HRD unlocks a generated DTR so it can be corrected.',
+            'title' => 'Your {period} DTR was unlocked',
+            'message' => 'HRD unlocked your DTR for {period}: {reason} Correct it on My DTR, then generate it again.',
+            'placeholders' => ['period' => 'November 2026', 'reason' => 'A missed punch on Nov 12.'],
+        ],
         'dtr_to_verify' => [
             'group' => 'Leave records & DTR',
             'label' => 'DTR entries to verify',

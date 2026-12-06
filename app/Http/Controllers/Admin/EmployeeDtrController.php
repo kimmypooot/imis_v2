@@ -6,10 +6,13 @@ use App\Enums\AuditEvent;
 use App\Http\Controllers\Controller;
 use App\Models\DtrAdjustment;
 use App\Models\Employee;
+use App\Notifications\HrUpdate;
 use App\Support\HR\Dtr\DtrAdjustments;
 use App\Support\HR\Dtr\DtrDownload;
 use App\Support\HR\Dtr\DtrSheets;
+use App\Support\HR\Dtr\DtrSignatures;
 use App\Support\HR\Dtr\DtrWorkbook;
+use App\Support\Notifications\NotificationTemplates;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response as HttpResponse;
@@ -90,6 +93,39 @@ class EmployeeDtrController extends Controller
         ]);
 
         return back()->with('status', "Saved the adjustment for {$adjustment->date->format('M j')}.");
+    }
+
+    /**
+     * Unlocks a sheet the employee generated, so they can correct it and
+     * generate it again. Needs a reason; the employee is told, and it is audited.
+     */
+    public function unlock(Request $request, Employee $employee, DtrSignatures $signatures): RedirectResponse
+    {
+        $this->authorize('manageDtr', $employee);
+
+        $data = $request->validate([
+            ...DtrSheets::rangeRules($request->input('from')),
+            'reason' => ['required', 'string', 'max:200'],
+        ]);
+        $from = Carbon::parse($data['from']);
+        $to = Carbon::parse($data['to']);
+        $period = DtrSheets::periodLabel($from, $to);
+
+        $signature = $signatures->unlock($employee, $from, $to, $request->user(), trim($data['reason']));
+
+        $this->audit()->record(AuditEvent::DtrUnlocked, "Unlocked the DTR of {$employee->user->name} for {$period}", $employee, [
+            'from' => $from->toDateString(),
+            'to' => $to->toDateString(),
+            'code' => $signature->code,
+            'reason' => $signature->unlock_reason,
+        ]);
+
+        $employee->user->notify(new HrUpdate(...NotificationTemplates::render('dtr_unlocked', [
+            'period' => $period,
+            'reason' => rtrim($signature->unlock_reason, '.').'.',
+        ]), url: '/my/dtr?month='.$from->format('Y-m')));
+
+        return back()->with('status', "Unlocked {$employee->user->name}'s DTR for {$period}. They can correct it and generate it again.");
     }
 
     public function destroy(Employee $employee, DtrAdjustment $adjustment, DtrAdjustments $adjustments): RedirectResponse

@@ -24,6 +24,7 @@ class DtrSignature extends Model
             'period_to' => 'date:Y-m-d',
             'signed_at' => 'datetime',
             'superseded_at' => 'datetime',
+            'unlocked_at' => 'datetime',
         ];
     }
 
