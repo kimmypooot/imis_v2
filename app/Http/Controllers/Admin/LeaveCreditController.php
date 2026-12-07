@@ -6,6 +6,7 @@ use App\Enums\AuditEvent;
 use App\Http\Controllers\Controller;
 use App\Models\Employee;
 use App\Models\LeaveType;
+use App\Support\HR\Leave\LeaveCardChecks;
 use App\Support\HR\Leave\LeaveCredits;
 use App\Support\HR\Leave\Supervisors;
 use App\Support\HR\PositionTitles;
@@ -56,6 +57,15 @@ class LeaveCreditController extends Controller
             'defaults' => ['year' => $lastMonth->year, 'month' => $lastMonth->month, 'start_year' => (int) today()->year],
             'canManage' => $canManage,
         ]);
+    }
+
+    /** Inconsistent figures on saved leave cards: whose, and why. */
+    public function check(LeaveCardChecks $checks): Response
+    {
+        $this->authorize('viewAny', LeaveType::class);
+        $this->audit()->record(AuditEvent::LeaveCardViewed, 'Viewed the leave card check');
+
+        return Inertia::render('Admin/HR/Leave/Checks', ['problems' => $checks->problems()]);
     }
 
     public function accrue(Request $request, LeaveCredits $credits): RedirectResponse

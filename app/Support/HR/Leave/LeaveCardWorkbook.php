@@ -299,15 +299,14 @@ class LeaveCardWorkbook
      * Months whose balance isn't the last one plus earned minus used, within
      * a year (the year's brought-forward balance starts the chain; a
      * difference between December and the next year's brought-forward is a
-     * year-end adjustment on the card, not an error). Kept, but listed for
-     * HR to check against the paper card.
+     * year-end adjustment on the card, not an error).
      *
      * @param  array<int, array<string, mixed>>  $months  oldest first
-     * @return array<int, string>
+     * @return array<int, array{year: int, month: int, type: string, previous_month: int, earned: float, used: float, balance: float, expected: float}>
      */
-    private function chainWarnings(array $months): array
+    public function chainBreaks(array $months): array
     {
-        $warnings = [];
+        $breaks = [];
         $previous = null;
         foreach ($months as $month) {
             if ($month['month'] === 0) {
@@ -321,22 +320,40 @@ class LeaveCardWorkbook
                 if ($before === null || $balance === null || $month["{$key}_earned"] === null) {
                     continue;
                 }
-                $expected = $before + $month["{$key}_earned"] - ($month["{$key}_used"] ?? 0);
+                $used = (float) ($month["{$key}_used"] ?? 0);
+                $expected = $before + $month["{$key}_earned"] - $used;
                 if (abs($expected - $balance) > 0.01) {
-                    $warnings[] = sprintf(
-                        '%s, %s %d: the card shows %s, but last month\'s balance plus earned less used comes to %s (the card is %s %s).',
-                        $code,
-                        date('M', mktime(0, 0, 0, (int) $month['month'], 1)),
-                        $month['year'],
-                        number_format($balance, 3, '.', ''),
-                        number_format($expected, 3, '.', ''),
-                        number_format(abs($balance - $expected), 3, '.', ''),
-                        $balance > $expected ? 'higher' : 'lower',
-                    );
+                    $breaks[] = [
+                        'year' => (int) $month['year'], 'month' => (int) $month['month'], 'type' => $code,
+                        'previous_month' => (int) $previous['month'], 'earned' => (float) $month["{$key}_earned"], 'used' => $used,
+                        'balance' => (float) $balance, 'expected' => round($expected, 3),
+                    ];
                 }
             }
             $previous = $month;
         }
+
+        return $breaks;
+    }
+
+    /**
+     * The chain breaks as sentences, for the import preview.
+     *
+     * @param  array<int, array<string, mixed>>  $months  oldest first
+     * @return array<int, string>
+     */
+    private function chainWarnings(array $months): array
+    {
+        $warnings = array_map(fn (array $break) => sprintf(
+            '%s, %s %d: the card shows %s, but last month\'s balance plus earned less used comes to %s (the card is %s %s).',
+            $break['type'],
+            date('M', mktime(0, 0, 0, $break['month'], 1)),
+            $break['year'],
+            number_format($break['balance'], 3, '.', ''),
+            number_format($break['expected'], 3, '.', ''),
+            number_format(abs($break['balance'] - $break['expected']), 3, '.', ''),
+            $break['balance'] > $break['expected'] ? 'higher' : 'lower',
+        ), $this->chainBreaks($months));
 
         return count($warnings) > 3 ? [...array_slice($warnings, 0, 3), '…and '.(count($warnings) - 3).' more months on the card that do not add up.'] : $warnings;
     }

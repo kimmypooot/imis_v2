@@ -363,6 +363,7 @@ Route::middleware('auth')->group(function () {
     // own employee.
     Route::middleware('permission:leave.view,leave.manage')->group(function () {
         Route::get('admin/hr/leave', [LeaveCreditController::class, 'index'])->name('admin.hr.leave.index');
+        Route::get('admin/hr/leave/check', [LeaveCreditController::class, 'check'])->name('admin.hr.leave.check');
         Route::get('admin/hr/leave/types', [LeaveTypeController::class, 'index'])->name('admin.hr.leave.types');
         Route::get('admin/hr/leave/holidays', [HolidayController::class, 'index'])->name('admin.hr.leave.holidays');
         Route::get('admin/hr/leave/cto', [CtoCreditController::class, 'index'])->name('admin.hr.leave.cto');

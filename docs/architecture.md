@@ -6235,3 +6235,7 @@ leave module (HR-6).
 - **Notifications:** email is off by default for every kind.
 - **Tests:** `ScopedHolidaysAndFamilyVisitTest`, `CtoCertificatesTest`,
   `LeaveChargeTest`.
+
+### Leave card check
+
+`/admin/hr/leave/check` (Leave Cards → Check cards; `leave.view` or `leave.manage`, audited) lists what is inconsistent on saved leave cards, per employee and month, with the reason: a balance that is not last month's plus earned less used (the same rule as the import preview, `LeaveCardWorkbook::chainBreaks`), a month earning more than the type's monthly accrual, and a card whose last balance differs from the ledger's. Read-only; HR fixes each on the card. See `LeaveCardChecks`.
