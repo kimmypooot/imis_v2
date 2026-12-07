@@ -29,6 +29,7 @@ const props = defineProps({
     year: { type: Number, required: true },
     years: { type: Array, required: true },
     balances: { type: Array, required: true },
+    familyVisit: { type: Object, default: null },
     card: { type: Object, required: true },
     monthly: { type: Object, default: null },
     settings: { type: Object, required: true },
@@ -259,7 +260,7 @@ const field = 'mt-1 block w-full';
             </div>
         </Card>
 
-        <LeaveCard :year="year" :years="years" :balances="balances" :card="card" :monthly="monthly" :can-reverse="canManage" @year="changeYear" @reverse="openReverse" @correct="openCorrect" @correct-month="openCorrectMonth" />
+        <LeaveCard :year="year" :years="years" :balances="balances" :family-visit="familyVisit" :card="card" :monthly="monthly" :can-reverse="canManage" @year="changeYear" @reverse="openReverse" @correct="openCorrect" @correct-month="openCorrectMonth" />
     </div>
 
     <Modal :open="ctoOpen" title="Add a CTO certificate" icon="plus" tone="success" @close="ctoOpen = false">

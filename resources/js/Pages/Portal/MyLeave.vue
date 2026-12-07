@@ -24,6 +24,7 @@ defineProps({
     year: { type: Number, default: null },
     years: { type: Array, default: () => [] },
     balances: { type: Array, default: () => [] },
+    familyVisit: { type: Object, default: null },
     card: { type: Object, default: null },
     monthly: { type: Object, default: null },
     // Applications under way, newest first: the latest is tracked here.
@@ -59,7 +60,7 @@ const shortcuts = [
 
     <div v-if="hasRecord">
         <BusyRegion :busy="busy">
-            <LeaveCard plain :year="year" :years="years" :balances="balances" :card="card" :monthly="monthly" @year="changeYear">
+            <LeaveCard plain :year="year" :years="years" :balances="balances" :family-visit="familyVisit" :card="card" :monthly="monthly" @year="changeYear">
                 <p v-if="nextLeave" class="text-sm text-text">
                     Next approved leave:
                     <Link :href="`/leave/applications/${nextLeave.id}`" class="font-medium text-link hover:underline">{{ nextLeave.type_name }}, {{ nextLeave.dates_label }}</Link>

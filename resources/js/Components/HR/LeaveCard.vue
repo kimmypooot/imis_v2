@@ -18,6 +18,8 @@ const props = defineProps({
     year: { type: Number, required: true },
     years: { type: Array, required: true },
     balances: { type: Array, required: true },
+    // { name, left, limit } for those eligible for the Family Visit Privilege.
+    familyVisit: { type: Object, default: null },
     card: { type: Object, required: true },
     // The year laid out like the paper card (LeaveCredits::monthlyCard).
     monthly: { type: Object, default: null },
@@ -60,8 +62,7 @@ const forwardLabel = computed(() => `${props.plain ? 'Left over' : 'Brought forw
 const figure = (value) => (value === null || value === undefined ? '—' : days(value));
 // A month with nothing used shows a dash, so the real deductions stand out.
 const usedFigure = (value) => (!value ? '—' : days(value));
-const hasSystemMonths = computed(() => props.monthly?.months?.some((month) => month.source === 'ledger') ?? false);
-// Months the paper card doesn't cover ("system") show what is posted in the ledger: nothing is assumed,
+// Months not imported from the paper card ("system") show what is posted in the ledger: nothing is assumed,
 // so a month whose accrual hasn't run shows no earned figure.
 const isSystem = (month) => month.source === 'ledger';
 const total = (key, field) => props.monthly.months.reduce((sum, month) => sum + (month[key]?.[field] ?? 0), 0);
@@ -71,12 +72,17 @@ const total = (key, field) => props.monthly.months.reduce((sum, month) => sum + 
     <div class="space-y-3">
         <h2 v-if="plain" class="text-sm font-semibold text-text">Days you can still use</h2>
         <!-- On wide screens the cards share one row edge to edge (up to six), whatever their number. -->
-        <dl class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:[grid-template-columns:repeat(var(--cols),minmax(0,1fr))]" :style="{ '--cols': Math.min(Math.max(balances.length, 1), 6) }">
+        <dl class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:[grid-template-columns:repeat(var(--cols),minmax(0,1fr))]" :style="{ '--cols': Math.min(Math.max(balances.length + (familyVisit ? 1 : 0), 1), 6) }">
             <div v-for="balance in balances" :key="balance.type_id" class="relative overflow-hidden rounded-lg border border-border bg-surface p-4 transition-colors hover:border-primary/40">
                 <span class="absolute inset-x-0 top-0 h-0.5" :class="balance.balance > 0 ? 'bg-primary' : 'bg-border-strong'" aria-hidden="true" />
                 <dt class="text-xs font-medium text-text-muted" :title="balance.name">{{ plain ? balance.name : `${balance.code} · ${balance.name}` }}</dt>
                 <dd class="mt-1 flex items-baseline gap-1.5 text-2xl font-bold tabular-nums text-text">{{ days(plain ? balance.available : balance.balance) }}<span class="text-xs font-normal text-text-muted">days</span></dd>
                 <dd v-if="plain && balance.reserved > 0" class="mt-1 text-xs text-text-muted">You have {{ days(balance.balance) }}. {{ days(balance.reserved) }} reserved for leave you filed.</dd>
+            </div>
+            <div v-if="familyVisit" class="relative overflow-hidden rounded-lg border border-border bg-surface p-4">
+                <span class="absolute inset-x-0 top-0 h-0.5" :class="familyVisit.left > 0 ? 'bg-primary' : 'bg-border-strong'" aria-hidden="true" />
+                <dt class="text-xs font-medium text-text-muted">{{ familyVisit.name }}</dt>
+                <dd class="mt-1 flex items-baseline gap-1.5 text-2xl font-bold tabular-nums text-text">{{ familyVisit.left }}<span class="text-xs font-normal text-text-muted">of {{ familyVisit.limit }} days this month</span></dd>
             </div>
         </dl>
 
@@ -146,7 +152,6 @@ const total = (key, field) => props.monthly.months.reduce((sum, month) => sum + 
                             <tr v-for="month in monthly.months" :key="month.month">
                                 <td class="whitespace-nowrap py-2 pr-4 align-top">
                                     {{ month.label }}
-                                    <span v-if="month.source === 'ledger'" class="ml-1 text-xs text-text-muted">· {{ plain ? 'not yet on paper card' : 'system' }}</span>
                                     <div v-if="month.correction" class="text-xs text-warning-fg" :title="correctionNote(month.correction)">
                                         {{ month.entered ? 'Entered in IMIS' : 'Corrected' }}<span class="sr-only">. {{ correctionNote(month.correction) }}</span>
                                     </div>
@@ -183,14 +188,8 @@ const total = (key, field) => props.monthly.months.reduce((sum, month) => sum + 
                         </tfoot>
                     </table>
                 </div>
-                <p v-if="plain && hasSystemMonths" class="mt-3 text-xs text-text-muted">
-                    Months not yet on your paper leave card show what IMIS has recorded so far.
-                </p>
-                <p v-if="!plain && hasSystemMonths" class="mt-3 rounded-md border border-warning-border bg-warning-bg px-3 py-2 text-sm text-warning-fg" role="note">
-                    Months marked "system" are not on the paper leave card yet: their figures are what has been posted in IMIS. A month with no accrual posted shows nothing earned.
-                </p>
                 <p v-if="!plain" class="mt-3 text-xs text-text-muted">
-                    Months from the paper leave card are shown as HR recorded them. Months marked "system" are not on the card and show what has been posted in IMIS. Balances always come from the credit ledger. Used includes absences and undertime with pay.
+                    Imported months are shown as HR recorded them. Balances always come from the credit ledger. Used includes absences and undertime with pay.
                     Applications are listed where HR noted them on the card, which is not always the month the leave was taken.
                 </p>
             </template>

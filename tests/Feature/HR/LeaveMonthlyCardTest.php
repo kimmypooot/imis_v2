@@ -199,6 +199,16 @@ class LeaveMonthlyCardTest extends TestCase
         $this->assertSame(0, app(LeaveCredits::class)->accrueMonth(2026, 4)['card_managed']);
     }
 
+    public function test_the_card_shows_the_family_visit_privilege_to_those_eligible_only(): void
+    {
+        $ana = $this->employee();
+        $this->assertNull(app(LeaveCredits::class)->familyVisit($ana));
+
+        $ana->forceFill(['family_visit_eligible' => true])->save();
+
+        $this->assertSame(['name' => 'Family Visit Privilege', 'left' => 2.0, 'limit' => 2.0], app(LeaveCredits::class)->familyVisit($ana));
+    }
+
     public function test_an_imported_month_shows_hr_adjustments_but_not_the_carry_over_or_the_file_sync(): void
     {
         $ana = $this->employee();

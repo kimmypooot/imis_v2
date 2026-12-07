@@ -237,9 +237,37 @@ class LeaveCredits
             'year' => $year,
             'years' => $years,
             'balances' => $this->visibleBalances($employee),
+            'familyVisit' => $this->familyVisit($employee),
             'card' => $this->card($employee, $year),
             'monthly' => $this->monthlyCard($employee, $year),
         ];
+    }
+
+    /**
+     * The Family Visit Privilege has no credits to carry: a set number of
+     * days each month. What is left of this month's, for those marked
+     * eligible; null for everyone else.
+     *
+     * @return array{name: string, left: float, limit: float}|null
+     */
+    public function familyVisit(Employee $employee): ?array
+    {
+        if (! $employee->family_visit_eligible) {
+            return null;
+        }
+        $type = LeaveType::query()->active()->where('requires_family_visit', true)->whereNotNull('max_days_per_month')->first();
+        if (! $type) {
+            return null;
+        }
+
+        // Filed or taken, as the filing rule counts it.
+        $taken = (float) LeaveApplication::query()->holdingDays()
+            ->where('employee_id', $employee->id)->where('leave_type_id', $type->id)
+            ->whereYear('date_from', today()->year)->whereMonth('date_from', today()->month)
+            ->sum('days');
+        $limit = (float) $type->max_days_per_month;
+
+        return ['name' => $type->name, 'left' => max(0.0, $limit - $taken), 'limit' => $limit];
     }
 
     /**
