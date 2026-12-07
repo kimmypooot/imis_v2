@@ -78,7 +78,7 @@ class DtrWorkbook
     /** The agency logo (PNG bytes) drawn in the header, as on the printed form. */
     private ?string $logo = null;
 
-    /** The same logo faded to 12%, drawn behind the form(s) as the print does (null without the GD extension). */
+    /** The same logo faded to 6%, drawn behind the form(s) as the print does (null without the GD extension). */
     private ?string $watermark = null;
 
     /**
@@ -646,7 +646,7 @@ class DtrWorkbook
     }
 
     /**
-     * The logo at 12% opacity, like the print's watermark, or null when the
+     * The logo at 6% opacity, like the print's watermark, or null when the
      * GD extension is not there (the double form is then drawn without it).
      */
     private function fadedLogo(): ?string
@@ -673,7 +673,7 @@ class DtrWorkbook
             for ($x = 0; $x < imagesx($target); $x++) {
                 $color = imagecolorat($target, $x, $y);
                 $alpha = ($color >> 24) & 0x7F;
-                $faded = 127 - (int) round((127 - $alpha) * 0.12);
+                $faded = 127 - (int) round((127 - $alpha) * 0.06);
                 imagesetpixel($target, $x, $y, ($faded << 24) | ($color & 0xFFFFFF));
             }
         }

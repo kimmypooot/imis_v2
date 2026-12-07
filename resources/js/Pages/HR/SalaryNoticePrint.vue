@@ -1,4 +1,5 @@
 <script setup>
+import PrintBackButton from '../../Components/UI/PrintBackButton.vue';
 import { ref } from 'vue';
 import { Head } from '@inertiajs/vue3';
 
@@ -28,6 +29,7 @@ const print = () => window.print();
 
 <template>
     <Head :title="title" />
+    <PrintBackButton />
 
     <div class="sn-toolbar">
         <p>

@@ -109,7 +109,7 @@ const runYearStart = async () => {
 
     <PageHeader title="Leave Cards" :breadcrumbs="[{ label: 'Human Resources', href: '/admin/hr' }, { label: 'Leave Cards' }]">
         <template v-if="canManage" #actions>
-            <Button variant="secondary" href="/admin/hr/leave/sync" icon="refresh">Sync with the leave card file</Button>
+            <Button variant="secondary" href="/admin/hr/leave/sync" icon="upload">Import leave cards</Button>
         </template>
     </PageHeader>
 

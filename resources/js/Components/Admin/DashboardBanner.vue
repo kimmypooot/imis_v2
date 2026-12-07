@@ -37,13 +37,13 @@ onBeforeUnmount(() => window.clearInterval(clock));
     <section class="relative mb-3 overflow-hidden rounded-lg bg-brand px-6 py-6 text-white">
         <OrbitCircles />
 
-        <div class="relative z-10 flex flex-wrap items-center justify-between gap-4">
-            <div>
+        <div class="relative z-10 flex flex-col gap-5 lg:flex-row lg:items-end lg:gap-6">
+            <div class="min-w-0 flex-1">
                 <span class="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-xs font-semibold">
                     <Icon :name="badgeIcon" size="sm" />
                     {{ badge }}
                 </span>
-                <h1 class="mt-2 text-xl font-semibold sm:text-2xl">Welcome back, {{ user?.name }}!</h1>
+                <h1 class="mt-2 text-xl font-semibold sm:text-2xl">Welcome back, {{ user?.greeting || user?.name }}!</h1>
                 <p class="mt-1 flex flex-wrap items-center gap-2 text-sm text-white/80">
                     <Icon name="calendar" size="sm" />
                     {{ now.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' }) }}
@@ -64,17 +64,21 @@ onBeforeUnmount(() => window.clearInterval(clock));
                     </button>
                 </p>
             </div>
-            <div v-if="actions.length" class="flex flex-wrap gap-2">
-                <Link
-                    v-for="action in actions"
-                    :key="action.href"
-                    :href="action.href"
-                    class="inline-flex items-center gap-1.5 rounded-md bg-white/15 px-3 py-2 text-sm font-medium transition-colors hover:bg-white/25 focus:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring-on-dark"
-                >
-                    <Icon :name="action.icon" size="sm" />
-                    {{ action.label }}
-                </Link>
-            </div>
+            <nav v-if="actions.length" aria-label="Quick actions" class="shrink-0">
+                <ul class="grid grid-cols-3 gap-2 sm:grid-cols-6 lg:flex">
+                    <li v-for="action in actions" :key="action.href" class="min-w-0">
+                        <Link
+                            :href="action.href"
+                            class="group flex w-full flex-col items-center gap-1.5 rounded-md text-center text-xs leading-tight focus:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring-on-dark lg:w-[4.75rem]"
+                        >
+                            <span class="flex h-11 w-11 items-center justify-center rounded-full border border-white/25 bg-white/15 transition-colors group-hover:bg-white/25">
+                                <Icon :name="action.icon" />
+                            </span>
+                            {{ action.label }}
+                        </Link>
+                    </li>
+                </ul>
+            </nav>
         </div>
     </section>
 </template>

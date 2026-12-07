@@ -2,7 +2,7 @@
 import DatePicker from '@cscro8/ui/Components/Forms/DatePicker.vue';
 import InputLabel from '@cscro8/ui/Components/Forms/InputLabel.vue';
 import { computed, ref } from 'vue';
-import { Head, router, useForm } from '@inertiajs/vue3';
+import { Head, router, useForm, usePage } from '@inertiajs/vue3';
 import AdminLayout from '../../../../Layouts/AdminLayout.vue';
 import PageHeader from '@cscro8/ui/Components/UI/PageHeader.vue';
 import Card from '@cscro8/ui/Components/UI/Card.vue';
@@ -39,6 +39,10 @@ const props = defineProps({
     conversionTable: { type: Object, required: true },
     canManage: { type: Boolean, default: false },
 });
+
+// Nobody verifies or charges their own record, so those actions are not offered on it.
+const me = usePage().props.auth.user.id;
+const isOwn = (row) => row.user_id === me;
 
 // CSC Table IV, for reference: hidden until HR asks to see it.
 const showTable = ref(false);
@@ -84,24 +88,29 @@ const verifyAsHr = async (row) => {
     if (ok) router.post('/admin/hr/leave/tardiness/verify', { employee_id: row.employee_id, month: props.month }, { preserveScroll: true });
 };
 
-// Rows that need no decision: something to charge, nothing unverified, no workbook card.
-const readyCount = computed(() => props.rows.filter((row) => !row.deduction && row.minutes && !row.card_managed && !row.unverified_days).length);
+// Ticked rows narrow the sync; with none ticked it covers everyone.
+const selected = ref([]);
+const picked = computed(() => (selected.value.length ? props.rows.filter((row) => selected.value.includes(row.employee_id)) : props.rows));
+
+// Rows that need no decision: something to charge, nothing unverified, not already imported.
+const readyCount = computed(() => picked.value.filter((row) => !row.deduction && row.minutes && !row.card_managed && !row.unverified_days && !isOwn(row)).length);
 // Charged months whose DTR has changed since (an adjustment or a late import).
-const changedCount = computed(() => props.rows.filter((row) => row.deduction?.dtr_changed && !row.card_managed && !row.unverified_days).length);
-const workbookCount = computed(() => props.rows.filter((row) => row.card_managed && !row.deduction).length);
+const changedCount = computed(() => picked.value.filter((row) => row.deduction?.dtr_changed && !row.card_managed && !row.unverified_days && !isOwn(row)).length);
 const syncCount = computed(() => readyCount.value + changedCount.value);
-const syncWithDtr = async () => {
-    const parts = [
-        readyCount.value ? `charge ${plural(readyCount.value, 'employee')} to Vacation Leave` : null,
-        changedCount.value ? `re-charge ${plural(changedCount.value, 'employee')} whose DTR changed after they were charged` : null,
-    ].filter(Boolean);
-    const ok = await confirm({
-        title: `Sync ${props.label} with the DTR?`,
-        text: `This will ${parts.join(' and ')}. A re-charge reverses the old entry and posts the new total. Rows that need a decision stay in the list.`,
-        confirmText: 'Sync',
+// What the sync would take from leave: nobody's own row, and only as far as credits go.
+const syncRows = computed(() => picked.value.filter((row) => (!row.deduction || row.deduction.dtr_changed) && row.minutes && !row.card_managed && !row.unverified_days && !isOwn(row)));
+const syncDays = computed(() => syncRows.value.reduce((sum, row) => sum + (row.deduction ? row.days : row.days - row.without_pay), 0));
+// Reviewed in a table before anything is posted.
+const syncing = ref(false);
+const deducted = (row) => (row.deduction ? row.days : row.days - row.without_pay);
+const syncWithDtr = () =>
+    router.post('/admin/hr/leave/tardiness/sync', { month: props.month, employee_ids: selected.value }, {
+        preserveScroll: true,
+        onSuccess: () => {
+            selected.value = [];
+            syncing.value = false;
+        },
     });
-    if (ok) router.post('/admin/hr/leave/tardiness/sync', { month: props.month }, { preserveScroll: true });
-};
 
 const plural = (count, word) => `${count} ${word}${count === 1 ? '' : 's'}`;
 const absenceText = (row) =>
@@ -120,7 +129,7 @@ const columns = computed(() => [
     { key: 'time', label: 'Tardiness & undertime', sortable: false, export: false },
     { key: 'available', label: 'VL at month end', align: 'right', value: (row) => days(row.available) },
     { key: 'dtr_status', label: 'DTR', value: (row) => dtrStatus[row.dtr_status].label },
-    { key: 'charge', label: 'Charge', sortable: false, value: (row) => (row.deduction ? `Charged ${days(row.deduction.days)} to ${row.deduction.type}` : row.card_managed ? 'On the workbook' : 'Not charged') },
+    { key: 'charge', label: 'Charge', sortable: false, value: (row) => (row.deduction ? `Charged ${days(row.deduction.days)} to ${row.deduction.type}` : row.card_managed ? 'In imported balance' : 'Not charged') },
     ...(props.canManage ? [{ key: 'actions', label: '', sortable: false, export: false, align: 'right' }] : []),
     { key: 'late_minutes', label: 'Late', hidden: true, value: (row) => hm(row.late_minutes) },
     { key: 'undertime_minutes', label: 'Undertime', hidden: true, value: (row) => hm(row.undertime_minutes) },
@@ -201,13 +210,15 @@ const columns = computed(() => [
 
         <Card :title="`${label}: ${rows.length} ${rows.length === 1 ? 'employee' : 'employees'}`" icon="clock">
             <template v-if="canManage" #actions>
-                <Button icon="check" :disabled="!finished || !syncCount" @click="syncWithDtr">Sync with DTR ({{ syncCount }})</Button>
+                <Button icon="check" :disabled="!finished || !syncCount" @click="syncing = true">Sync {{ plural(syncCount, 'employee') }}<template v-if="syncCount"> · {{ days(syncDays) }} day</template></Button>
             </template>
             <p v-if="!finished" class="mb-3 text-sm text-warning-fg">This month has not ended yet. Figures are for review only; syncing opens when it ends.</p>
-            <p v-else-if="canManage && !syncCount" class="mb-3 text-sm text-text-muted">
-                Nothing to sync: {{ workbookCount ? `${plural(workbookCount, 'employee')} ${workbookCount === 1 ? 'is' : 'are'} already covered by HR's leave card workbook (record their tardiness there), and the rest ` : 'every row ' }}{{ workbookCount ? 'are' : 'is' }} already charged, has nothing to charge, or still has unverified days.
+            <p v-else-if="canManage && !syncCount && !selected.length" class="mb-3 text-sm text-text-muted">
+                Nothing to sync: every row is already charged, is in the imported balance, has nothing to charge, or still has unverified days.
             </p>
             <DataTable
+                v-model:selected="selected"
+                :selectable="canManage"
                 :columns="columns"
                 :rows="rows"
                 row-key="employee_id"
@@ -228,7 +239,8 @@ const columns = computed(() => [
                                     <span :class="day.verified ? 'text-success-fg' : 'text-warning-fg'">{{ day.verified ? 'Verified' : 'Not verified' }}</span>
                                 </li>
                             </ul>
-                            <ActionButton v-if="canManage && row.unverified_days" icon="check" :label="`Verify ${row.name}'s entered days as HR`" @click="verifyAsHr(row)" />
+                            <ActionButton v-if="canManage && row.unverified_days && !isOwn(row)" icon="check" :label="`Verify ${row.name}'s entered days as HR`" @click="verifyAsHr(row)" />
+                            <p v-if="canManage && isOwn(row)" class="text-text-muted">This is your own record: your supervisor or another HR officer has to verify and charge it.</p>
                         </div>
                         <div v-if="row.habitual.tardiness" class="mt-1 text-xs text-warning-fg">Possible habitual tardiness (CSC MC No. 23, s. 1998): {{ row.habitual.tardiness }}.</div>
                         <div v-if="row.habitual.undertime" class="mt-1 text-xs text-warning-fg">Possible habitual undertime (CSC MC No. 16, s. 2010): {{ row.habitual.undertime }}. A half-day absence counts: morning as tardiness, afternoon as undertime (MC No. 17, s. 2010).</div>
@@ -260,14 +272,14 @@ const columns = computed(() => [
                         <div class="mt-1 text-xs text-text-muted">{{ formatDateTime(row.deduction.posted_at) }}</div>
                         <div v-if="row.deduction.dtr_changed" class="mt-1 text-xs text-warning-fg">The DTR has changed since: now {{ hm(row.minutes) }}. Reverse and charge again to correct it.</div>
                     </template>
-                    <span v-else-if="row.card_managed" class="text-xs text-text-muted">HR's leave card workbook already covers {{ label }}: record it there.</span>
+                    <span v-else-if="row.card_managed" class="text-xs text-text-muted">Already included in the balance brought over from the imported leave card.</span>
                     <template v-else>
                         <span class="text-text-muted">Not charged</span>
-                        <div v-if="row.card_pending" class="mt-1 text-xs text-text-muted">The workbook does not reach {{ label }} yet: charged here, and settled when the workbook catches up.</div>
+                        <div v-if="row.minutes" class="mt-1 text-xs text-text">Will deduct {{ days(row.days - row.without_pay) }} day from VL</div>
                     </template>
                 </template>
                 <template #cell-actions="{ row }">
-                    <span class="inline-flex">
+                    <span v-if="!isOwn(row)" class="inline-flex">
                         <ActionButton v-if="row.deduction" icon="refresh" tone="danger" :label="`Reverse the charge for ${row.name}`" @click="openReverse(row)" />
                         <ActionButton v-else-if="finished && row.minutes && !row.card_managed" icon="plus" :label="`Charge ${row.name}`" @click="openCharge(row)" />
                     </span>
@@ -276,6 +288,42 @@ const columns = computed(() => [
             <p v-if="rows.length" class="mt-3 text-xs text-text-muted">All employees: {{ hm(total) }} of tardiness and undertime.</p>
         </Card>
     </div>
+
+    <Modal :open="syncing" :title="`Sync ${label} with the DTR?`" icon="check" tone="primary" size="lg" @close="syncing = false">
+        <div class="max-h-[55vh] overflow-auto">
+            <table class="data-table" data-sticky>
+                <caption class="sr-only">Leave to be deducted for {{ label }}</caption>
+                <thead>
+                    <tr>
+                        <th scope="col">Employee</th>
+                        <th scope="col" class="text-right">Late / undertime</th>
+                        <th scope="col" class="text-right">Days to deduct</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr v-for="row in syncRows" :key="row.employee_id">
+                        <td>
+                            {{ row.name }}
+                            <div v-if="row.deduction" class="text-xs text-warning-fg">Re-charge: replaces {{ days(row.deduction.days) }} to {{ row.deduction.type }}</div>
+                        </td>
+                        <td class="text-right whitespace-nowrap tabular-nums">{{ hm(row.minutes) }}</td>
+                        <td class="text-right tabular-nums">{{ days(deducted(row)) }}</td>
+                    </tr>
+                </tbody>
+                <tfoot>
+                    <tr class="font-semibold">
+                        <td colspan="2">Total, {{ plural(syncRows.length, 'employee') }}</td>
+                        <td class="text-right tabular-nums">{{ days(syncDays) }}</td>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+        <p class="mt-3 text-xs text-text-muted">Deducted from Vacation Leave; a re-charge reverses the old entry and uses the same leave type. Rows that need a decision stay in the list.</p>
+        <template #footer>
+            <Button variant="secondary" icon="close" @click="syncing = false">Cancel</Button>
+            <Button icon="check" @click="syncWithDtr">Sync</Button>
+        </template>
+    </Modal>
 
     <Modal :open="charging !== null" :title="charging ? `Charge ${charging.name}` : 'Charge'" icon="plus" tone="success" @close="charging = null">
         <form id="tardiness-charge-form" class="space-y-4" @submit.prevent="submitCharge">

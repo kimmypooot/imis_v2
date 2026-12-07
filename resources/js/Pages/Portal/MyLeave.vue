@@ -30,16 +30,17 @@ defineProps({
     inProgress: { type: Array, default: () => [] },
     // Compensatory Time Off left: hours and the soonest expiry (null when none).
     cto: { type: Object, default: null },
+    nextLeave: { type: Object, default: null },
 });
 
 const { busy, handlers } = useBusy();
 const changeYear = (value) => router.get('/my/leave', { year: value }, { preserveScroll: true, ...handlers });
 
 const shortcuts = [
-    { label: 'My applications', hint: 'Track and print what you filed', href: '/my/leave/applications', icon: 'clipboard' },
-    { label: 'Leave calendar', hint: 'Your leave, colleagues and holidays', href: '/my/leave/calendar', icon: 'calendar' },
-    { label: 'Monetization', hint: 'Convert leave credits to cash', href: '/my/leave/monetization', icon: 'database' },
-    { label: 'Flexible work', hint: 'Arrangements and weekly reports', href: '/my/flexible-work', icon: 'desktop' },
+    { label: 'My applications', href: '/my/leave/applications', icon: 'clipboard' },
+    { label: 'Leave calendar', href: '/my/leave/calendar', icon: 'calendar' },
+    { label: 'Monetization', href: '/my/leave/monetization', icon: 'database' },
+    { label: 'Flexible work', href: '/my/flexible-work', icon: 'desktop' },
 ];
 </script>
 
@@ -48,7 +49,7 @@ const shortcuts = [
 
     <PageHeader
         title="My Leave"
-        description="Your leave credits as HR keeps them. If something looks wrong, contact the Human Resource Division."
+        description="Your leave days as HR keeps them. If something looks wrong, contact the Human Resource Division."
         :breadcrumbs="[{ label: 'Home', href: '/dashboard' }, { label: 'My Leave' }]"
     >
         <template v-if="hasRecord" #actions>
@@ -56,44 +57,35 @@ const shortcuts = [
         </template>
     </PageHeader>
 
-    <div v-if="hasRecord" class="space-y-3">
-        <nav aria-label="Leave shortcuts" class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-            <Link
-                v-for="shortcut in shortcuts"
-                :key="shortcut.href"
-                :href="shortcut.href"
-                class="group flex items-center gap-3.5 rounded-lg border border-border bg-surface p-4 transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/40 focus:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
-            >
-                <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-info-bg text-link transition-transform duration-200 group-hover:scale-105" aria-hidden="true">
-                    <Icon :name="shortcut.icon" />
-                </span>
-                <span class="min-w-0 flex-1">
-                    <span class="block text-sm font-medium text-text">{{ shortcut.label }}</span>
-                    <span class="block text-xs text-text-muted">{{ shortcut.hint }}</span>
-                </span>
-                <Icon name="arrowRight" size="sm" class="shrink-0 text-text-muted transition-transform group-hover:translate-x-0.5 group-hover:text-link" />
-            </Link>
-        </nav>
-
-        <Card v-if="inProgress.length" title="Your latest application" icon="activity">
-            <template #actions>
-                <Link href="/my/leave/applications" class="text-sm font-medium text-link hover:underline">
-                    {{ inProgress.length > 1 ? `${inProgress.length - 1} more in progress` : 'All applications' }}
-                </Link>
-            </template>
-            <LeaveTracker :applications="inProgress.slice(0, 1)" />
-        </Card>
-
+    <div v-if="hasRecord">
         <BusyRegion :busy="busy">
-        <Card v-if="cto" title="Compensatory Time Off" icon="clock">
-            <p class="text-sm text-text">
-                You have <strong class="tabular-nums">{{ cto.remaining }}</strong> ({{ cto.days }} day{{ cto.days === 1 ? '' : 's' }}) of compensatory time off left.
-                The soonest of it expires on <strong>{{ formatCalendarDate(cto.expires_on) }}</strong>; unused credits lapse after their valid-until date. File it as Compensatory Time Off under your leave applications.
-            </p>
-        </Card>
+            <LeaveCard plain :year="year" :years="years" :balances="balances" :card="card" :monthly="monthly" @year="changeYear">
+                <p v-if="nextLeave" class="text-sm text-text">
+                    Next approved leave:
+                    <Link :href="`/leave/applications/${nextLeave.id}`" class="font-medium text-link hover:underline">{{ nextLeave.type_name }}, {{ nextLeave.dates_label }}</Link>
+                </p>
 
-        <LeaveCard :year="year" :years="years" :balances="balances" :card="card" :monthly="monthly" @year="changeYear" />
-    </BusyRegion>
+                <nav aria-label="Leave shortcuts" class="flex flex-wrap gap-2">
+                    <Button v-for="shortcut in shortcuts" :key="shortcut.href" variant="secondary" size="sm" :href="shortcut.href" :icon="shortcut.icon">{{ shortcut.label }}</Button>
+                </nav>
+
+                <Card v-if="inProgress.length" title="Your latest application" icon="activity">
+                    <template #actions>
+                        <Link href="/my/leave/applications" class="text-sm font-medium text-link hover:underline">
+                            {{ inProgress.length > 1 ? `${inProgress.length - 1} more in progress` : 'All applications' }}
+                        </Link>
+                    </template>
+                    <LeaveTracker :applications="inProgress.slice(0, 1)" />
+                </Card>
+
+                <Card v-if="cto" title="Compensatory Time Off" icon="clock">
+                    <p class="text-sm text-text">
+                        You have <strong class="tabular-nums">{{ cto.remaining }}</strong> ({{ cto.days }} day{{ cto.days === 1 ? '' : 's' }}) left.
+                        Some of it expires on <strong>{{ formatCalendarDate(cto.expires_on) }}</strong>, so use it before then. To use it, file leave and choose Compensatory Time Off.
+                    </p>
+                </Card>
+            </LeaveCard>
+        </BusyRegion>
     </div>
     <Card v-else>
         <EmptyState

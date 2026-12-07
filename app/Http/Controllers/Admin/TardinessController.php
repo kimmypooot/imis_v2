@@ -80,14 +80,19 @@ class TardinessController extends Controller
     {
         abort_unless($request->user()->can('manage', LeaveType::class), 403);
 
-        $data = $request->validate(['month' => ['required', 'string', 'regex:/^\d{4}-(0[1-9]|1[0-2])$/']]);
+        $data = $request->validate([
+            'month' => ['required', 'string', 'regex:/^\d{4}-(0[1-9]|1[0-2])$/'],
+            // The ticked rows; none means everyone.
+            'employee_ids' => ['sometimes', 'array'],
+            'employee_ids.*' => ['integer'],
+        ]);
         $month = Carbon::createFromFormat('!Y-m', $data['month']);
 
         if (! $month->copy()->endOfMonth()->startOfDay()->lt(today())) {
             return back()->withErrors(['month' => 'A month can be synced once it has ended.']);
         }
 
-        $result = $deductions->sync($month, $request->user(), fn (Employee $employee) => $request->user()->can('manageLeave', $employee));
+        $result = $deductions->sync($month, $request->user(), fn (Employee $employee) => $request->user()->can('manageLeave', $employee), $data['employee_ids'] ?? []);
 
         if (! $result['posted'] && ! $result['updated']) {
             return back()->with('status', $result['left']

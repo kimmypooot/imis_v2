@@ -53,7 +53,7 @@ class LeaveCardCatchUp extends Command
             if ($employee->isSeparated()) {
                 continue;
             }
-            if ($employee->leaveCardMonths()->exists()) {
+            if ($employee->leaveCardMonths()->where('entered_in_imis', false)->exists()) {
                 $skipped++;
 
                 continue;

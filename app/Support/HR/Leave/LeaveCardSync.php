@@ -3,6 +3,7 @@
 namespace App\Support\HR\Leave;
 
 use App\Enums\LedgerEntryKind;
+use App\Models\LeaveCardMonth;
 use App\Models\LeaveLedgerEntry;
 use App\Models\LeaveType;
 use App\Models\User;
@@ -13,8 +14,8 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Brings IMIS in line with HR's leave card workbook, which stays the master
- * file: one-way, workbook to IMIS.
+ * The one-time import of a person's Excel leave card into IMIS. Once their
+ * card is in, IMIS keeps the record: they are skipped by later uploads.
  *
  * For each person on the workbook it (1) refreshes the monthly card
  * history and (2) compares the Vacation and Sick Leave balance the card
@@ -22,8 +23,8 @@ use Illuminate\Support\Facades\DB;
  * difference is posted as one visible entry dated that month-end (an
  * "Opening balance" when the person has no entries of that type yet,
  * otherwise an "Adjustment"), so the ledger stays append-only and every
- * correction can be seen, and reversed, on the leave card. Nothing is
- * posted when the two already agree, so syncing again is safe.
+ * correction can be seen, and reversed, on the leave card. nothing is
+ * posted when the two already agree.
  */
 class LeaveCardSync
 {
@@ -44,7 +45,14 @@ class LeaveCardSync
     {
         $types = LeaveType::query()->whereIn('code', ['VL', 'SL'])->get()->keyBy('code');
 
-        return $this->workbook->history($this->workbook->read($path))->map(function (array $row) use ($types) {
+        $imported = LeaveCardMonth::importedThrough();
+
+        return $this->workbook->history($this->workbook->read($path))->map(function (array $row) use ($types, $imported) {
+            if ($row['ready'] && $imported->has($row['employee']->id)) {
+                $row['ready'] = false;
+                $row['errors'] = ['Already imported. Correct their leave card in IMIS instead.'];
+            }
+
             if (! $row['ready']) {
                 return $row + ['sync' => null];
             }

@@ -107,15 +107,15 @@ class AgeAndService
         $kept = match ($view) {
             'birthdays_month' => $rows->filter(fn (array $row) => $row['birthday'] && (int) substr($row['birthday'], 5, 2) === $this->today->month)
                 ->sortBy([fn ($a, $b) => substr($a['birthday'], 8) <=> substr($b['birthday'], 8), ['list_name', 'asc']]),
-            'birthdays_30' => $rows->filter(fn (array $row) => $row['birthday_in_days'] !== null && $row['birthday_in_days'] <= 30)
+            'birthdays_30' => $rows->filter(fn (array $row) => $row['status_key'] === EmploymentStatus::Permanent->value && $row['birthday_in_days'] !== null && $row['birthday_in_days'] <= 30)
                 ->sortBy([['birthday_in_days', 'asc'], ['list_name', 'asc']]),
-            // Reaching 60 or 65 within 12 months, or already past 65.
-            'retiring_12' => $rows->filter(fn (array $row) => $row['compulsory_retirement'] && (
+            // Permanent staff reaching 60 or 65 within 12 months, or already past 65.
+            'retiring_12' => $rows->filter(fn (array $row) => $row['status_key'] === EmploymentStatus::Permanent->value && $row['compulsory_retirement'] && (
                 $row['compulsory_retirement'] <= $soon || ($row['optional_retirement'] > $today && $row['optional_retirement'] <= $soon)
             ))->sortBy('compulsory_retirement'),
-            'retirement_age' => $rows->filter(fn (array $row) => $row['covered'] && $row['age'] !== null && $row['age'] >= self::OPTIONAL_RETIREMENT_AGE)
+            'retirement_age' => $rows->filter(fn (array $row) => $row['status_key'] === EmploymentStatus::Permanent->value && $row['age'] !== null && $row['age'] >= self::OPTIONAL_RETIREMENT_AGE)
                 ->sortBy([['age', 'desc'], ['list_name', 'asc']]),
-            'loyalty_year' => $byName($rows->filter(fn (array $row) => $row['award_this_year'] !== null)),
+            'loyalty_year' => $byName($rows->filter(fn (array $row) => $row['status_key'] === EmploymentStatus::Permanent->value && $row['award_this_year'] !== null)),
             default => $byName($rows),
         };
 

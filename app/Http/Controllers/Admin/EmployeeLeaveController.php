@@ -152,6 +152,25 @@ class EmployeeLeaveController extends Controller
         return back()->with('status', 'The leave card month was corrected.');
     }
 
+    public function storeMonth(Request $request, Employee $employee, LeaveCredits $credits): RedirectResponse
+    {
+        $this->authorize('manageLeave', $employee);
+
+        $data = $request->validate([
+            'year' => ['required', 'integer', 'between:1990,'.today()->year],
+            'month' => ['required', 'integer', 'between:1,12'],
+            ...$credits->monthCorrectionRules(),
+        ]);
+        $row = $credits->enterMonth($employee, (int) $data['year'], (int) $data['month'], $data, $request->user());
+
+        $label = Carbon::create($row->year, $row->month, 1)->format('F Y');
+        $this->audit()->record(AuditEvent::LeaveCardMonthCorrected, "Entered {$label} on the leave card of {$employee->user->name}", $row, [
+            'year' => $row->year, 'month' => $row->month, 'reason' => $row->correction_reason,
+        ]);
+
+        return back()->with('status', 'The leave card month was saved.');
+    }
+
     public function updateSettings(Request $request, Employee $employee, LeaveCredits $credits): RedirectResponse
     {
         $this->authorize('manageLeave', $employee);

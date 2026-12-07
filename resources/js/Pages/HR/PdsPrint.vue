@@ -1,4 +1,5 @@
 <script setup>
+import PrintBackButton from '../../Components/UI/PrintBackButton.vue';
 import { nextTick, onMounted } from 'vue';
 import { Head, Link } from '@inertiajs/vue3';
 import { formatDateTime } from '../../Utils/datetime';
@@ -146,6 +147,7 @@ const print = () => window.print();
 
 <template>
     <Head title="Personal Data Sheet — print" />
+    <PrintBackButton />
 
     <div class="pds-toolbar">
         <div>

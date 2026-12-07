@@ -465,6 +465,7 @@ Route::middleware('auth')->group(function () {
         Route::post('admin/hr/employees/{employee}/leave/cto/{certificate}/void', [EmployeeLeaveController::class, 'voidCto'])->name('admin.hr.employees.leave.cto.void');
         Route::post('admin/hr/employees/{employee}/leave/entries/{entry}/reverse', [EmployeeLeaveController::class, 'reverse'])->name('admin.hr.employees.leave.reverse');
         Route::post('admin/hr/employees/{employee}/leave/entries/{entry}/correct', [EmployeeLeaveController::class, 'correct'])->name('admin.hr.employees.leave.correct');
+        Route::post('admin/hr/employees/{employee}/leave/card-months', [EmployeeLeaveController::class, 'storeMonth'])->name('admin.hr.employees.leave.card-months.store');
         Route::put('admin/hr/employees/{employee}/leave/card-months/{cardMonth}', [EmployeeLeaveController::class, 'correctMonth'])->name('admin.hr.employees.leave.card-months.correct');
         Route::put('admin/hr/employees/{employee}/leave/settings', [EmployeeLeaveController::class, 'updateSettings'])->name('admin.hr.employees.leave.settings');
     });

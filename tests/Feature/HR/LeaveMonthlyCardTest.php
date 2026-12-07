@@ -89,7 +89,7 @@ class LeaveMonthlyCardTest extends TestCase
         // The balance as of February 28 was carried into the ledger; March accrues and VL is taken.
         $this->ledger($ana, $vl, LedgerEntryKind::Opening, 12.25, '2026-02-28');
         $this->ledger($ana, $sl, LedgerEntryKind::Opening, 22.5, '2026-02-28');
-        // (HR posts March by hand: the automatic run leaves people with an imported card alone.)
+        // March is after the card, so it accrues.
         $this->ledger($ana, $vl, LedgerEntryKind::Accrual, 1.25, '2026-03-31');
         $this->ledger($ana, $sl, LedgerEntryKind::Accrual, 1.25, '2026-03-31');
         $this->ledger($ana, $vl, LedgerEntryKind::Deduction, -2.0, '2026-03-12', 'VL 2 March 11-12, 2026');
@@ -105,23 +105,17 @@ class LeaveMonthlyCardTest extends TestCase
         $this->assertStringContainsString('VL 2 March 11-12, 2026', $march['applications']);
     }
 
-    public function test_the_automatic_accrual_leaves_people_with_an_imported_card_alone(): void
+    public function test_accrual_skips_months_on_the_imported_card_and_continues_after_it(): void
     {
         $carded = $this->employee();
-        $plain = $this->employee();
-        LeaveCardMonth::factory()->for($carded)->create(['year' => 2026, 'month' => 1]);
+        LeaveCardMonth::factory()->for($carded)->create(['year' => 2026, 'month' => 3]);
         $credits = app(LeaveCredits::class);
 
-        $result = $credits->accrueMonth(2026, 3);
+        $this->assertSame(1, $credits->accrueMonth(2026, 3)['card_managed']);
+        $this->assertSame(0, $carded->leaveLedger()->count());
 
-        // A month the workbook leaves blank stays blank: nothing is filled in with 1.25.
-        $this->assertSame(1, $result['card_managed']);
-        $this->assertSame(0, $carded->leaveLedger()->count());
-        // Everyone else accrues as before.
-        $this->assertGreaterThan(0, $plain->leaveLedger()->where('kind', LedgerEntryKind::Accrual)->count());
-        // Asking for that person by name doesn't change it.
-        $this->assertSame(1, $credits->accrueMonth(2026, 4, null, [$carded->id])['card_managed']);
-        $this->assertSame(0, $carded->leaveLedger()->count());
+        $this->assertSame(0, $credits->accrueMonth(2026, 4)['card_managed']);
+        $this->assertGreaterThan(0, $carded->leaveLedger()->where('kind', LedgerEntryKind::Accrual)->count());
     }
 
     public function test_a_person_with_no_card_history_or_entries_has_an_empty_monthly_card(): void
@@ -180,6 +174,29 @@ class LeaveMonthlyCardTest extends TestCase
         $other = $this->employee();
         $this->actingAs($hr)->put("/admin/hr/employees/{$other->id}/leave/card-months/{$january->id}", ['vl_used' => 0, 'reason' => 'Wrong person'])->assertNotFound();
         $this->actingAs($ana->user)->put("{$url}/{$january->id}", ['vl_used' => 0, 'reason' => 'Mine'])->assertForbidden();
+    }
+
+    public function test_hr_types_in_a_system_month_without_changing_balances_or_stopping_accrual(): void
+    {
+        $this->travelTo('2026-05-10');
+        $ana = $this->employee();
+        $vl = LeaveType::query()->where('code', 'VL')->first();
+        $this->ledger($ana, $vl, LedgerEntryKind::Deduction, -2.0, '2026-03-12', 'VL March 11-12');
+        $url = "/admin/hr/employees/{$ana->id}/leave/card-months";
+        $data = ['year' => 2026, 'month' => 3, 'vl_earned' => 1.25, 'vl_used' => 2, 'vl_balance' => 9.25, 'reason' => 'Per the paper card'];
+
+        $this->actingAs($ana->user)->post($url, $data)->assertForbidden();
+        $hr = $this->hr();
+        $this->actingAs($hr)->post($url, $data)->assertSessionHasNoErrors();
+        $this->actingAs($hr)->post($url, $data)->assertSessionHasErrors('reason');
+
+        $march = app(LeaveCredits::class)->monthlyCard($ana, 2026)['months'][0];
+        $this->assertSame('card', $march['source']);
+        $this->assertTrue($march['entered']);
+        $this->assertSame(9.25, $march['vl']['balance']);
+        $this->assertSame('VL: VL March 11-12', $march['applications']);
+        $this->assertSame(1, $ana->leaveLedger()->count());
+        $this->assertSame(0, app(LeaveCredits::class)->accrueMonth(2026, 4)['card_managed']);
     }
 
     public function test_an_imported_month_shows_hr_adjustments_but_not_the_carry_over_or_the_file_sync(): void

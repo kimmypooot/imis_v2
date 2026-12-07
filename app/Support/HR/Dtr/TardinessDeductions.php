@@ -9,6 +9,7 @@ use App\Models\DtrLeaveDeduction;
 use App\Models\DtrSignatory;
 use App\Models\DtrSignature;
 use App\Models\Employee;
+use App\Models\LeaveCardMonth;
 use App\Models\LeaveType;
 use App\Models\User;
 use App\Notifications\HrUpdate;
@@ -39,14 +40,8 @@ use Illuminate\Validation\ValidationException;
  * - HR reviews, then posts. A month is charged once; reversing the charge
  *   frees it to be charged again. The deduction is dated the last day of
  *   the month.
- * - Employees whose leave card comes from HR's workbook (`leave_card_months`)
- *   are charged only for months the workbook has not reached yet. The
- *   workbook stays the master: each sync brings the ledger back to the
- *   card's last month, so a charge made for a month the card already covers
- *   would be undone (the workbook has its own tardiness there). A charge for
- *   a later month is a pending one: it keeps the balance honest meanwhile,
- *   and when the workbook reaches that month the sync settles the difference
- *   (the workbook's figure wins, so nothing is doubled).
+ * - Months up to an employee's last imported leave card month are not
+ *   charged: they are already in the balance brought over.
  */
 class TardinessDeductions
 {
@@ -70,7 +65,7 @@ class TardinessDeductions
         $from = $month->copy()->startOfMonth();
         $to = $month->copy()->endOfMonth()->startOfDay();
         $vacation = LeaveType::query()->where('code', 'VL')->first();
-        $cardThrough = $this->cardThrough();
+        $cardThrough = LeaveCardMonth::importedThrough();
         $key = $from->year * 100 + $from->month;
 
         $employees = Employee::query()->with('user')
@@ -109,6 +104,7 @@ class TardinessDeductions
                     'employee_id' => $employee->id,
                     // Whether the employee generated their DTR for the month: generated, changed (since), or not_generated.
                     'dtr_status' => $generated[$employee->id] ?? 'not_generated',
+                    'user_id' => $employee->user_id,
                     'name' => $employee->user->name,
                     'photo_url' => $employee->user->profile_photo_url,
                     'biometric_id' => $employee->biometric_id,
@@ -118,10 +114,8 @@ class TardinessDeductions
                     'days' => $days,
                     'absences' => $totals['absences'],
                     'half_day_absences' => $totals['half_day_absences'],
-                    // The workbook already covers this month: its own tardiness is there.
+                    // Already in the balance brought over from the imported card.
                     'card_managed' => $cardThrough->has($employee->id) && $cardThrough[$employee->id] >= $key,
-                    // The workbook doesn't reach this month yet: charged here until it does.
-                    'card_pending' => $cardThrough->has($employee->id) && $cardThrough[$employee->id] < $key,
                     'entered_days' => $entered->map(fn (array $day) => [
                         'date' => $day['date'],
                         'time_in' => $day['adjustment']['time_in'],
@@ -180,11 +174,10 @@ class TardinessDeductions
             // One change at a time per employee, so two requests cannot both pass the checks below.
             Employee::query()->whereKey($employee->id)->lockForUpdate()->first();
 
-            $through = $this->cardThrough()->get($employee->id);
+            $through = LeaveCardMonth::importedThrough()->get($employee->id);
             if ($through !== null && $through >= $from->year * 100 + $from->month) {
-                throw ValidationException::withMessages(['month' => 'HR\'s leave card workbook already covers '.$label.' for this employee. Record their tardiness and undertime there, so a sync does not undo or double it.']);
+                throw ValidationException::withMessages(['month' => $label.' is already included in the balance brought over from the imported leave card.']);
             }
-            $pending = $through !== null;
             if ($this->active($employee, $from)) {
                 throw ValidationException::withMessages(['month' => 'This month is already charged. Reverse the charge first to post it again.']);
             }
@@ -215,7 +208,7 @@ class TardinessDeductions
             $entry = $charged > 0
                 ? $this->credits->deductLeave($employee, $type, $charged, $to, sprintf(
                     'Tardiness and undertime, %s (%s = %s day, CSC Table IV)%s',
-                    $label, $hours, number_format($days, 3), ($withoutPay > 0 ? '; '.number_format($withoutPay, 3).' day without pay, credits used up' : '').($pending ? '; pending the leave card file' : '')), $actor)
+                    $label, $hours, number_format($days, 3), ($withoutPay > 0 ? '; '.number_format($withoutPay, 3).' day without pay, credits used up' : '')), $actor)
                 : null;
 
             return DtrLeaveDeduction::query()->create([
@@ -309,18 +302,19 @@ class TardinessDeductions
     /**
      * Charges every row that is ready to Vacation Leave: the month has ended,
      * there is something to charge, nothing is waiting for verification, and
-     * the leave card isn't HR's workbook. Anything that needs a decision is
+     * the month isn't in an imported card. Anything that needs a decision is
      * left in the list.
      *
      * @param  callable(Employee): bool  $mayCharge
+     * @param  array<int, int>  $only  limit to these employees (none: everyone)
      * @return array{posted: int, left: int}
      */
-    public function postReviewed(Carbon $month, User $actor, callable $mayCharge): array
+    public function postReviewed(Carbon $month, User $actor, callable $mayCharge, array $only = []): array
     {
         $posted = 0;
         $left = 0;
 
-        foreach ($this->forMonth($month) as $row) {
+        foreach ($this->rowsFor($month, $only) as $row) {
             if ($row['deduction'] || $row['minutes'] === 0 || $row['card_managed']) {
                 continue;
             }
@@ -348,18 +342,19 @@ class TardinessDeductions
      * ended: charges what is ready (see postReviewed) and re-charges a
      * posted month whose DTR changed since (an adjustment or a late biometric
      * import) — the old charge is reversed and the new total posted to the
-     * same leave type. Rows needing a decision (unverified days, a workbook
-     * card, someone the actor may not charge) are left alone.
+     * same leave type. Rows needing a decision (unverified days, an imported
+     * month, someone the actor may not charge) are left alone.
      *
      * @param  callable(Employee): bool  $mayCharge
+     * @param  array<int, int>  $only  limit to these employees (none: everyone)
      * @return array{posted: int, updated: int, left: int}
      */
-    public function sync(Carbon $month, User $actor, callable $mayCharge): array
+    public function sync(Carbon $month, User $actor, callable $mayCharge, array $only = []): array
     {
         $updated = 0;
         $left = 0;
 
-        foreach ($this->forMonth($month) as $row) {
+        foreach ($this->rowsFor($month, $only) as $row) {
             if (! $row['deduction'] || ! $row['deduction']['dtr_changed'] || $row['card_managed']) {
                 continue;
             }
@@ -384,9 +379,17 @@ class TardinessDeductions
             }
         }
 
-        $new = $this->postReviewed($month, $actor, $mayCharge);
+        $new = $this->postReviewed($month, $actor, $mayCharge, $only);
 
         return ['posted' => $new['posted'], 'updated' => $updated, 'left' => $left + $new['left']];
+    }
+
+    /** @param  array<int, int>  $only */
+    private function rowsFor(Carbon $month, array $only): Collection
+    {
+        $rows = $this->forMonth($month);
+
+        return $only === [] ? $rows : $rows->whereIn('employee_id', $only);
     }
 
     public function reverse(DtrLeaveDeduction $deduction, string $reason, User $actor): void
@@ -449,22 +452,6 @@ class TardinessDeductions
 
             return 'generated';
         })->all();
-    }
-
-    /**
-     * The last month (as year*100+month) each workbook-managed employee's
-     * card reaches. A year's brought-forward row (month 0) counts as the end
-     * of the year before.
-     *
-     * @return Collection<int, int> employee id => last month covered
-     */
-    private function cardThrough(): Collection
-    {
-        return DB::table('leave_card_months')
-            ->selectRaw('employee_id, max(year * 100 + month) as through')
-            ->groupBy('employee_id')
-            ->pluck('through', 'employee_id')
-            ->map(fn ($value) => (int) $value);
     }
 
     private function active(Employee $employee, Carbon $from): ?DtrLeaveDeduction

@@ -12,7 +12,7 @@ import { formatCalendarDate, formatDateTime } from '../../Utils/datetime';
  * first, each line with the running balance of its type (balances brought
  * forward from the year before). Shared by HR's page and "My Leave". With
  * `canReverse` (HR), ledger lines offer correct and reverse actions, and
- * months imported from the leave card file can be corrected.
+ * months on the card can be corrected and "system" months typed in.
  */
 const props = defineProps({
     year: { type: Number, required: true },
@@ -22,6 +22,8 @@ const props = defineProps({
     // The year laid out like the paper card (LeaveCredits::monthlyCard).
     monthly: { type: Object, default: null },
     canReverse: { type: Boolean, default: false },
+    // The employee's own view: everyday words, and days reserved by open applications taken off.
+    plain: { type: Boolean, default: false },
 });
 
 const emit = defineEmits(['year', 'reverse', 'correct', 'correct-month']);
@@ -51,35 +53,39 @@ const hasMonthly = computed(() => (props.monthly?.months?.length ?? 0) > 0);
 const view = ref('monthly');
 const showing = computed(() => (hasMonthly.value ? view.value : 'ledger'));
 const views = [
-    { value: 'monthly', label: 'Monthly card' },
-    { value: 'ledger', label: 'Ledger' },
+    { value: 'monthly', label: props.plain ? 'By month' : 'Monthly card' },
+    { value: 'ledger', label: props.plain ? 'All entries' : 'Ledger' },
 ];
+const forwardLabel = computed(() => `${props.plain ? 'Left over' : 'Brought forward'} from ${props.year - 1}`);
 const figure = (value) => (value === null || value === undefined ? '—' : days(value));
 // A month with nothing used shows a dash, so the real deductions stand out.
 const usedFigure = (value) => (!value ? '—' : days(value));
 const hasSystemMonths = computed(() => props.monthly?.months?.some((month) => month.source === 'ledger') ?? false);
-// Months the paper card doesn't cover ("system") leave earned and the balance blank: figures worked
-// out from the ledger, like an assumed 1.250 earned, are not put on the card. What was really taken
-// (leave approved in IMIS, monetization) and its notes are shown, so an approval is never missing.
+// Months the paper card doesn't cover ("system") show what is posted in the ledger: nothing is assumed,
+// so a month whose accrual hasn't run shows no earned figure.
 const isSystem = (month) => month.source === 'ledger';
-const total = (key, field) => props.monthly.months.reduce((sum, month) => sum + (isSystem(month) && field !== 'used' ? 0 : month[key]?.[field] ?? 0), 0);
+const total = (key, field) => props.monthly.months.reduce((sum, month) => sum + (month[key]?.[field] ?? 0), 0);
 </script>
 
 <template>
     <div class="space-y-3">
+        <h2 v-if="plain" class="text-sm font-semibold text-text">Days you can still use</h2>
         <!-- On wide screens the cards share one row edge to edge (up to six), whatever their number. -->
         <dl class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:[grid-template-columns:repeat(var(--cols),minmax(0,1fr))]" :style="{ '--cols': Math.min(Math.max(balances.length, 1), 6) }">
             <div v-for="balance in balances" :key="balance.type_id" class="relative overflow-hidden rounded-lg border border-border bg-surface p-4 transition-colors hover:border-primary/40">
                 <span class="absolute inset-x-0 top-0 h-0.5" :class="balance.balance > 0 ? 'bg-primary' : 'bg-border-strong'" aria-hidden="true" />
-                <dt class="text-xs font-medium text-text-muted" :title="balance.name">{{ balance.code }} · {{ balance.name }}</dt>
-                <dd class="mt-1 flex items-baseline gap-1.5 text-2xl font-bold tabular-nums text-text">{{ days(balance.balance) }}<span class="text-xs font-normal text-text-muted">days</span></dd>
+                <dt class="text-xs font-medium text-text-muted" :title="balance.name">{{ plain ? balance.name : `${balance.code} · ${balance.name}` }}</dt>
+                <dd class="mt-1 flex items-baseline gap-1.5 text-2xl font-bold tabular-nums text-text">{{ days(plain ? balance.available : balance.balance) }}<span class="text-xs font-normal text-text-muted">days</span></dd>
+                <dd v-if="plain && balance.reserved > 0" class="mt-1 text-xs text-text-muted">You have {{ days(balance.balance) }}. {{ days(balance.reserved) }} reserved for leave you filed.</dd>
             </div>
         </dl>
 
+        <slot />
+
         <Card
-            :title="`Leave card — ${year}`"
+            :title="plain ? `Leave record, ${year}` : `Leave card — ${year}`"
             icon="clipboard"
-            :description="showing === 'monthly' ? 'Month by month, as on the paper leave card: Vacation and Sick Leave earned, used and left.' : 'Every credit and deduction, with the running balance of its leave type.'"
+            :description="showing === 'monthly' ? 'Month by month, as on the paper leave card: Vacation and Sick Leave earned, used and left.' : plain ? 'Every day added or used, and what was left after each.' : 'Every credit and deduction, with the running balance of its leave type.'"
         >
             <template #actions>
                 <FilterButtons v-if="hasMonthly" :model-value="showing" variant="segmented" label="Card view" :options="views" @update:model-value="(value) => (view = value)" />
@@ -123,7 +129,7 @@ const total = (key, field) => props.monthly.months.reduce((sum, month) => sum + 
                         <tbody class="divide-y divide-border">
                             <tr v-if="monthly.forward">
                                 <td class="py-2 pr-4 align-top font-medium" colspan="2">
-                                    Balance brought forward from {{ year - 1 }}
+                                    {{ plain ? forwardLabel : `Balance brought forward from ${year - 1}` }}
                                     <div v-if="monthly.forward.correction" class="text-xs font-normal text-warning-fg" :title="correctionNote(monthly.forward.correction)">
                                         Corrected<span class="sr-only">. {{ correctionNote(monthly.forward.correction) }}</span>
                                     </div>
@@ -140,26 +146,26 @@ const total = (key, field) => props.monthly.months.reduce((sum, month) => sum + 
                             <tr v-for="month in monthly.months" :key="month.month">
                                 <td class="whitespace-nowrap py-2 pr-4 align-top">
                                     {{ month.label }}
-                                    <span v-if="month.source === 'ledger'" class="ml-1 text-xs text-text-muted">· system</span>
+                                    <span v-if="month.source === 'ledger'" class="ml-1 text-xs text-text-muted">· {{ plain ? 'not yet on paper card' : 'system' }}</span>
                                     <div v-if="month.correction" class="text-xs text-warning-fg" :title="correctionNote(month.correction)">
-                                        Corrected<span class="sr-only">. {{ correctionNote(month.correction) }}</span>
+                                        {{ month.entered ? 'Entered in IMIS' : 'Corrected' }}<span class="sr-only">. {{ correctionNote(month.correction) }}</span>
                                     </div>
                                 </td>
                                 <td class="py-2 pr-4 align-top text-text-muted">{{ month.particulars }}</td>
                                 <template v-for="group in ['vl', 'sl']" :key="group">
-                                    <td class="border-l border-border px-3 py-2 text-right align-top tabular-nums">{{ isSystem(month) ? '' : figure(month[group].earned) }}</td>
+                                    <td class="border-l border-border px-3 py-2 text-right align-top tabular-nums">{{ isSystem(month) ? usedFigure(month[group].earned) : figure(month[group].earned) }}</td>
                                     <td class="px-3 py-2 text-right align-top tabular-nums" :class="month[group].used > 0 ? 'text-danger-fg' : 'text-text-muted'">{{ usedFigure(month[group].used) }}</td>
                                     <td class="px-3 py-2 text-right align-top font-medium tabular-nums">
-                                        <template v-if="!isSystem(month)">{{ figure(month[group].balance) }}</template>
+                                        {{ figure(month[group].balance) }}
                                         <div v-if="month[group].adjusted && month.source === 'card'" class="text-xs font-normal text-text-muted" title="Posted by HR in IMIS; not in the card's balance, but in today's balances">
                                             {{ signed(month[group].adjusted) }} adjusted in IMIS
                                         </div>
-                                        <div v-else-if="month[group].adjusted && !isSystem(month)" class="text-xs font-normal text-text-muted">{{ signed(month[group].adjusted) }} adjusted</div>
+                                        <div v-else-if="month[group].adjusted" class="text-xs font-normal text-text-muted">{{ signed(month[group].adjusted) }} adjusted</div>
                                     </td>
                                 </template>
                                 <td class="border-l border-border py-2 pl-3 align-top text-xs text-text-muted">{{ month.applications }}</td>
                                 <td v-if="canReverse" class="py-2 pl-3 text-right align-top">
-                                    <ActionButton v-if="month.source === 'card'" icon="pencil" :label="`Correct ${month.label} ${year}`" @click="emit('correct-month', month)" />
+                                    <ActionButton icon="pencil" :label="`${isSystem(month) ? 'Enter' : 'Correct'} ${month.label} ${year}`" @click="emit('correct-month', month)" />
                                 </td>
                             </tr>
                         </tbody>
@@ -177,12 +183,14 @@ const total = (key, field) => props.monthly.months.reduce((sum, month) => sum + 
                         </tfoot>
                     </table>
                 </div>
-                <p v-if="hasSystemMonths" class="mt-3 rounded-md border border-warning-border bg-warning-bg px-3 py-2 text-sm text-warning-fg" role="note">
-                    Months marked "system" are not on the paper leave card yet, so what was earned and the balance are left blank until HR adds them; leave taken is shown. Your current balances above
-                    always come from the credit ledger.
+                <p v-if="plain && hasSystemMonths" class="mt-3 text-xs text-text-muted">
+                    Months not yet on your paper leave card show what IMIS has recorded so far.
                 </p>
-                <p class="mt-3 text-xs text-text-muted">
-                    Months from the paper leave card are shown as HR recorded them. Months marked "system" are not on the card: earned and the balance are left blank, but leave taken in IMIS is shown. Balances always come from the credit ledger. Used includes absences and undertime with pay.
+                <p v-if="!plain && hasSystemMonths" class="mt-3 rounded-md border border-warning-border bg-warning-bg px-3 py-2 text-sm text-warning-fg" role="note">
+                    Months marked "system" are not on the paper leave card yet: their figures are what has been posted in IMIS. A month with no accrual posted shows nothing earned.
+                </p>
+                <p v-if="!plain" class="mt-3 text-xs text-text-muted">
+                    Months from the paper leave card are shown as HR recorded them. Months marked "system" are not on the card and show what has been posted in IMIS. Balances always come from the credit ledger. Used includes absences and undertime with pay.
                     Applications are listed where HR noted them on the card, which is not always the month the leave was taken.
                 </p>
             </template>
@@ -194,8 +202,8 @@ const total = (key, field) => props.monthly.months.reduce((sum, month) => sum + 
                 :title="`No leave entries for ${year} yet`"
                 :description="canReverse ? 'Credits earned, leave taken and adjustments will show here once they’re posted for this year.' : 'Your monthly credits and the leave you take will show here as HR posts them. Pick another year to see earlier cards.'"
             >
-                <ul v-if="balances.length" class="flex flex-wrap justify-center gap-2" :aria-label="`Brought forward from ${year - 1}`">
-                    <li class="self-center text-xs text-text-muted">Brought forward from {{ year - 1 }}:</li>
+                <ul v-if="balances.length" class="flex flex-wrap justify-center gap-2" :aria-label="forwardLabel">
+                    <li class="self-center text-xs text-text-muted">{{ forwardLabel }}:</li>
                     <li v-for="balance in balances" :key="balance.type_id" class="rounded-full border border-border bg-surface-muted px-3 py-1 text-xs">
                         <span class="font-medium text-text">{{ balance.code }}</span>
                         <span class="ml-1 tabular-nums text-text-muted">{{ days(forwardOf(balance.type_id)) }}</span>
@@ -205,7 +213,7 @@ const total = (key, field) => props.monthly.months.reduce((sum, month) => sum + 
 
             <template v-else>
             <p class="mb-3 text-sm text-text-muted">
-                Brought forward from {{ year - 1 }}:
+                {{ forwardLabel }}:
                 <template v-for="(balance, index) in balances" :key="balance.type_id">
                     <span class="font-medium text-text">{{ balance.code }} {{ days(forwardOf(balance.type_id)) }}</span><template v-if="index < balances.length - 1"> · </template>
                 </template>

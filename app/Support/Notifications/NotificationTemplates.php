@@ -232,14 +232,6 @@ final class NotificationTemplates
             'message' => 'HR updated your monthly leave card through {through}. Your leave credits now follow what HR recorded.',
             'placeholders' => ['through' => 'November 2026'],
         ],
-        'leave_card_import_due' => [
-            'group' => 'Leave records & DTR',
-            'label' => 'Leave card to import',
-            'description' => 'To HR (leave management), when people with an imported leave card were not accrued for a month.',
-            'title' => 'Import the leave card for {month}',
-            'message' => '{employees} an imported leave card and were not accrued for {month}. Import the latest leave card workbook so their credits are up to date.',
-            'placeholders' => ['month' => 'November 2026', 'employees' => '4 employees have'],
-        ],
         'tardiness_charged' => [
             'group' => 'Leave records & DTR',
             'label' => 'Tardiness charged to leave',

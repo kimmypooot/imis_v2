@@ -66,23 +66,21 @@ class HrDashboardTest extends TestCase
             ->assertInertia(fn (Assert $page) => $page->where('readiness', null));
     }
 
-    public function test_headcount_and_breakdowns_count_only_staff_in_service(): void
+    public function test_headcount_and_breakdowns_count_only_permanent_staff_in_service(): void
     {
-        $this->person('Ana', 'female', '1990-05-01', EmploymentStatus::Permanent);
-        $this->person('Ben', 'male', '1970-01-15', EmploymentStatus::Permanent);
+        $this->person('Ana', 'female', '1990-05-01');
+        $this->person('Ben', 'male', '1970-01-15');
         $this->person('Cora', 'female', '2000-02-02', null);
         $this->person('Gone', 'male', '1980-01-01', EmploymentStatus::Permanent)->forceFill(['separation_date' => '2025-01-01'])->save();
         $this->person('Inactive', 'male', '1980-01-01', EmploymentStatus::Permanent)->user->forceFill(['status' => UserStatus::Inactive])->save();
 
         $this->actingAs($this->userWith(['employees.view']))->get('/admin/hr')->assertInertia(fn (Assert $page) => $page
-            ->where('hr.headcount', 3)
-            ->where('hr.sex', ['female' => 2, 'male' => 1, 'not_recorded' => 0])
-            // Ages 26, 56 and 36 (2026-10-03).
+            ->where('hr.headcount', 2)
+            ->where('hr.sex', ['female' => 1, 'male' => 1, 'not_recorded' => 0])
+            // Ages 36 and 56 (2026-10-03); Cora has no status.
             ->where('hr.age.labels', ['Under 30', '30–39', '40–49', '50–59', '60–64', '65 and over'])
-            ->where('hr.age.values', [1, 1, 0, 1, 0, 0])
-            ->where('hr.age.average', 39.3)
-            ->where('hr.employmentStatus.labels', ['Permanent', 'Not Set'])
-            ->where('hr.employmentStatus.values', [2, 1])
+            ->where('hr.age.values', [0, 1, 0, 1, 0, 0])
+            ->where('hr.age.average', 46)
             ->where('hr.gaps.employmentStatus', 1));
     }
 
@@ -111,11 +109,12 @@ class HrDashboardTest extends TestCase
 
     public function test_retirement_lists_who_reaches_60_or_65_within_a_year_anyone_past_65_and_who_is_already_eligible(): void
     {
-        $this->person('Past', 'male', '1960-06-01');       // 66
-        $this->person('Compulsory', 'female', '1962-03-10'); // 65 on 2027-03-10
-        $this->person('Optional', 'male', '1967-01-05');    // 60 on 2027-01-05
-        $this->person('Eligible', 'female', '1964-01-01');  // 62: eligible now, listed last, dated at 65 (Compulsory, 64, is eligible too but listed as compulsory)
+        $this->person('Past', 'male', '1960-06-01', EmploymentStatus::Permanent);       // 66
+        $this->person('Compulsory', 'female', '1962-03-10', EmploymentStatus::Permanent); // 65 on 2027-03-10
+        $this->person('Optional', 'male', '1967-01-05', EmploymentStatus::Permanent);    // 60 on 2027-01-05
+        $this->person('Eligible', 'female', '1964-01-01', EmploymentStatus::Permanent);  // 62: eligible now, listed last, dated at 65 (Compulsory, 64, is eligible too but listed as compulsory)
         $this->person('Young', 'male', '1990-01-01');
+        $this->person('Casual', 'male', '1960-06-01', EmploymentStatus::Casual); // not permanent: left out
 
         $this->actingAs($this->userWith(['employees.view']))->get('/admin/hr')->assertInertia(fn (Assert $page) => $page
             ->where('hr.retirement.people', fn ($people) => collect($people)->map(fn ($row) => [$row['name'], $row['kind'], $row['date']])->all() === [
@@ -172,7 +171,7 @@ class HrDashboardTest extends TestCase
         $this->assertDatabaseCount('audit_logs', 2);
     }
 
-    private function person(string $name, string $sex, string $birthday, ?EmploymentStatus $status = null, ?string $appointed = null): Employee
+    private function person(string $name, string $sex, string $birthday, ?EmploymentStatus $status = EmploymentStatus::Permanent, ?string $appointed = null): Employee
     {
         $user = User::factory()->create(['name' => $name, 'sex' => $sex, 'birthday' => $birthday]);
 

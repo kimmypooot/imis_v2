@@ -1,4 +1,5 @@
 <script setup>
+import PrintBackButton from '../../Components/UI/PrintBackButton.vue';
 import { Head } from '@inertiajs/vue3';
 import { formatChange, formatTarget, formatValue, sectionStates, systemStates, targetStatuses } from '../../Components/Executive/format';
 import { formatDateTime } from '../../Utils/datetime';
@@ -20,6 +21,7 @@ const print = () => window.print();
 
 <template>
     <Head title="Executive Dashboard — Report" />
+    <PrintBackButton />
 
     <div class="ex-toolbar">
         <p><strong>Executive Dashboard report.</strong> Use your browser's print dialog; choose “Save as PDF” to keep a copy.</p>

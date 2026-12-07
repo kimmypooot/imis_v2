@@ -46,7 +46,7 @@ const more = computed(() => props.data.items.length - LIMIT);
 
         <ul v-if="data.items.length" class="mt-3 space-y-3">
             <li v-for="item in shown" :key="`${item.name}-${item.from}`" class="flex items-center gap-3">
-                <UserAvatar :name="item.name" :photo-url="item.photo_url" size="sm" />
+                <UserAvatar :name="item.name" :photo-url="item.photo_url" size="sm" highlight />
                 <span class="min-w-0 flex-1 text-sm">
                     <span class="block truncate font-medium text-text">{{ item.name }}</span>
                     <span class="block text-xs text-text-muted">{{ range(item) }}<template v-if="item.half_day"> · half day</template></span>

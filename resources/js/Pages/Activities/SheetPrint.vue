@@ -1,4 +1,5 @@
 <script setup>
+import PrintBackButton from '../../Components/UI/PrintBackButton.vue';
 import { Head } from '@inertiajs/vue3';
 
 /**
@@ -34,6 +35,7 @@ const print = () => window.print();
 <template>
     <div class="coa-page">
         <Head :title="`Calendar of Activities — ${month}`" />
+        <PrintBackButton />
 
         <div class="coa-toolbar">
             <p>

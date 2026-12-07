@@ -81,22 +81,20 @@ class LeaveCardSyncTest extends TestCase
         $this->assertSame(11.0, app(LeaveCredits::class)->balance($ana, LeaveType::query()->where('code', 'VL')->first(), now()->setDate(2026, 2, 28)));
     }
 
-    public function test_syncing_again_posts_nothing_once_the_system_agrees_with_the_card(): void
+    public function test_a_person_already_imported_is_skipped(): void
     {
         $ana = $this->employee('Ana', 'Reyes');
-        $this->ledger($ana, 'VL', LedgerEntryKind::Opening, 10, '2026-01-31');
-        $this->ledger($ana, 'SL', LedgerEntryKind::Opening, 20, '2026-01-31');
-        $sheets = ['REYES' => $this->card('ANA B. REYES', 2026, [1 => [10.0, 20.0], 2 => [11.0, 20.5]])];
-
+        $sheets = ['REYES' => $this->card('ANA B. REYES', 2026, [1 => [10.0, 20.0]])];
         $this->sync()->apply($this->plan($sheets), [$ana->id], $this->hr(), 'cards.xlsx');
-        $again = $this->plan($sheets);
         $entries = LeaveLedgerEntry::query()->count();
+
+        $again = $this->plan(['REYES' => $this->card('ANA B. REYES', 2026, [1 => [50.0, 60.0]])]);
         $counts = $this->sync()->apply($again, [$ana->id], $this->hr(), 'cards.xlsx');
 
-        $this->assertSame('in_sync', $again->first()['sync']['status']);
-        $this->assertSame(0, $counts['adjustments'] + $counts['openings']);
+        $this->assertFalse($again->first()['ready']);
+        $this->assertStringContainsString('Already imported', $again->first()['errors'][0]);
+        $this->assertSame(0, $counts['people']);
         $this->assertSame($entries, LeaveLedgerEntry::query()->count());
-        $this->assertSame(3, LeaveCardMonth::query()->where('employee_id', $ana->id)->count(), 'History is refreshed in place, not duplicated.');
     }
 
     public function test_someone_with_no_entries_of_a_type_gets_an_opening_balance(): void

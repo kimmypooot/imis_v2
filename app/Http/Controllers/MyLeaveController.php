@@ -35,9 +35,13 @@ class MyLeaveController extends Controller
         $year = $request->integer('year', (int) today()->year);
         $year = $year >= 1990 && $year <= 2100 ? $year : (int) today()->year;
 
+        $page = $credits->cardPage($employee, $year);
+
         return Inertia::render('Portal/MyLeave', [
             'hasRecord' => true,
-            ...$credits->cardPage($employee, $year),
+            ...$page,
+            'balances' => $applications->withReserved($employee, $page['balances']),
+            'nextLeave' => $applications->nextApproved($employee),
             // Where the latest application under way stands (the rest are on My Leave Applications).
             'inProgress' => $applications->inProgress($employee),
             // Compensatory Time Off left and its soonest expiry; the certificates stay with HRD.

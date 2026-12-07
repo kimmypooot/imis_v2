@@ -20,11 +20,9 @@ import { confirm } from '@cscro8/ui/Composables/useDialog.js';
 defineOptions({ layout: AdminLayout });
 
 /**
- * Syncing IMIS with the leave card workbook HR keeps as its master file.
- * Upload it, see each person's card against the system, choose who to
- * sync, and apply: the card history is refreshed and any difference in
- * the Vacation and Sick Leave balance is posted as one visible entry on
- * the person's leave card (which can be reversed there).
+ * The one-time import of Excel leave cards. Upload, compare, choose who to
+ * import, and apply. People already imported are skipped; from then on their
+ * card is kept in IMIS.
  */
 const props = defineProps({
     upload: { type: Object, default: null },
@@ -63,11 +61,11 @@ const shown = computed(() => ({ attention: needsAttention.value, notes: inconsis
 const tabs = computed(() => [
     { key: 'attention', label: 'Needs attention', count: needsAttention.value.length },
     { key: 'notes', label: 'Data inconsistencies', count: inconsistent.value.length },
-    { key: 'in_sync', label: 'Already in sync', count: inSync.value.length },
+    { key: 'in_sync', label: 'Balances match', count: inSync.value.length },
     { key: 'all', label: 'All matched', count: matched.value.length },
-    { key: 'unmatched', label: 'Not matched', count: unmatched.value.length },
+    { key: 'unmatched', label: 'Skipped', count: unmatched.value.length },
 ]);
-const titles = { attention: 'Needs attention', notes: 'Data inconsistencies', in_sync: 'Already in sync', all: 'All matched cards' };
+const titles = { attention: 'Needs attention', notes: 'Data inconsistencies', in_sync: 'Balances match', all: 'All matched cards' };
 
 // "Oct 2026": the card's last month is all that matters here.
 const cardEnd = (iso) => {
@@ -80,7 +78,7 @@ const days = (value) => Number(value).toLocaleString(undefined, { minimumFractio
 const signed = (value) => (Math.abs(value) < 0.0005 ? '—' : (value > 0 ? '+' : '') + days(value));
 const diffClass = (value) => (Math.abs(value) < 0.0005 ? 'text-text-muted' : Math.abs(value) > props.large ? 'font-semibold text-warning-fg' : 'font-medium text-link');
 const statuses = {
-    in_sync: { label: 'In sync', tone: 'success' },
+    in_sync: { label: 'Matches', tone: 'success' },
     adjust: { label: 'Will adjust', tone: 'info' },
     large: { label: 'Check first', tone: 'warning' },
     check: { label: 'History only', tone: 'neutral' },
@@ -129,9 +127,9 @@ const applying = ref(false);
 const apply = async () => {
     const adjusting = matched.value.filter((row) => selected.value.includes(row.employee_id) && ['adjust', 'large'].includes(row.sync.status)).length;
     const ok = await confirm({
-        title: `Sync ${selected.value.length} ${selected.value.length === 1 ? 'person' : 'people'} with the workbook?`,
-        text: `Their card history is refreshed, and ${adjusting} ${adjusting === 1 ? 'person has' : 'people have'} a balance difference posted as an entry on their leave card. You can reverse any entry there.`,
-        confirmText: 'Sync',
+        title: `Import ${selected.value.length} ${selected.value.length === 1 ? 'person' : 'people'}?`,
+        text: `Their card history is saved, and ${adjusting} ${adjusting === 1 ? 'person has' : 'people have'} a balance difference posted as an entry on their leave card. You can reverse any entry there.`,
+        confirmText: 'Import',
     });
     if (ok) {
         router.post('/admin/hr/leave/sync/apply', { employee_ids: selected.value }, { onStart: () => (applying.value = true), onFinish: () => (applying.value = false) });
@@ -142,17 +140,17 @@ const discard = () => router.delete('/admin/hr/leave/sync');
 const steps = [
     { icon: 'download', title: 'Upload the workbook', text: 'Save it from Excel as .xlsx. Reading a large file can take a minute.' },
     { icon: 'clipboard', title: 'Compare', text: "Each person's card is set against the system, and anything that differs is flagged." },
-    { icon: 'checkCircle', title: 'Choose and sync', text: 'Nothing is saved until you apply. Each balance difference is posted as one entry on the leave card, which you can reverse.' },
+    { icon: 'checkCircle', title: 'Choose and import', text: 'Nothing is saved until you apply. Each balance difference is posted as one entry on the leave card, which you can reverse.' },
 ];
 </script>
 
 <template>
-    <Head title="Sync leave cards" />
+    <Head title="Import leave cards" />
 
     <PageHeader
-        title="Sync with the leave card file"
-        description="HR's leave card workbook is the master. Bring each person's card history and Vacation and Sick Leave balance in line with it."
-        :breadcrumbs="[{ label: 'Human Resources', href: '/admin/hr' }, { label: 'Leave Cards', href: '/admin/hr/leave' }, { label: 'Sync with the leave card file' }]"
+        title="Import leave cards"
+        description="Bring each person's Excel leave card into IMIS, once. After that their card is kept here."
+        :breadcrumbs="[{ label: 'Human Resources', href: '/admin/hr' }, { label: 'Leave Cards', href: '/admin/hr/leave' }, { label: 'Import leave cards' }]"
     />
 
     <div class="space-y-3">
@@ -164,7 +162,7 @@ const steps = [
                     <div class="min-w-0">
                         <p class="truncate text-sm font-semibold text-text">{{ upload.name }}</p>
                         <p class="text-xs text-text-muted">
-                            {{ summary.sheets }} sheets checked. Nothing is saved until you sync.
+                            {{ summary.sheets }} sheets checked. Nothing is saved until you import.
                         </p>
                     </div>
                 </div>
@@ -225,27 +223,27 @@ const steps = [
             </nav>
 
             <!-- Sheets that could not be matched to an employee are skipped; here is why. -->
-            <Card v-if="show === 'unmatched'" title="Not matched to an employee" icon="xCircle" description="These sheets are skipped. Fix the name in the workbook (or the employee's record) and check the file again.">
+            <Card v-if="show === 'unmatched'" title="Skipped sheets" icon="xCircle" description="Already imported, or not matched to an employee. For a mismatch, fix the name in the file (or the employee's record) and check it again.">
                 <ul v-if="unmatched.length" class="divide-y divide-border">
                     <li v-for="row in unmatched" :key="row.sheet" class="flex flex-wrap items-baseline gap-x-3 gap-y-1 py-2.5 text-sm">
                         <span class="font-medium text-text">{{ row.sheet }}</span>
                         <span class="text-text-muted">{{ row.errors[0] }}</span>
                     </li>
                 </ul>
-                <EmptyState v-else inline icon="checkCircle" title="Every sheet was matched to an employee" />
+                <EmptyState v-else inline icon="checkCircle" title="No sheet was skipped" />
             </Card>
 
             <Card v-else :title="titles[show]" icon="clipboard">
                 <template #actions>
                     <span class="text-sm text-text-muted tabular-nums">{{ selected.length }} selected</span>
                     <Button variant="success" :disabled="!selected.length" :loading="applying" icon="checkCircle" @click="apply">
-                        Sync {{ selected.length }} {{ selected.length === 1 ? 'person' : 'people' }}
+                        Import {{ selected.length }} {{ selected.length === 1 ? 'person' : 'people' }}
                     </Button>
                 </template>
 
                 <p v-if="show === 'notes'" class="mb-4 rounded-md bg-info-bg px-3 py-2 text-sm text-text">
                     These are notes about the <strong>workbook</strong>, not about the employee. Each month's balance on a card should be last month's balance plus earned, less used.
-                    Where it is not, compare that month with the paper card. Nothing here changes what the sync posts, but a wrong month carries into the ones after it.
+                    Where it is not, compare that month with the paper card. Nothing here changes what the import posts, but a wrong month carries into the ones after it.
                 </p>
                 <p class="mb-4 text-xs text-text-muted">
                     VL is Vacation Leave and SL is Sick Leave. Difference is what the card says minus what the system has at the card's last month.
@@ -259,9 +257,9 @@ const steps = [
                     row-key="employee_id"
                     selectable
                     caption="Each person's leave card compared with the system"
-                    export-name="imis-leave-card-sync"
+                    export-name="imis-leave-card-import"
                     :numbered="false"
-                    empty-text="Nothing here: every matched card already agrees with the system."
+                    empty-text="Nothing here: no card to review here."
                 >
                     <template #cell-name="{ row }">
                         <PersonCell class="sm:min-w-56" :name="row.name" :photo-url="row.photo_url" :href="`/admin/hr/employees/${row.employee_id}/leave`" :subtitle="`${row.months} card months, to ${cardEnd(row.sync.date)}`">

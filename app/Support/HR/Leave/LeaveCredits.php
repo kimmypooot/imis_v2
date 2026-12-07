@@ -4,7 +4,6 @@ namespace App\Support\HR\Leave;
 
 use App\Enums\LeaveApplicationStatus;
 use App\Enums\LedgerEntryKind;
-use App\Enums\PermissionName;
 use App\Models\DtrLeaveDeduction;
 use App\Models\Employee;
 use App\Models\LeaveApplication;
@@ -12,13 +11,11 @@ use App\Models\LeaveCardMonth;
 use App\Models\LeaveLedgerEntry;
 use App\Models\LeaveType;
 use App\Models\User;
-use App\Notifications\HrUpdate;
-use App\Support\Notifications\NotificationTemplates;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection as BaseCollection;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -281,6 +278,11 @@ class LeaveCredits
                 ? ['vl' => $balanceAt('VL', $before), 'sl' => $balanceAt('SL', $before), 'source' => 'ledger']
                 : null);
 
+        // Tardiness and undertime go under Particulars, as on the paper card, not among the applications.
+        $charges = DtrLeaveDeduction::query()->where('employee_id', $employee->id)->where('period_year', $year)->get();
+        $chargeEntries = $charges->pluck('leave_ledger_entry_id')->filter()->all();
+        $isCharge = fn (LeaveLedgerEntry $entry) => in_array($entry->id, $chargeEntries, true) || in_array($entry->reverses_id, $chargeEntries, true);
+
         $months = [];
         foreach (range($shown->first(), $shown->last()) as $month) {
             $end = Carbon::create($year, $month, 1)->endOfMonth()->startOfDay();
@@ -306,6 +308,7 @@ class LeaveCredits
                 $notes = $adjustments->map(fn (LeaveLedgerEntry $entry) => $entry->leaveType->code.': '.$entry->particulars)->unique()->implode('; ');
                 $row['applications'] = collect([$card->applications, $notes])->filter()->implode('; ') ?: null;
                 $row['correction'] = $this->correctionOf($card);
+                $row['entered'] = (bool) $card->entered_in_imis;
                 $months[] = $row;
 
                 continue;
@@ -320,9 +323,11 @@ class LeaveCredits
                     'balance' => $balanceAt($code, $end),
                 ];
             }
-            $notes = $monthEntries->reject(fn (LeaveLedgerEntry $entry) => in_array($entry->kind, [LedgerEntryKind::Accrual, LedgerEntryKind::Grant], true))
+            $notes = $monthEntries->reject(fn (LeaveLedgerEntry $entry) => in_array($entry->kind, [LedgerEntryKind::Accrual, LedgerEntryKind::Grant], true) || $isCharge($entry))
                 ->map(fn (LeaveLedgerEntry $entry) => $entry->leaveType->code.': '.$entry->particulars)->unique()->implode('; ');
-            $row['particulars'] = null;
+            // (days-hours-minutes), an 8-hour day, as HR writes it on the card.
+            $minutes = (int) $charges->where('period_month', $month)->whereNull('reversed_at')->sum('minutes');
+            $row['particulars'] = $minutes > 0 ? sprintf('(%02d-%02d-%02d) UT', intdiv($minutes, 480), intdiv($minutes % 480, 60), $minutes % 60) : null;
             $row['applications'] = $notes !== '' ? $notes : null;
             $months[] = $row;
         }
@@ -469,6 +474,34 @@ class LeaveCredits
     }
 
     /**
+     * Types in a month the card doesn't cover yet ("system"). Display only,
+     * like imported months; the leave already noted from the ledger is kept
+     * on it. A later import of the file leaves it alone.
+     *
+     * @param  array<string, mixed>  $data  validated
+     */
+    public function enterMonth(Employee $employee, int $year, int $month, array $data, User $actor): LeaveCardMonth
+    {
+        if ($employee->leaveCardMonths()->where(['year' => $year, 'month' => $month])->exists()) {
+            throw ValidationException::withMessages(['reason' => 'That month is already on the card. Reload the page and correct it.']);
+        }
+
+        // Adjustments are left out: the card adds those itself.
+        $notes = $employee->leaveLedger()->with('leaveType')
+            ->whereIn('kind', [LedgerEntryKind::Deduction, LedgerEntryKind::Monetization, LedgerEntryKind::Lapse])
+            ->whereHas('leaveType', fn ($types) => $types->whereIn('code', ['VL', 'SL']))
+            ->whereYear('entry_date', $year)->whereMonth('entry_date', $month)->orderBy('entry_date')->get()
+            ->map(fn (LeaveLedgerEntry $entry) => $entry->leaveType->code.': '.$entry->particulars)->unique()->implode('; ');
+
+        $row = $employee->leaveCardMonths()->make([
+            'year' => $year, 'month' => $month, 'entered_in_imis' => true, 'applications' => $notes === '' ? null : Str::limit($notes, 990),
+        ]);
+        $this->correctMonth($row, $data, $actor);
+
+        return $row;
+    }
+
+    /**
      * @return array{reason: ?string, by: ?string, at: string, imported: array<string, mixed>}|null
      */
     private function correctionOf(LeaveCardMonth $month): ?array
@@ -520,9 +553,8 @@ class LeaveCredits
 
     /**
      * Posts a month's accrual for everyone in service and eligible, except
-     * those whose monthly leave card HR has imported (`card_managed`): their
-     * months come from HR's workbook, so a month left blank there stays blank
-     * instead of being filled in with the standard 1.25.
+     * for months an imported leave card already covers (`card_managed`):
+     * those credits are in the balance brought over from the card.
      *
      * @param  array<int, int>  $employeeIds  limit to these employees (none: everyone)
      * @return array{posted: int, already: int, not_eligible: int, card_managed: int}
@@ -534,11 +566,11 @@ class LeaveCredits
         $counts = ['posted' => 0, 'already' => 0, 'not_eligible' => 0, 'card_managed' => 0];
 
         $types = LeaveType::query()->active()->whereNotNull('monthly_accrual')->where('monthly_accrual', '>', 0)->get();
-        $cardManaged = DB::table('leave_card_months')->distinct()->pluck('employee_id')->flip();
+        $cardManaged = LeaveCardMonth::importedThrough();
 
         DB::transaction(function () use ($types, $start, $end, $year, $month, $actor, $employeeIds, $cardManaged, &$counts) {
             foreach ($this->inServiceDuring($start, $end, $employeeIds) as $employee) {
-                if ($cardManaged->has($employee->id)) {
+                if ($cardManaged->get($employee->id, 0) >= $year * 100 + $month) {
                     $counts['card_managed']++;
 
                     continue;
@@ -567,33 +599,6 @@ class LeaveCredits
         });
 
         return $counts;
-    }
-
-    /**
-     * Reminds HR (anyone with leave.manage) that people whose leave card was
-     * imported were not accrued for a month, so the next workbook needs
-     * importing for their credits to move. Once per person per month, so
-     * re-running the accrual doesn't repeat it.
-     *
-     * @return int how many people were reminded
-     */
-    public function remindCardImportDue(int $year, int $month, int $people): int
-    {
-        if ($people < 1) {
-            return 0;
-        }
-
-        $label = Carbon::create($year, $month, 1)->format('F Y');
-        $notice = NotificationTemplates::render('leave_card_import_due', ['month' => $label, 'employees' => $people.($people === 1 ? ' employee has' : ' employees have')]);
-        $title = $notice['title'];
-        $recipients = User::query()->where('status', 'active')
-            ->whereHas('activeRoles.permissions', fn ($query) => $query->where('name', PermissionName::LeaveManage->value))
-            ->get()
-            ->reject(fn (User $user) => $user->notifications()->where('data->title', $title)->exists());
-
-        Notification::send($recipients, new HrUpdate(...$notice, url: '/admin/hr/leave/sync'));
-
-        return $recipients->count();
     }
 
     /**

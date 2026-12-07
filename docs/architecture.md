@@ -2569,10 +2569,12 @@ is open to anyone with `access-hr`. The analytics
 (`App\Support\HR\HrDashboard`, the lazy `hr` prop,
 `Components/Admin/HrAnalytics.vue`) need `employees.view` (HR Officer, Top
 Management). Without it, `hr` is null and the page points to the sidebar.
-The analytics count staff **in service** (not separated, active account):
-- headcount; by sex (`Components/Charts/SplitBar.vue`), age band and
-  employment status; length of service (original appointment date, else
-  the earliest complete plantilla period)
+The analytics count **permanent** employees **in service** (not separated,
+active account; user, 2026-12-08). Work queues and the plantilla fill rate
+are not narrowed, and "no employment status" is counted over everyone:
+- headcount; by sex (`Components/Charts/SplitBar.vue`) and age band; length
+  of service (original appointment date, else the earliest complete
+  plantilla period)
 - birthdays in the next 30 days (29 Feb → 28 Feb in common years)
 - retirement within 12 months: optional at 60, compulsory at 65 (RA 8291),
   and anyone past 65 still in service; how many are eligible now. Those
@@ -4234,7 +4236,7 @@ history (HR-1b) each time.
   `service_records.view`. "Print certified copy" opens
   `…/service-record/print` (`HR/ServiceRecordPrint.vue`).
 - **The printable form:**
-  - 8.5 × 13 in landscape
+  - A4 portrait
   - header with the organization name, then name and birth (from the
     account and the PDS place of birth)
   - the certification statement, the lines (padded to a full sheet),
@@ -4348,6 +4350,18 @@ import.
   - `correct()` reverses an entry and posts the right amount as an
     adjustment in one step (both dated today; audited as
     `leave_credit.corrected`).
+  - "system" months (not on the card yet) show the earned, used and balance
+    posted in the ledger (user, 2026-12-08).
+  - `enterMonth()` lets HRD type in a "system" month.
+    The row is flagged `entered_in_imis`: display only, it does not make the
+    person card managed (accrual and tardiness charging carry on), and a
+    later import leaves it alone.
+  - The upload page is a one-time import: anyone who already has imported
+    card months is skipped (user, 2026-12-08).
+  - The import migrates the Excel cards into IMIS: accrual skips only the
+    months up to a person's last imported card month and credits every
+    month after it (user, 2026-12-08). The "import the next workbook"
+    reminder was removed.
   - `correctMonth()` corrects a month imported from the leave card file
     (`leave_card_months`): the figures as first imported stay in
     `imported_values`, with who, when and why; a later import of the file
@@ -6212,7 +6226,8 @@ leave module (HR-6).
   upload, removed with it) before syncing.
 - **Monthly leave card:** a month not on the paper card ("system") still
   shows leave taken and its notes, so an approval in IMIS is never
-  missing; earned and the balance stay blank there.
+  missing; since 2026-12-08 it also shows the posted accrual and the
+  ledger balance.
 - **Cancel:** one "Cancel application" button on a leave application (it
   withdraws before a decision; once approved it asks HRD). HRD recall an
   approved leave from its own page too.

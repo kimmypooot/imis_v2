@@ -1,9 +1,10 @@
 <script setup>
+import PrintBackButton from '../../Components/UI/PrintBackButton.vue';
 import { Head } from '@inertiajs/vue3';
 
 /**
  * HR-5: the printable Service Record, in the standard CSC layout, on
- * long bond paper (8.5 × 13 in, landscape). Print or "Save as PDF" from
+ * A4 portrait. Print or "Save as PDF" from
  * the browser. No app layout: just the form.
  *
  * `certified` — HR's copy carries the certification and the certifying
@@ -39,11 +40,12 @@ const print = () => window.print();
 
 <template>
     <Head title="Service Record — print" />
+    <PrintBackButton />
 
     <div class="sr-toolbar">
         <p>
             <strong>Service Record</strong> — {{ certified ? 'certified copy' : 'copy for reference (not certified)' }}.
-            Use your browser's print dialog; choose “Save as PDF” to keep a copy. Set the paper to 8.5 × 13 in, landscape.
+            Use your browser's print dialog; choose “Save as PDF” to keep a copy. Set the paper to A4, portrait.
         </p>
         <button type="button" @click="print">Print</button>
     </div>
@@ -156,7 +158,7 @@ const print = () => window.print();
 }
 .sr { background: var(--color-surface-muted); padding: 0.3in 0; }
 .sheet {
-    width: 13in; min-height: 8.5in; margin: 0 auto; padding: 0.45in 0.5in; box-sizing: border-box;
+    width: 210mm; min-height: 297mm; margin: 0 auto; padding: 10mm; box-sizing: border-box;
     background: #fff; color: #000; font: 10pt/1.3 Arial, Helvetica, sans-serif; box-shadow: 0 1px 4px rgb(0 0 0 / 0.15);
     position: relative;
 }
@@ -169,27 +171,28 @@ table { border-collapse: collapse; width: 100%; }
 .person td { padding: 1px 6px; vertical-align: bottom; }
 .person .label { width: 0.8in; font-weight: 700; }
 .person .value { border-bottom: 1px solid #000; font-weight: 700; text-align: center; }
-.person .hint { font-size: 8pt; font-style: italic; width: 2.6in; vertical-align: middle; }
+.person .hint { font-size: 8pt; font-style: italic; width: 1.8in; vertical-align: middle; }
 .person .caption td { font-size: 8pt; text-align: center; padding-top: 0; }
 .statement { margin: 0.12in 0; text-align: justify; text-indent: 0.4in; }
-.lines th, .lines td { border: 1px solid #000; padding: 2px 4px; font-size: 9pt; }
+.lines th, .lines td { border: 1px solid #000; padding: 2px; font-size: 7.5pt; overflow-wrap: break-word; }
 .lines th { font-weight: 700; text-align: center; vertical-align: middle; }
-.lines th span { font-weight: 400; font-size: 8pt; }
+.lines th span { font-weight: 400; font-size: 7pt; }
 .lines td { height: 0.24in; vertical-align: top; }
 .center { text-align: center; }
 .right { text-align: right; white-space: nowrap; }
 .end { text-align: center; font-style: italic; font-size: 9pt; margin: 0.05in 0; }
 .sign { display: flex; justify-content: space-between; margin-top: 0.35in; }
-.sign > div { width: 3.6in; text-align: center; }
+.sign > div { width: 3in; text-align: center; }
 .sign .certified { text-align: left; font-weight: 700; margin: 0 0 0.35in; }
 .sign .line { border-bottom: 1px solid #000; margin: 0; padding-bottom: 2px; }
 .sign .name { font-weight: 700; }
 .sign .caption { font-size: 9pt; margin: 2px 0 0; }
 
 @media print {
-    @page { size: 13in 8.5in; margin: 0; }
+    @page { size: A4 portrait; margin: 10mm; }
+    .lines tr, .sign { break-inside: avoid; }
     .sr-toolbar { display: none; }
     .sr { background: none; padding: 0; }
-    .sheet { box-shadow: none; margin: 0; }
+    .sheet { box-shadow: none; margin: 0; padding: 0; width: auto; min-height: 0; }
 }
 </style>

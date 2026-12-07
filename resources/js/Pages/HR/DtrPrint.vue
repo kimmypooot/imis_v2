@@ -1,4 +1,5 @@
 <script setup>
+import PrintBackButton from '../../Components/UI/PrintBackButton.vue';
 import { computed, onMounted, ref } from 'vue';
 import { Head, usePage } from '@inertiajs/vue3';
 import QRCode from 'qrcode';
@@ -136,6 +137,7 @@ onMounted(async () => {
 
 <template>
     <Head title="Daily Time Record — print" />
+    <PrintBackButton />
 
     <div class="dtr-toolbar">
         <p>
@@ -314,7 +316,7 @@ onMounted(async () => {
 .double .schedule { font-size: 8pt; line-height: 1.05; }
 .watermark {
     position: absolute; z-index: 0; top: 5.4cm; left: 50%; width: 16.5cm; height: auto;
-    transform: translateX(-50%); opacity: 0.12; pointer-events: none;
+    transform: translateX(-50%); opacity: 0.06; pointer-events: none;
 }
 
 /* The sheet, 20.211 cm of columns printed at 97%, from the template's first column on. */

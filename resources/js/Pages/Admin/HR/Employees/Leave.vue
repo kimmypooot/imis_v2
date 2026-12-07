@@ -95,10 +95,15 @@ const openCorrectMonth = (row) => {
     monthForm.clearErrors();
     fixingMonth.value = row;
 };
-const submitCorrectMonth = () =>
+const entering = computed(() => !!fixingMonth.value && !fixingMonth.value.id);
+const submitCorrectMonth = () => {
+    const options = { preserveScroll: true, onSuccess: () => (fixingMonth.value = null) };
+    const period = entering.value ? { year: props.year, month: fixingMonth.value.month } : {};
+
     monthForm
-        .transform((data) => Object.fromEntries(Object.entries(data).map(([key, value]) => [key, value === '' ? null : value])))
-        .put(`${base.value}/card-months/${fixingMonth.value.id}`, { preserveScroll: true, onSuccess: () => (fixingMonth.value = null) });
+        .transform((data) => ({ ...Object.fromEntries(Object.entries(data).map(([key, value]) => [key, value === '' ? null : value])), ...period }))
+        .submit(entering.value ? 'post' : 'put', entering.value ? `${base.value}/card-months` : `${base.value}/card-months/${fixingMonth.value.id}`, options);
+};
 
 // ── Compensatory Time Off certificates ──────────────────────────────
 const ctoOpen = ref(false);
@@ -348,9 +353,13 @@ const field = 'mt-1 block w-full';
         </template>
     </Modal>
 
-    <Modal :open="fixingMonth !== null" :title="fixingMonth ? `Correct ${isForward ? fixingMonth.label : `${fixingMonth.label} ${year}`}` : ''" icon="pencil" tone="primary" size="lg" @close="fixingMonth = null">
+    <Modal :open="fixingMonth !== null" :title="fixingMonth ? `${entering ? 'Enter' : 'Correct'} ${isForward ? fixingMonth.label : `${fixingMonth.label} ${year}`}` : ''" icon="pencil" tone="primary" size="lg" @close="fixingMonth = null">
         <form id="leave-month-form" class="space-y-4" @submit.prevent="submitCorrectMonth">
-            <p class="text-sm text-text-muted">
+            <p v-if="entering" class="text-sm text-text-muted">
+                This types the month onto the card. A later import of the leave card file leaves it alone. It does not change anyone's balance: if the
+                balance is wrong, post an adjustment.
+            </p>
+            <p v-else class="text-sm text-text-muted">
                 This fixes the month as it was imported from the leave card file; the imported figures are kept, and a later import of the file leaves
                 this month alone. It does not change anyone's balance: if the balance is wrong too, post an adjustment.
             </p>
@@ -370,11 +379,11 @@ const field = 'mt-1 block w-full';
                 </div>
             </div>
             <TextInput v-if="!isForward" id="month-particulars" v-model="monthForm.particulars" label="Particulars" :error="monthForm.errors.particulars" />
-            <TextInput id="month-reason" v-model="monthForm.reason" label="Reason for the correction" required :error="monthForm.errors.reason" />
+            <TextInput id="month-reason" v-model="monthForm.reason" :label="entering ? 'Reason' : 'Reason for the correction'" required :error="monthForm.errors.reason" />
         </form>
         <template #footer>
             <Button variant="secondary" @click="fixingMonth = null" icon="close">Cancel</Button>
-            <Button type="submit" form="leave-month-form" :loading="monthForm.processing" icon="check">Save correction</Button>
+            <Button type="submit" form="leave-month-form" :loading="monthForm.processing" icon="check">{{ entering ? 'Save month' : 'Save correction' }}</Button>
         </template>
     </Modal>
 

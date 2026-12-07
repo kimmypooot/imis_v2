@@ -1,4 +1,5 @@
 <script setup>
+import PrintBackButton from '../../../../Components/UI/PrintBackButton.vue';
 import { computed } from 'vue';
 import { Head } from '@inertiajs/vue3';
 
@@ -76,6 +77,7 @@ const padding = () => 1;
 
 <template>
     <Head :title="`General Payroll — ${run.period}`" />
+    <PrintBackButton />
 
     <div class="gp-toolbar">
         <p>

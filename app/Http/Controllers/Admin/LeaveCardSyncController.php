@@ -14,9 +14,8 @@ use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * HR-6: syncing IMIS with the leave card workbook HR keeps as its master
- * file (see LeaveCardSync). HR uploads the workbook, reviews each person's
- * card against the system, picks who to sync, and applies. The upload is
+ * HR-6: the one-time import of Excel leave cards (see LeaveCardSync). HR uploads the workbook, reviews each person's
+ * card against the system, picks who to import, and applies. The upload is
  * kept on the private disk and in the session only between checking and
  * applying; it's read again when applied, so the preview always reflects
  * the records, and it's deleted afterwards. Leave managers only.
@@ -106,7 +105,7 @@ class LeaveCardSyncController extends Controller
         $this->authorize('manage', LeaveType::class);
 
         $data = $request->validate(['employee_ids' => ['required', 'array', 'min:1'], 'employee_ids.*' => ['integer']], [
-            'employee_ids.required' => 'Choose at least one person to sync.',
+            'employee_ids.required' => 'Choose at least one person to import.',
         ]);
 
         $upload = $request->session()->get(self::SESSION_KEY);
@@ -122,13 +121,13 @@ class LeaveCardSyncController extends Controller
         $result = $sync->apply($sync->plan(Storage::path($upload['path'])), array_map('intval', $data['employee_ids']), $request->user(), $upload['name']);
         $this->forget($request);
 
-        $this->audit()->record(AuditEvent::LeaveCardsSynced, "Synced {$result['people']} leave cards with the leave card workbook", null, [
+        $this->audit()->record(AuditEvent::LeaveCardsSynced, "Imported {$result['people']} leave cards", null, [
             'file' => $upload['name'],
             ...$result,
         ]);
 
         return to_route('admin.hr.leave.index')->with('status', sprintf(
-            'Synced %d %s: %d card %s refreshed, %d balance %s posted.',
+            'Imported %d %s: %d card %s saved, %d balance %s posted.',
             $result['people'], str('person')->plural($result['people']) === 'persons' ? 'people' : 'person',
             $result['months'], str('month')->plural($result['months']),
             $result['adjustments'] + $result['openings'], str('correction')->plural($result['adjustments'] + $result['openings']),

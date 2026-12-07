@@ -48,7 +48,7 @@ const onLeaveToday = computed(() => props.hr.leave?.onLeaveToday.length ?? 0);
     <div class="space-y-3">
         <!-- Headline numbers -->
         <div class="stagger grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-            <StatTile label="Personnel in service" :value="hr.headcount" icon="users" tone="primary">
+            <StatTile label="Permanent personnel" :value="hr.headcount" icon="users" tone="primary">
                 {{ hr.sex.female }} female · {{ hr.sex.male }} male<template v-if="hr.age.average !== null"> · average age {{ hr.age.average }}</template>
             </StatTile>
             <StatTile
@@ -96,7 +96,7 @@ const onLeaveToday = computed(() => props.hr.leave?.onLeaveToday.length ?? 0);
 
         <!-- Breakdowns -->
         <div class="grid gap-3 xl:grid-cols-12">
-            <Card title="By sex" icon="users" class="xl:col-span-4">
+            <Card title="By sex" icon="users" class="xl:col-span-6">
                 <SplitBar
                     :segments="sexSegments"
                     label="People"
@@ -107,19 +107,9 @@ const onLeaveToday = computed(() => props.hr.leave?.onLeaveToday.length ?? 0);
                 title="By age"
                 :description="hr.age.average !== null ? `Average ${hr.age.average} · youngest ${hr.age.youngest} · oldest ${hr.age.oldest}` : null"
                 icon="chartBar"
-                class="xl:col-span-4"
+                class="xl:col-span-6"
             >
                 <SimpleChart type="bar" :labels="hr.age.labels" :values="hr.age.values" label="People" :height="200" summary="Personnel in service by age band." />
-            </Card>
-            <Card title="By employment status" icon="clipboard" class="xl:col-span-4">
-                <SimpleChart
-                    type="bar"
-                    :labels="hr.employmentStatus.labels"
-                    :values="hr.employmentStatus.values"
-                    label="People"
-                    :height="Math.max(140, hr.employmentStatus.labels.length * 34)"
-                    summary="Personnel in service by employment status."
-                />
             </Card>
         </div>
 
@@ -174,7 +164,7 @@ const onLeaveToday = computed(() => props.hr.leave?.onLeaveToday.length ?? 0);
                                 </td>
                                 <td class="text-text-muted">{{ person.office || '—' }}</td>
                                 <td>
-                                    <span class="rounded-full px-2 py-0.5 text-xs font-semibold" :class="retirementKinds[person.kind].classes">{{ retirementKinds[person.kind].label }}</span>
+                                    <span class="rounded-full px-2 py-0.5 text-xs font-semibold whitespace-nowrap" :class="retirementKinds[person.kind].classes">{{ retirementKinds[person.kind].label }}</span>
                                 </td>
                                 <td class="text-right whitespace-nowrap">{{ formatCalendarDate(person.date) }}</td>
                             </tr>

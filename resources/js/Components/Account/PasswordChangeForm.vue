@@ -20,12 +20,14 @@ const props = defineProps({
     submitLabel: { type: String, default: 'Update password' },
     /** Full-width buttons, one per row (the required-change dialog). */
     stacked: { type: Boolean, default: false },
+    /** A current password already known (the legacy default just signed in with): its field is hidden. */
+    knownPassword: { type: String, default: '' },
 });
 
 const emit = defineEmits(['saved']);
 
 const form = useForm({
-    current_password: '',
+    current_password: props.knownPassword,
     password: '',
     password_confirmation: '',
 });
@@ -76,7 +78,8 @@ const id = (name) => `${props.idPrefix}-${name}`;
 
 <template>
     <form class="space-y-6" @submit.prevent="submit">
-        <div>
+        <!-- Shown again if the server refuses the known one, so the error is not lost. -->
+        <div v-if="!knownPassword || form.errors.current_password">
             <PasswordInput
                 :id="id('current')"
                 v-model="form.current_password"
@@ -88,7 +91,7 @@ const id = (name) => `${props.idPrefix}-${name}`;
             />
         </div>
 
-        <hr class="border-border" />
+        <hr v-if="!knownPassword" class="border-border" />
 
         <div>
             <PasswordInput

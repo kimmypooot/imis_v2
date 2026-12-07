@@ -449,6 +449,30 @@ class LeaveApplicationTest extends TestCase
                 ->where('trail.summary', 'Approved on Jun 1, 2026.'));
     }
 
+    public function test_my_leave_takes_reserved_days_off_and_shows_the_next_approved_leave(): void
+    {
+        $application = $this->file();
+        $vacation = fn (float $reserved, float $available) => fn (Assert $page) => $page
+            ->where('balances', function ($balances) use ($reserved, $available) {
+                $balance = collect($balances)->firstWhere('code', 'VL');
+
+                return (float) $balance['reserved'] === $reserved && (float) $balance['available'] === $available;
+            })
+            ->etc();
+
+        $this->actingAs($this->employee->user)->get('/my/leave')
+            ->assertInertia($vacation(5.0, 5.0))
+            ->assertInertia(fn (Assert $page) => $page->where('nextLeave', null));
+
+        $this->act($this->supervisor, $application, 'recommended');
+        $this->act($this->hr, $application, 'certified');
+        $this->act($this->head, $application, 'approved');
+
+        $this->actingAs($this->employee->user)->get('/my/leave')
+            ->assertInertia($vacation(0.0, 5.0))
+            ->assertInertia(fn (Assert $page) => $page->where('nextLeave.id', $application->id));
+    }
+
     public function test_cancelling_and_who_can_see_an_application(): void
     {
         $application = $this->file();

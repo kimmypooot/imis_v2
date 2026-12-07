@@ -1,4 +1,5 @@
 <script setup>
+import PrintBackButton from '../../Components/UI/PrintBackButton.vue';
 import { ref } from 'vue';
 import { Head } from '@inertiajs/vue3';
 import EmploymentCertificateSheet from '../../Components/HR/EmploymentCertificateSheet.vue';
@@ -30,6 +31,7 @@ const onFit = (id, fits) => {
 
 <template>
     <Head :title="title" />
+    <PrintBackButton />
 
     <div class="coe-toolbar">
         <p>

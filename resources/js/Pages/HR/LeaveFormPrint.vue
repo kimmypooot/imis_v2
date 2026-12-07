@@ -1,4 +1,5 @@
 <script setup>
+import PrintBackButton from '../../Components/UI/PrintBackButton.vue';
 import { computed, ref, watch } from 'vue';
 import { Head, usePage } from '@inertiajs/vue3';
 
@@ -76,6 +77,7 @@ const imageStyle = (key) => ({ '--dx': `${adjust.value[key].dx}in`, '--dy': `${a
 
 <template>
     <Head :title="`CS Form No. 6 — ${form.reference_number}`" />
+    <PrintBackButton />
 
     <div class="cs6-toolbar">
         <p>

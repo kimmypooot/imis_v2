@@ -200,6 +200,15 @@ class DtrVerificationTest extends TestCase
         Notification::assertNothingSent();
     }
 
+    public function test_sync_can_be_limited_to_ticked_employees(): void
+    {
+        $this->actingAs($this->hr)->post('/admin/hr/leave/tardiness/sync', ['month' => '2026-10', 'employee_ids' => [$this->employee->id + 999]])->assertSessionHas('status');
+        $this->assertSame(0, DtrLeaveDeduction::query()->count());
+
+        $this->actingAs($this->hr)->post('/admin/hr/leave/tardiness/sync', ['month' => '2026-10', 'employee_ids' => [$this->employee->id]]);
+        $this->assertSame(1, DtrLeaveDeduction::query()->count());
+    }
+
     public function test_sync_needs_leave_manage_and_a_finished_month(): void
     {
         $this->actingAs(User::factory()->create())->post('/admin/hr/leave/tardiness/sync', ['month' => '2026-10'])->assertForbidden();

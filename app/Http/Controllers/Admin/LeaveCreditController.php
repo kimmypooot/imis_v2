@@ -29,7 +29,9 @@ class LeaveCreditController extends Controller
         $types = $credits->creditTypes();
         $canManage = $request->user()->can('manage', LeaveType::class);
         // The PDS solo-parent prompt is for those who maintain leave settings only.
+        // Non-plantilla staff are left off the list; a record with no status stays, so HR can set it.
         $employees = Employee::query()->with(['user.organizationalUnit', 'immediateSupervisor:id,name,position', ...($canManage ? ['pdsProfile'] : [])])->get()
+            ->reject(fn (Employee $employee) => $employee->employment_status?->holdsPlantillaItem() === false)
             ->sortBy(fn (Employee $employee) => $employee->user->name, SORT_NATURAL | SORT_FLAG_CASE)->values();
 
         $lastMonth = today()->subMonthNoOverflow();
@@ -70,7 +72,7 @@ class LeaveCreditController extends Controller
         $result = $credits->accrueMonth((int) $data['year'], (int) $data['month'], $request->user());
         $this->audit()->record(AuditEvent::LeaveAccrualRun, 'Ran leave accrual for '.$period->format('F Y'), null, $data + $result);
 
-        return back()->with('status', "Accrual for {$period->format('F Y')}: {$result['posted']} credited, {$result['already']} already done, {$result['not_eligible']} not eligible, {$result['card_managed']} left to their imported leave card.");
+        return back()->with('status', "Accrual for {$period->format('F Y')}: {$result['posted']} credited, {$result['already']} already done, {$result['not_eligible']} not eligible, {$result['card_managed']} already on their imported leave card.");
     }
 
     public function startYear(Request $request, LeaveCredits $credits): RedirectResponse

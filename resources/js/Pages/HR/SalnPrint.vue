@@ -1,4 +1,5 @@
 <script setup>
+import PrintBackButton from '../../Components/UI/PrintBackButton.vue';
 import { computed, onMounted, ref } from 'vue';
 import { Head } from '@inertiajs/vue3';
 import { AS1, AS2, FORM_PAGE_1 as P1, FORM_PAGE_2 as P2 } from '../../Components/HR/Saln/salnFormGeometry';
@@ -187,6 +188,7 @@ const print = () => window.print();
 
 <template>
     <Head :title="`SALN ${version.reference} v${version.version} — print`" />
+    <PrintBackButton v-if="!backUrl" />
 
     <div class="saln-toolbar">
         <div>

@@ -961,6 +961,39 @@ class LeaveApplications
             ->values()->all();
     }
 
+    /**
+     * Balances with what open applications have reserved and what is left
+     * to use, for My Leave.
+     *
+     * @param  iterable<int, array{type_id: int, code: string, name: string, balance: float}>  $balances
+     * @return list<array<string, mixed>>
+     */
+    public function withReserved(Employee $employee, iterable $balances): array
+    {
+        $types = LeaveType::query()->get()->keyBy('id');
+
+        return collect($balances)->map(function (array $balance) use ($employee, $types) {
+            $credit = $this->available($employee, $types[$balance['type_id']], null);
+
+            return [...$balance, 'reserved' => $credit['pending'], 'available' => $credit['available']];
+        })->values()->all();
+    }
+
+    /** @return array<string, mixed>|null the approved leave under way or coming up soonest */
+    public function nextApproved(Employee $employee): ?array
+    {
+        $application = LeaveApplication::query()->where('employee_id', $employee->id)
+            ->where('status', LeaveApplicationStatus::Approved)
+            ->whereDate('date_to', '>=', today())
+            ->with('leaveType')->orderBy('date_from')->first();
+
+        return $application ? [
+            'id' => $application->id,
+            'type_name' => $application->leaveType->name,
+            'dates_label' => LeaveDates::describe($application),
+        ] : null;
+    }
+
     // ── Internals ────────────────────────────────────────────────────
 
     /** Within the advance-filing period (or after the start): too late unless an emergency. */

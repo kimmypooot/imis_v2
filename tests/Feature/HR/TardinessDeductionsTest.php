@@ -235,30 +235,38 @@ class TardinessDeductionsTest extends TestCase
         $this->assertNotNull($this->chargeOctober());
     }
 
-    public function test_a_month_the_hr_workbook_already_covers_is_flagged_and_not_charged_here(): void
+    public function test_a_month_in_the_imported_card_is_flagged_and_not_charged(): void
     {
         LeaveCardMonth::factory()->create(['employee_id' => $this->employee->id, 'year' => 2026, 'month' => 10]);
 
         $row = collect((new TardinessDeductions)->forMonth(Carbon::parse('2026-10-01')))->firstWhere('employee_id', $this->employee->id);
         $this->assertTrue($row['card_managed']);
-        $this->assertFalse($row['card_pending']);
 
         $this->expectException(ValidationException::class);
         $this->chargeOctober();
     }
 
-    public function test_a_month_after_the_workbooks_last_month_is_charged_here_as_pending(): void
+    public function test_a_month_after_the_imported_card_is_charged_as_usual(): void
     {
         LeaveCardMonth::factory()->create(['employee_id' => $this->employee->id, 'year' => 2026, 'month' => 7]);
 
         $row = collect((new TardinessDeductions)->forMonth(Carbon::parse('2026-10-01')))->firstWhere('employee_id', $this->employee->id);
         $this->assertFalse($row['card_managed']);
-        $this->assertTrue($row['card_pending']);
 
         $deduction = $this->chargeOctober();
 
         $this->assertNotNull($deduction->entry);
-        $this->assertStringContainsString('pending the leave card file', $deduction->entry->particulars);
+        $this->assertStringNotContainsString('leave card file', $deduction->entry->particulars);
+    }
+
+    public function test_a_charge_is_written_under_particulars_on_the_monthly_card(): void
+    {
+        $deduction = $this->chargeOctober();
+
+        $october = collect(app(LeaveCredits::class)->monthlyCard($this->employee, 2026)['months'])->firstWhere('month', 10);
+
+        $this->assertSame(sprintf('(00-%02d-%02d) UT', intdiv($deduction->minutes, 60), $deduction->minutes % 60), $october['particulars']);
+        $this->assertStringNotContainsString('Tardiness', (string) $october['applications']);
     }
 
     public function test_a_tardiness_charge_cannot_be_corrected_from_the_leave_card(): void

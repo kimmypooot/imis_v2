@@ -19,8 +19,8 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 
 /**
- * The analytics on the Human Resources dashboard: who is in service and
- * how they break down (sex, age, employment status, length of service),
+ * The analytics on the Human Resources dashboard: the permanent employees in
+ * service and how they break down (sex, age, length of service),
  * birthdays coming up, who reaches retirement age, loyalty-award
  * milestones, leave, what's waiting on HR, and gaps in the records.
  *
@@ -29,6 +29,9 @@ use Illuminate\Support\Collection;
  * Each section needs the permission behind it; one the viewer can't see
  * is null, never zero. The whole part needs `employees.view` (HR and top
  * management), since it names people and shows their birthdays.
+ *
+ * Work queues (what's waiting) and plantilla items are not narrowed.
+ * A record with no status is only counted among the gaps.
  *
  * Retirement follows the GSIS rules (RA 8291): optional from 60,
  * compulsory at 65. Loyalty awards follow the CSC: 10 years of service,
@@ -72,7 +75,9 @@ class HrDashboard
             return null;
         }
 
-        $staff = $this->inService();
+        $everyone = $this->inService();
+        // The page counts permanent employees only.
+        $staff = $everyone->filter(fn (Employee $employee) => $employee->employment_status === EmploymentStatus::Permanent)->values();
         $started = $this->serviceStarts($staff);
 
         return [
@@ -80,16 +85,15 @@ class HrDashboard
             'headcount' => $staff->count(),
             'sex' => $this->bySex($staff),
             'age' => $this->byAge($staff),
-            'employmentStatus' => $this->byEmploymentStatus($staff),
             'service' => $this->byLengthOfService($staff, $started),
             'birthdays' => $this->upcomingBirthdays($staff),
             'retirement' => $this->retirement($staff),
             'loyalty' => $this->loyaltyMilestones($staff, $started),
             'plantilla' => $this->can(PermissionName::PlantillaView) ? $this->plantilla() : null,
-            'leave' => $this->can(PermissionName::LeaveView) ? $this->leave() : null,
+            'leave' => $this->can(PermissionName::LeaveView) ? $this->leave($staff->modelKeys()) : null,
             'learning' => $this->can(PermissionName::LdView) ? $this->learning($staff) : null,
             'pending' => $this->pending(),
-            'gaps' => $this->gaps($staff),
+            'gaps' => $this->gaps($staff, $everyone),
         ];
     }
 
@@ -139,22 +143,6 @@ class HrDashboard
             'oldest' => $ages->max(),
             'unknown' => $staff->count() - $ages->count(),
         ];
-    }
-
-    /**
-     * @param  Collection<int, Employee>  $staff
-     * @return array<string, mixed>
-     */
-    private function byEmploymentStatus(Collection $staff): array
-    {
-        $counts = $staff->countBy(fn (Employee $employee) => $employee->employment_status?->value ?? 'not_set');
-        $rows = collect(EmploymentStatus::cases())
-            ->map(fn (EmploymentStatus $status) => [$status->label(), $counts[$status->value] ?? 0])
-            ->push(['Not Set', $counts['not_set'] ?? 0])
-            ->filter(fn (array $row) => $row[1] > 0)
-            ->sortByDesc(1)->values();
-
-        return ['labels' => $rows->pluck(0)->all(), 'values' => $rows->pluck(1)->all()];
     }
 
     /**
@@ -314,9 +302,10 @@ class HrDashboard
     }
 
     /**
+     * @param  array<int, int>  $ids  the employees counted
      * @return array<string, mixed>
      */
-    private function leave(): array
+    private function leave(array $ids): array
     {
         $present = fn (LeaveApplication $application) => [
             'id' => $application->id,
@@ -332,20 +321,22 @@ class HrDashboard
         ];
         $with = ['employee.user', 'leaveType'];
 
+        $applications = LeaveApplication::query()->whereIn('employee_id', $ids);
+
         return [
-            'onLeaveToday' => LeaveApplication::query()->with($with)
+            'onLeaveToday' => (clone $applications)->with($with)
                 ->where('status', LeaveApplicationStatus::Approved)
                 ->whereDate('date_from', '<=', $this->today)->whereDate('date_to', '>=', $this->today)
                 ->orderBy('date_to')->get()->filter(fn (LeaveApplication $application) => $application->covers($this->today))->map($present)->values()->all(),
-            'upcoming' => LeaveApplication::query()->with($with)
+            'upcoming' => (clone $applications)->with($with)
                 ->where('status', LeaveApplicationStatus::Approved)
                 ->whereDate('date_from', '>', $this->today)
                 ->whereDate('date_from', '<=', $this->today->copy()->addDays(self::UPCOMING_LEAVE_DAYS))
                 ->orderBy('date_from')->get()->map($present)->all(),
-            'recent' => LeaveApplication::query()->with($with)
+            'recent' => (clone $applications)->with($with)
                 ->whereNotNull('submitted_at')
                 ->latest('submitted_at')->limit(8)->get()->map($present)->all(),
-            'inReview' => LeaveApplication::query()->where('status', LeaveApplicationStatus::ForReview)->count(),
+            'inReview' => (clone $applications)->where('status', LeaveApplicationStatus::ForReview)->count(),
         ];
     }
 
@@ -404,14 +395,15 @@ class HrDashboard
      * Gaps in the records that make the figures above incomplete.
      *
      * @param  Collection<int, Employee>  $staff
+     * @param  Collection<int, Employee>  $everyone
      * @return array<string, int>
      */
-    private function gaps(Collection $staff): array
+    private function gaps(Collection $staff, Collection $everyone): array
     {
         return [
             'birthday' => $staff->filter(fn (Employee $employee) => $employee->user->birthday === null)->count(),
             'sex' => $staff->filter(fn (Employee $employee) => blank($employee->user->sex))->count(),
-            'employmentStatus' => $staff->filter(fn (Employee $employee) => $employee->employment_status === null)->count(),
+            'employmentStatus' => $everyone->filter(fn (Employee $employee) => $employee->employment_status === null)->count(),
         ];
     }
 

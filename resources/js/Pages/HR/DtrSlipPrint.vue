@@ -1,4 +1,5 @@
 <script setup>
+import PrintBackButton from '../../Components/UI/PrintBackButton.vue';
 import { computed, onMounted, ref } from 'vue';
 import { Head, usePage } from '@inertiajs/vue3';
 import QRCode from 'qrcode';
@@ -43,6 +44,7 @@ const print = () => window.print();
 
 <template>
     <Head :title="`${slip.type_label} ${slip.control_number}`" />
+    <PrintBackButton />
 
     <div class="slip-toolbar">
         <p>
