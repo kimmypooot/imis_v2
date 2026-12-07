@@ -7,6 +7,7 @@ use App\Models\Activity;
 use App\Models\Holiday;
 use App\Models\User;
 use App\Support\HR\Leave\HolidayCalendar;
+use App\Support\HR\Leave\LeaveCalendar;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 
@@ -16,6 +17,8 @@ use Illuminate\Support\Collection;
  * timezone), with day-off holidays inline, and a month for the mini
  * calendar (the days that have activities, and its day-off holidays).
  * Cancelled activities are listed, struck through, but not counted.
+ * The person's own leave (approved or still open) shows in both. The month also
+ * marks colleagues in their division on approved leave: names only (RA 10173).
  */
 class UpcomingActivities
 {
@@ -28,11 +31,11 @@ class UpcomingActivities
     /** The office whose holidays are shown: the person the list is for. */
     private ?int $unitId = null;
 
-    public function __construct(private readonly HolidayCalendar $holidays) {}
+    public function __construct(private readonly HolidayCalendar $holidays, private readonly LeaveCalendar $leaveCalendar) {}
 
     /**
      * @param  string|null  $month  The mini calendar's month (`YYYY-MM`); this month when missing or invalid.
-     * @return array{today: string, items: array<int, array<string, mixed>>, month: array{month: string, current: bool, days: array<int, string>, holidays: array<int, array{date: string, name: string}>}, count: int}
+     * @return array{today: string, items: array<int, array<string, mixed>>, month: array{month: string, current: bool, days: array<int, string>, holidays: array<int, array{date: string, name: string}>, leave: array<int, array{date: string, name: string}>, colleagues: array<int, array{date: string, name: string}>}, count: int}
      */
     public function for(User $user, ?Carbon $now = null, ?string $month = null): array
     {
@@ -49,8 +52,9 @@ class UpcomingActivities
         $entries = $activities
             ->map(fn (Activity $activity) => $this->activityItem($activity, $user, $today))
             ->concat($this->dayOffHolidays($today, $last)->map(fn (Holiday $holiday) => $this->holidayItem($holiday, $today)))
-            // By day; holidays head their day, then activities by time.
-            ->sortBy(fn (array $item) => [$item['date'], $item['type'] === 'holiday' ? 0 : 1, $item['sort']])
+            ->concat($this->ownLeaveItems($user, $today, $last))
+            // By day; holidays head their day, then own leave, then activities by time.
+            ->sortBy(fn (array $item) => [$item['date'], ['holiday' => 0, 'leave' => 1, 'activity' => 2][$item['type']], $item['sort']])
             ->take(self::LIMIT)
             ->map(fn (array $item) => collect($item)->except('sort')->all())
             ->values()
@@ -59,7 +63,7 @@ class UpcomingActivities
         return [
             'today' => $today->toDateString(),
             'items' => $entries,
-            'month' => $this->month($this->parseMonth($month) ?? $today->copy()->startOfMonth(), $today),
+            'month' => $this->month($user, $this->parseMonth($month) ?? $today->copy()->startOfMonth(), $today),
             'count' => $activities->where('status', '!=', ActivityStatus::Cancelled)->count(),
         ];
     }
@@ -145,9 +149,9 @@ class UpcomingActivities
      * The mini calendar: the days with (non-cancelled) activities and the
      * day-off holidays.
      *
-     * @return array{month: string, current: bool, days: array<int, string>, holidays: array<int, array{date: string, name: string}>}
+     * @return array{month: string, current: bool, days: array<int, string>, holidays: array<int, array{date: string, name: string}>, leave: array<int, array{date: string, name: string}>, colleagues: array<int, array{date: string, name: string}>}
      */
-    private function month(Carbon $first, Carbon $today): array
+    private function month(User $user, Carbon $first, Carbon $today): array
     {
         $last = $first->copy()->endOfMonth()->startOfDay();
 
@@ -172,7 +176,80 @@ class UpcomingActivities
             'holidays' => $this->dayOffHolidays($first, $last)
                 ->map(fn (Holiday $holiday) => ['date' => $holiday->date->toDateString(), 'name' => $holiday->name])
                 ->values()->all(),
+            'leave' => $this->ownLeave($user, $first, $last)
+                ->flatMap(fn (array $entry) => $entry['dates']->map(fn (string $date) => ['date' => $date, 'name' => $this->leaveTitle($entry)]))
+                ->values()->all(),
+            'colleagues' => $this->colleagueLeave($user, $first),
         ];
+    }
+
+    /**
+     * @return array<int, array{date: string, name: string}>
+     */
+    private function colleagueLeave(User $user, Carbon $month): array
+    {
+        if (! $user->employee || ! $this->unitId) {
+            return [];
+        }
+
+        return $this->leaveCalendar->leave($month, ['office' => $this->unitId])
+            ->reject(fn (array $entry) => $entry['employee_id'] === $user->employee->id)
+            ->flatMap(fn (array $entry) => $entry['dates']->map(fn (string $date) => ['date' => $date, 'name' => $entry['name']]))
+            ->values()->all();
+    }
+
+    /**
+     * The person's own leave in a range that stays within two months, one entry
+     * per application and month, holding only the dates in the range.
+     *
+     * @return Collection<int, array<string, mixed>>
+     */
+    private function ownLeave(User $user, Carbon $from, Carbon $to): Collection
+    {
+        if (! $employee = $user->employee) {
+            return collect();
+        }
+
+        return collect([$from->copy()->startOfMonth(), $to->copy()->startOfMonth()])
+            ->unique(fn (Carbon $month) => $month->format('Y-m'))
+            ->flatMap(fn (Carbon $month) => $this->leaveCalendar->leave($month, ['employee' => $employee->id, 'pending' => true]))
+            ->map(fn (array $entry) => [...$entry, 'dates' => $entry['dates']->filter(fn (string $date) => $date >= $from->toDateString() && $date <= $to->toDateString())->values()])
+            ->filter(fn (array $entry) => $entry['dates']->isNotEmpty())
+            ->values();
+    }
+
+    /**
+     * One list entry per application, under its first day in the window.
+     *
+     * @return Collection<int, array<string, mixed>>
+     */
+    private function ownLeaveItems(User $user, Carbon $from, Carbon $to): Collection
+    {
+        return $this->ownLeave($user, $from, $to)->unique('id')->map(fn (array $entry) => [
+            'key' => 'leave-'.$entry['id'],
+            'type' => 'leave',
+            'id' => $entry['id'],
+            'date' => $entry['dates']->first(),
+            'today' => $entry['dates']->first() === $from->toDateString(),
+            'title' => $this->leaveTitle($entry),
+            'time' => null,
+            'mode' => null,
+            'venue' => null,
+            'responsible' => null,
+            'participants' => null,
+            'tags' => [],
+            'kind' => Carbon::parse($entry['date_from'])->format('j M').($entry['date_to'] === $entry['date_from'] ? '' : '–'.Carbon::parse($entry['date_to'])->format('j M')),
+            'href' => '/my/leave/applications',
+            'sort' => $entry['type_name'],
+        ]);
+    }
+
+    /**
+     * @param  array<string, mixed>  $entry
+     */
+    private function leaveTitle(array $entry): string
+    {
+        return 'Your '.$entry['type_name'].($entry['status'] === 'approved' ? '' : ' ('.strtolower($entry['status_label']).')');
     }
 
     /**

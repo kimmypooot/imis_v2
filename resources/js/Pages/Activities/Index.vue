@@ -40,6 +40,10 @@ const props = defineProps({
     // MonthSheet::build() in the list view, else null.
     sheet: { type: Object, default: null },
     holidays: { type: Array, required: true },
+    // Approved leave by day: [{ date, name, office }], the viewer's division unless allLeave.
+    leave: { type: Array, default: () => [] },
+    canSeeAllLeave: { type: Boolean, default: false },
+    allLeave: { type: Boolean, default: false },
     offices: { type: Array, required: true },
     postOffices: { type: Array, required: true },
     modeOptions: { type: Array, required: true },
@@ -61,7 +65,7 @@ const title = new Date(year, monthNumber - 1, 1).toLocaleDateString(undefined, {
 // Navigation keeps the filters; empty ones are left out of the URL.
 const { busy, handlers } = useBusy();
 const visit = (changes) => {
-    const query = { month: props.month, view: props.view, office: props.filters.office, mode: props.filters.mode, ...changes };
+    const query = { month: props.month, view: props.view, office: props.filters.office, mode: props.filters.mode, leave: props.allLeave ? 'all' : null, ...changes };
     router.get('/activities', Object.fromEntries(Object.entries(query).filter(([, value]) => value !== null && value !== '' && value !== undefined)), {
         preserveScroll: true,
         ...handlers,
@@ -100,6 +104,12 @@ const linkedDay = /^\d{4}-\d{2}-\d{2}$/.test(linked.get('day') ?? '') && linked.
 const selected = ref(linkedDay ?? (props.month === props.today.slice(0, 7) ? props.today : null));
 const selectedActivities = computed(() => (selected.value ? activitiesOn(selected.value) : []));
 const holidaysOn = (iso) => props.holidays.filter((holiday) => holiday.date === iso);
+const leaveOn = (iso) => props.leave.filter((entry) => entry.date === iso);
+const leaveName = (entry) => (props.allLeave && entry.office ? `${entry.name} (${entry.office})` : entry.name);
+const leaveOptions = [
+    { value: '', label: 'My division' },
+    { value: 'all', label: 'Show all' },
+];
 const chipLabel = (activity) => [shortTime(activity), activity.title].filter(Boolean).join(' · ');
 
 // Clash warnings from the last save; dismissing hides them until the next save.
@@ -165,6 +175,10 @@ const onDetailsAction = (action, activity) => {
             <label for="filter-mode" class="mb-1 block text-xs font-medium text-text-muted">Mode</label>
             <Select id="filter-mode" :model-value="filters.mode ?? ''" :options="modeFilterOptions" @update:model-value="(value) => visit({ mode: value })" />
         </div>
+        <div v-if="canSeeAllLeave && view === 'grid'">
+            <span class="mb-1 block text-xs font-medium text-text-muted">Leave shown</span>
+            <FilterButtons :model-value="allLeave ? 'all' : ''" label="Leave shown" variant="segmented" :options="leaveOptions" @update:model-value="(value) => visit({ leave: value })" />
+        </div>
     </div>
 
     <Alert v-if="clashes.length && showClashes" tone="warning" title="Saved, but it clashes with" dismissible class="mb-3" @dismiss="showClashes = false">
@@ -181,6 +195,16 @@ const onDetailsAction = (action, activity) => {
             <Card :title="title" icon="calendar">
                 <MonthGrid :month="month" :holidays="holidays" :selected="selected" :today="today" select-label="show its activities" :caption="`Activities and holidays, ${title}`" @select="selected = $event">
                     <template #day="{ iso }">
+                        <Tooltip v-if="leaveOn(iso).length" :label="`On leave: ${leaveOn(iso).map(leaveName).join(', ')}`" class="mt-0.5 w-full">
+                            <button
+                                type="button"
+                                class="block w-full min-w-0 flex-1 truncate rounded-sm bg-warning-bg px-1 text-left text-2xs font-medium text-warning-fg focus:outline-none focus:ring-2 focus:ring-focus-ring"
+                                :aria-label="`On leave: ${leaveOn(iso).map(leaveName).join(', ')}`"
+                                @click="selected = iso"
+                            >
+                                {{ leaveOn(iso).length }} on leave
+                            </button>
+                        </Tooltip>
                         <Tooltip v-for="activity in activitiesOn(iso).slice(0, MAX_PER_DAY)" :key="activity.id" :label="`${chipLabel(activity)} (${activityStatusLabel(activity)})`" class="mt-0.5 w-full">
                             <button
                                 type="button"
@@ -197,13 +221,14 @@ const onDetailsAction = (action, activity) => {
                         </button>
                     </template>
                 </MonthGrid>
-                <p class="mt-3 text-xs text-text-muted">Click an activity for its details, or a day for its list. Light blue chip without a border: holiday.</p>
+                <p class="mt-3 text-xs text-text-muted">Click an activity for its details, or a day for its list. Light blue chip without a border: holiday. Amber: staff on approved leave.</p>
             </Card>
 
             <Card v-if="selected" class="mt-3" icon="calendar" :title="formatCalendarDate(selected)">
                 <ul v-if="holidaysOn(selected).length" class="mb-2 space-y-1 text-sm text-info-fg">
                     <li v-for="holiday in holidaysOn(selected)" :key="holiday.name">{{ holiday.name }}<template v-if="holiday.day_off"> (holiday)</template></li>
                 </ul>
+                <p v-if="leaveOn(selected).length" class="mb-2 text-sm text-warning-fg">On leave: {{ leaveOn(selected).map(leaveName).join(', ') }}</p>
                 <EmptyState v-if="!selectedActivities.length" inline icon="calendar" title="No activities on this day" />
                 <ul v-else class="divide-y divide-border">
                     <li v-for="activity in selectedActivities" :key="activity.id" class="flex flex-wrap items-center justify-between gap-2 py-2">

@@ -20,7 +20,7 @@ use Illuminate\Support\Collection;
 class LeaveCalendar
 {
     /**
-     * @param  array{office?: int|null, type?: int|null, pending?: bool}  $filters
+     * @param  array{office?: int|null, type?: int|null, employee?: int|null, pending?: bool}  $filters
      * @return Collection<int, array<string, mixed>>
      */
     public function leave(Carbon $month, array $filters = []): Collection
@@ -37,6 +37,7 @@ class LeaveCalendar
         return LeaveApplication::query()
             ->whereIn('status', $statuses)
             ->whereDate('date_from', '<=', $end)->whereDate('date_to', '>=', $start)
+            ->when($filters['employee'] ?? null, fn ($query, $employee) => $query->where('employee_id', $employee))
             ->when($filters['type'] ?? null, fn ($query, $type) => $query->where('leave_type_id', $type))
             ->when($filters['office'] ?? null, fn ($query, $office) => $query->whereHas('employee.user', fn ($user) => $user->where('organizational_unit_id', $office)))
             ->with(['leaveType', 'employee.user.organizationalUnit'])

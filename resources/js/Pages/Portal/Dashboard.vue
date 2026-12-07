@@ -85,11 +85,11 @@ const glanceColumns = {
 };
 const glanceGrid = computed(() => glanceColumns[Math.min(props.glance?.length ?? 4, 6)] ?? 'lg:grid-cols-4');
 
-// Needs your attention: an icon and tone per kind of item (named for screen readers).
+// Needs your attention: an icon and row tint per kind of item (named for screen readers).
 const attentionKinds = {
     approve: { label: 'To approve', icon: 'checkCircle', class: 'bg-warning-bg text-warning-fg' },
     review: { label: 'To check', icon: 'clipboard', class: 'bg-info-bg text-info-fg' },
-    sign: { label: 'To sign', icon: 'pencil', class: 'bg-success-bg text-success-fg' },
+    generate: { label: 'To generate', icon: 'pencil', class: 'bg-success-bg text-success-fg' },
     returned: { label: 'Sent back', icon: 'exclamation', class: 'bg-danger-bg text-danger-fg' },
 };
 
@@ -125,9 +125,10 @@ const chip = (item) => {
 };
 const chipClass = (item) => {
     if (item.type === 'holiday') return 'bg-danger-bg text-danger-fg';
+    if (item.type === 'leave') return 'bg-success-bg text-success-fg';
     return item.today ? 'bg-primary text-white' : 'bg-info-bg text-link';
 };
-const details = (item) => (item.type === 'holiday' ? item.kind : [item.time, item.venue].filter(Boolean).join(' · '));
+const details = (item) => (item.type !== 'activity' ? item.kind : [item.time, item.venue].filter(Boolean).join(' · '));
 const COMING_UP_LIMIT = 5;
 
 const page = usePage();
@@ -273,28 +274,24 @@ const greeting = computed(() => {
                         <div class="mt-2 space-y-3">
                             <div v-for="group in attentionGroups" :key="group.key">
                                 <h3 v-if="attentionGroups.length > 1" class="pt-2 text-xs font-semibold uppercase tracking-wide text-text-muted">{{ group.title }}</h3>
-                                <ul class="stagger divide-y divide-border">
-                                    <li v-for="item in group.items" :key="item.key" class="flex items-center gap-3.5 py-3">
-                                        <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full" :class="attentionKinds[item.kind]?.class">
+                                <ul class="stagger mt-2 space-y-2">
+                                    <li v-for="item in group.items" :key="item.key" class="flex items-center gap-3.5 rounded-md p-3" :class="item.flag ? 'bg-danger-bg text-danger-fg' : attentionKinds[item.kind]?.class">
+                                        <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-surface">
                                             <Icon :name="attentionKinds[item.kind]?.icon ?? 'info'" size="sm" />
                                             <span class="sr-only">{{ attentionKinds[item.kind]?.label }}:</span>
                                         </span>
                                         <span class="min-w-0 flex-1">
                                             <span class="block text-sm font-medium text-text">{{ item.title }}</span>
                                             <span class="flex min-w-0 items-center gap-2 text-xs text-text-muted">
-                                                <span v-if="item.flag" class="shrink-0 rounded-full bg-danger-bg px-2 py-px font-semibold text-danger-fg">{{ item.flag }}</span>
+                                                <span v-if="item.flag" class="shrink-0 rounded-full bg-surface px-2 py-px font-semibold text-danger-fg">{{ item.flag }}</span>
                                                 <span v-else-if="item.waiting !== null" class="shrink-0">{{ waitingLabel(item.waiting) }}</span>
                                                 <span v-if="item.flag || item.waiting !== null" class="shrink-0" aria-hidden="true">·</span>
                                                 <span class="truncate">{{ item.meta }}</span>
                                             </span>
                                         </span>
-                                        <Link
-                                            :href="item.href"
-                                            class="group inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-1.5 text-sm font-semibold text-link transition-colors hover:bg-surface-muted focus:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
-                                        >
+                                        <Button :href="item.href" variant="secondary" size="sm" icon-right="arrowRight" class="shrink-0">
                                             {{ item.action }}<span class="sr-only">: {{ item.title }}</span>
-                                            <Icon name="arrowRight" size="xs" class="transition-transform group-hover:translate-x-0.5" />
-                                        </Link>
+                                        </Button>
                                     </li>
                                 </ul>
                             </div>

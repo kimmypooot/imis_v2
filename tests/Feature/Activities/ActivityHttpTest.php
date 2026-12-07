@@ -5,12 +5,16 @@ namespace Tests\Feature\Activities;
 use App\Enums\ActivityStatus;
 use App\Models\Activity;
 use App\Models\ActivityMove;
+use App\Models\Employee;
 use App\Models\Holiday;
+use App\Models\LeaveApplication;
+use App\Models\LeaveType;
 use App\Models\OrganizationalUnit;
 use App\Models\Permission;
 use App\Models\Role;
 use App\Models\User;
 use App\Notifications\ActivityUpdate;
+use Database\Seeders\LeaveTypeSeeder;
 use Database\Seeders\RegionalOfficeSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
@@ -26,6 +30,32 @@ use Tests\TestCase;
 class ActivityHttpTest extends TestCase
 {
     use RefreshDatabase;
+
+    public function test_leave_shown_is_the_division_unless_a_director_asks_for_all(): void
+    {
+        $this->seed(LeaveTypeSeeder::class);
+        [$office, $other] = OrganizationalUnit::factory()->count(2)->create();
+        foreach ([$office, $other] as $unit) {
+            LeaveApplication::query()->create([
+                'employee_id' => Employee::factory()->for(User::factory()->state(['organizational_unit_id' => $unit->id]))->create()->id,
+                'leave_type_id' => LeaveType::query()->where('code', 'VL')->sole()->id,
+                'date_from' => '2027-03-10',
+                'date_to' => '2027-03-10',
+                'days' => 1,
+                'status' => 'approved',
+            ]);
+        }
+        $staff = $this->userWith(['activities.view'], $office);
+        $director = $this->userWith(['activities.view'], $office);
+        $director->update(['position' => 'Director IV']);
+
+        $shown = fn (User $user, string $query, int $count, bool $all) => $this->actingAs($user)->get('/activities?month=2027-03'.$query)
+            ->assertInertia(fn ($page) => $page->has('leave', $count)->where('allLeave', $all));
+
+        $shown($staff, '&leave=all', 1, false);
+        $shown($director, '', 1, false);
+        $shown($director, '&leave=all', 2, true);
+    }
 
     public function test_staff_can_view_but_not_post(): void
     {

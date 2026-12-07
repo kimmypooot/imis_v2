@@ -2,16 +2,18 @@
 import { computed, ref } from 'vue';
 import { Link, router } from '@inertiajs/vue3';
 import Icon from '@cscro8/ui/Components/UI/Icon.vue';
+import Spinner from '@cscro8/ui/Components/UI/Spinner.vue';
+import Tooltip from '@cscro8/ui/Components/UI/Tooltip.vue';
 
 /**
  * A small month calendar for the dashboard's Calendar of Activities data
  * (UpcomingActivities on the server): a dot on days with activities,
- * day-off holidays in red, today highlighted, and each day opening the full
+ * day-off holidays in red, the person's own leave in green, days a colleague is out in amber, today highlighted, and each day opening the full
  * calendar on that day. ‹ › reload only the `activities` prop with a
  * `month`, so the rest of the page stays put.
  */
 const props = defineProps({
-    // { month: 'YYYY-MM', current, days: ['YYYY-MM-DD'], holidays: [{ date, name }] }
+    // { month: 'YYYY-MM', current, days: ['YYYY-MM-DD'], holidays: [{ date, name }], leave: [{ date, name }], colleagues: [{ date, name }] }
     month: { type: Object, required: true },
     // 'YYYY-MM-DD'
     today: { type: String, required: true },
@@ -43,16 +45,26 @@ const holidayNames = computed(() => {
     for (const holiday of props.month.holidays) (names[holiday.date] ??= []).push(holiday.name);
     return names;
 });
+const leaveNames = computed(() => Object.fromEntries((props.month.leave ?? []).map((leave) => [leave.date, leave.name])));
+const colleagueNames = computed(() => {
+    const names = {};
+    for (const leave of props.month.colleagues ?? []) (names[leave.date] ??= []).push(leave.name);
+    return names;
+});
 const dayClass = (iso) => {
     if (iso === props.today) return 'bg-primary font-semibold text-white';
     if (holidayNames.value[iso]) return 'bg-danger-bg font-semibold text-danger-fg';
+    if (leaveNames.value[iso]) return 'bg-success-bg font-semibold text-success-fg';
+    if (colleagueNames.value[iso]) return 'bg-warning-bg font-semibold text-warning-fg';
     return 'text-text hover:bg-surface-muted';
 };
 const dayLabel = (iso) => {
     const parts = [parseDate(iso).toLocaleDateString(undefined, { dateStyle: 'long' })];
-    if (activityDays.value.has(iso)) parts.push('has activities');
-    if (holidayNames.value[iso]) parts.push(`holiday: ${holidayNames.value[iso].join(', ')}`);
-    return parts.join(', ');
+    if (activityDays.value.has(iso)) parts.push('Has activities');
+    if (holidayNames.value[iso]) parts.push(`Holiday: ${holidayNames.value[iso].join(', ')}`);
+    if (leaveNames.value[iso]) parts.push(leaveNames.value[iso]);
+    if (colleagueNames.value[iso]) parts.push(`On leave: ${colleagueNames.value[iso].join(', ')}`);
+    return parts.join(' · ');
 };
 
 const loading = ref(false);
@@ -82,32 +94,41 @@ const shift = (by) => {
             </div>
         </div>
 
-        <div class="grid grid-cols-7 gap-0.5 text-center text-xs transition-opacity" :class="{ 'opacity-60': loading }">
-            <span v-for="weekday in weekdays" :key="weekday" class="py-1 text-2xs font-semibold text-text-muted">{{ weekday }}</span>
-            <template v-for="(iso, index) in cells" :key="iso ?? `blank-${index}`">
-                <span v-if="!iso" aria-hidden="true" />
-                <Link
-                    v-else
-                    :href="`/activities?month=${month.month}&day=${iso}`"
-                    :title="holidayNames[iso]?.join(', ')"
-                    :aria-label="dayLabel(iso)"
-                    class="relative rounded-md pt-1 pb-1.5 tabular-nums focus:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
-                    :class="dayClass(iso)"
-                >
-                    {{ Number(iso.slice(8)) }}
-                    <span
-                        v-if="activityDays.has(iso)"
-                        class="absolute bottom-0.5 left-1/2 h-1 w-1 -translate-x-1/2 rounded-full"
-                        :class="iso === today ? 'bg-white' : 'bg-primary'"
-                        aria-hidden="true"
-                    />
-                </Link>
-            </template>
+        <div class="relative">
+            <div v-if="loading" role="status" class="absolute inset-0 z-10 flex flex-col items-center justify-center gap-2 text-text">
+                <Spinner size="lg" label="" />
+                <span class="text-sm font-semibold">Loading calendar</span>
+            </div>
+            <div class="grid grid-cols-7 gap-0.5 text-center text-xs transition-opacity" :class="{ 'opacity-40': loading }">
+                <span v-for="weekday in weekdays" :key="weekday" class="py-1 text-2xs font-semibold text-text-muted">{{ weekday }}</span>
+                <template v-for="(iso, index) in cells" :key="iso ?? `blank-${index}`">
+                    <span v-if="!iso" aria-hidden="true" />
+                    <Tooltip v-else :label="dayLabel(iso)">
+                        <Link
+                            :href="`/activities?month=${month.month}&day=${iso}`"
+                            :aria-label="dayLabel(iso)"
+                            class="relative w-full rounded-md pt-1 pb-1.5 tabular-nums focus:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+                            :class="dayClass(iso)"
+                        >
+                            {{ Number(iso.slice(8)) }}
+                            <span
+                                v-if="activityDays.has(iso)"
+                                class="absolute bottom-0.5 left-1/2 h-1 w-1 -translate-x-1/2 rounded-full"
+                                :class="iso === today ? 'bg-white' : 'bg-primary'"
+                                aria-hidden="true"
+                            />
+                        </Link>
+                    </Tooltip>
+                </template>
+            </div>
         </div>
 
-        <div class="mt-2 flex gap-4 text-xs text-text-muted">
+        <div class="mt-4 grid grid-cols-[auto_auto_auto] justify-center gap-x-4 gap-y-1 text-xs text-text-muted">
+            <span class="row-span-2 font-semibold">Legend:</span>
             <span class="flex items-center gap-1.5"><span class="h-2 w-2 rounded-full bg-primary" aria-hidden="true" />Activities</span>
             <span class="flex items-center gap-1.5"><span class="h-2 w-2 rounded-full bg-danger" aria-hidden="true" />Holiday</span>
+            <span class="flex items-center gap-1.5"><span class="h-2 w-2 rounded-full bg-success" aria-hidden="true" />Your leave</span>
+            <span class="flex items-center gap-1.5"><span class="h-2 w-2 rounded-full bg-warning" aria-hidden="true" />Colleague on leave</span>
         </div>
     </div>
 </template>

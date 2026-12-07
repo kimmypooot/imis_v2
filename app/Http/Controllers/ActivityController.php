@@ -19,7 +19,9 @@ use App\Support\Activities\ActivityClashes;
 use App\Support\Activities\ActivitySeriesBuilder;
 use App\Support\Activities\MonthSheet;
 use App\Support\Activities\MoveReasonRequired;
+use App\Support\HR\Leave\CalendarAudience;
 use App\Support\HR\Leave\HolidayCalendar;
+use App\Support\HR\Leave\LeaveCalendar;
 use App\Support\Notifications\NotificationTemplates;
 use Closure;
 use DomainException;
@@ -42,6 +44,9 @@ use InvalidArgumentException;
  * the activity's creator get a bell notification). Saving warns about
  * clashes (`clashes` in the session) without blocking. The rules live in
  * Activities, ActivitySeriesBuilder and ActivityClashes.
+ *
+ * The month also shows who is on approved leave (names and dates only,
+ * RA 10173): the viewer's division, or every office for CalendarAudience.
  */
 class ActivityController extends Controller
 {
@@ -77,9 +82,15 @@ class ActivityController extends Controller
             ->orderByRaw('starts_on is null')->orderBy('starts_on')->orderBy('starts_at')->orderBy('id')
             ->get();
 
+        $seesAllLeave = app(CalendarAudience::class)->seesEveryone($user);
+        $allLeave = $seesAllLeave && $request->input('leave') === 'all';
+
         return Inertia::render('Activities/Index', [
             'month' => $month->format('Y-m'),
             'view' => $view,
+            'canSeeAllLeave' => $seesAllLeave,
+            'allLeave' => $allLeave,
+            'leave' => $this->onLeave($user, $month, $allLeave),
             'filters' => ['office' => $office, 'mode' => $mode?->value],
             'officeId' => $officeId,
             'myOfficeId' => $user->organizational_unit_id,
@@ -97,6 +108,21 @@ class ActivityController extends Controller
             'removed' => $this->removed($user, $month, $officeId),
             'today' => today()->toDateString(),
         ]);
+    }
+
+    /**
+     * @return array<int, array{date: string, name: string, office: ?string}>
+     */
+    private function onLeave(User $user, Carbon $month, bool $everyone): array
+    {
+        if (! $everyone && $user->organizational_unit_id === null) {
+            return [];
+        }
+
+        return app(LeaveCalendar::class)->leave($month, ['office' => $everyone ? null : $user->organizational_unit_id])
+            ->flatMap(fn (array $entry) => $entry['dates']->map(fn (string $date) => ['date' => $date, 'name' => $entry['name'], 'office' => $entry['office']]))
+            ->sortBy([['date', 'asc'], ['name', 'asc']])
+            ->values()->all();
     }
 
     /**

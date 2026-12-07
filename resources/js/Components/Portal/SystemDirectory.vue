@@ -87,9 +87,9 @@ const systemMatches = computed(() => {
     return Object.values(props.directory.systems).filter((system) => [system.name, system.short_name, system.description].some((text) => matches(text, term)));
 });
 
-// Press / anywhere (outside a field) to jump to the directory search.
+// Press S anywhere (outside a field) to jump to the directory search; / belongs to the header search.
 const focusSearch = (event) => {
-    if (event.key !== '/' || event.ctrlKey || event.metaKey || event.altKey) return;
+    if (event.key.toLowerCase() !== 's' || event.ctrlKey || event.metaKey || event.altKey) return;
 
     const target = event.target;
     if (target instanceof HTMLElement && (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName))) return;
@@ -220,15 +220,17 @@ const afterViewChange = () => {
                             <h2 id="directory-heading" class="text-lg font-semibold text-text">Systems Directory</h2>
                             <p class="text-sm text-text-muted">Browse systems by office or committee.</p>
                         </div>
-                        <div class="w-full sm:w-80">
+                        <div class="relative w-full sm:w-80">
                             <label for="division-search" class="sr-only">Search divisions or systems</label>
                             <input
                                 id="division-search"
                                 v-model="query"
                                 type="search"
-                                placeholder="Search divisions or systems…  ( / )"
-                                class="block w-full form-control px-3 py-2 text-text shadow-xs focus:border-primary focus:outline-none focus:ring-2 focus:ring-focus-ring"
+                                placeholder="Search divisions or systems…"
+                                aria-keyshortcuts="S"
+                                class="block w-full form-control py-2 pr-9 pl-3 text-text shadow-xs focus:border-primary focus:outline-none focus:ring-2 focus:ring-focus-ring"
                             />
+                            <kbd v-if="!query" class="pointer-events-none absolute top-1/2 right-2 hidden -translate-y-1/2 rounded-sm border border-border bg-surface px-1.5 font-sans text-xs text-text-muted md:block" aria-hidden="true">S</kbd>
                         </div>
                     </div>
 

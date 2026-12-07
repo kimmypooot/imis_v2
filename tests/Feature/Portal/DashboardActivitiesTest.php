@@ -7,6 +7,8 @@ use App\Models\Activity;
 use App\Models\ActivityMove;
 use App\Models\Employee;
 use App\Models\Holiday;
+use App\Models\LeaveApplication;
+use App\Models\LeaveType;
 use App\Models\OrganizationalUnit;
 use App\Models\Permission;
 use App\Models\Role;
@@ -14,6 +16,7 @@ use App\Models\User;
 use App\Support\Activities\UpcomingActivities;
 use App\Support\Portal\AtAGlance;
 use App\Support\Portal\QuickAccess;
+use Database\Seeders\LeaveTypeSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -44,6 +47,36 @@ class DashboardActivitiesTest extends TestCase
 
         $this->assertSame(['leave', 'dtr', 'payslips', 'pds', 'activities'], array_column($shortcuts, 'key'));
         $this->assertSame(['/my/leave/apply', '/my/dtr', '/my/payslips', '/my/pds', '/activities'], array_column($shortcuts, 'href'));
+    }
+
+    public function test_calendar_shows_own_leave_and_only_division_colleagues(): void
+    {
+        $this->seed(LeaveTypeSeeder::class);
+        $this->travelTo(Carbon::parse('2026-12-07 09:00', 'Asia/Manila'));
+        $office = OrganizationalUnit::factory()->create();
+        $member = fn () => Employee::factory()->for(User::factory()->state(['organizational_unit_id' => $office->id]))->create();
+        $employee = $member();
+        $colleague = $member();
+        $file = fn (Employee $who, string $from, string $to, string $status) => LeaveApplication::query()->create([
+            'employee_id' => $who->id,
+            'leave_type_id' => LeaveType::query()->where('code', 'VL')->sole()->id,
+            'date_from' => $from,
+            'date_to' => $to,
+            'days' => 1,
+            'status' => $status,
+        ]);
+        $file($employee, '2026-12-11', '2026-12-14', 'approved');
+        $file($employee, '2026-12-17', '2026-12-17', 'cancelled');
+        $file($colleague, '2026-12-09', '2026-12-09', 'approved');
+        $file($colleague, '2026-12-10', '2026-12-10', 'for_review');
+        $file(Employee::factory()->create(), '2026-12-09', '2026-12-09', 'approved');
+
+        $upcoming = app(UpcomingActivities::class)->for($employee->user);
+
+        $this->assertSame(['2026-12-11'], array_column($upcoming['items'], 'date'));
+        $this->assertSame('leave', $upcoming['items'][0]['type']);
+        $this->assertSame(['2026-12-11', '2026-12-14'], array_column($upcoming['month']['leave'], 'date'));
+        $this->assertSame([['date' => '2026-12-09', 'name' => $colleague->user->name]], $upcoming['month']['colleagues']);
     }
 
     public function test_upcoming_lists_next_seven_days_in_manila_time(): void
