@@ -54,13 +54,13 @@ defineProps({
         </span>
 
         <span class="min-w-0 flex-1">
-            <span class="flex items-center gap-2">
-                <span class="truncate font-medium text-text">{{ title }}</span>
+            <span class="flex items-center gap-2 flex-wrap">
+                <span class="font-medium text-text">{{ title }}</span>
                 <Badge v-if="maintenance" tone="warning" class="shrink-0 whitespace-nowrap">Under maintenance</Badge>
                 <Badge v-else-if="featured" tone="info">Featured</Badge>
             </span>
             <span v-if="subtitle" class="block text-xs text-text-muted">{{ subtitle }}</span>
-            <span v-if="description" class="mt-1 line-clamp-2 block text-sm text-text-muted">
+            <span v-if="description" class="mt-1 block text-sm text-text-muted">
                 {{ description }}
             </span>
         </span>
