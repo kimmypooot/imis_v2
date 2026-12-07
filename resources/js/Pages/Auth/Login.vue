@@ -401,7 +401,7 @@ const submit = () => {
             </div>
 
             <div class="flex items-center justify-between">
-                <Checkbox v-if="rememberDays > 0" id="remember" v-model="form.remember" :label="`Keep me signed in (${rememberDays} ${rememberDays === 1 ? 'day' : 'days'})`" />
+                <Checkbox v-if="rememberDays > 0" id="remember" v-model="form.remember" label="Keep me signed in" />
                 <span v-else />
 
                 <Link href="/forgot-password" class="text-sm font-medium text-link hover:text-primary-hover">

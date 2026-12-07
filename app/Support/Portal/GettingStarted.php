@@ -4,6 +4,7 @@ namespace App\Support\Portal;
 
 use App\Enums\PdsSubmissionStatus;
 use App\Models\User;
+use App\Support\Settings\Settings;
 
 /**
  * The dashboard's "Get set up" checklist: the few one-time things that make
@@ -21,7 +22,7 @@ class GettingStarted
     {
         $items = [];
 
-        if ($user->employee) {
+        if ($user->employee && Settings::get('getting_started_signature')) {
             $items[] = [
                 'key' => 'signature',
                 'label' => 'Save your e-signature',
@@ -30,7 +31,9 @@ class GettingStarted
                 'action' => 'Add signature',
                 'done' => $user->signature_path !== null,
             ];
+        }
 
+        if ($user->employee && Settings::get('getting_started_pds')) {
             $items[] = [
                 'key' => 'pds',
                 'label' => 'Submit your Personal Data Sheet',
@@ -43,14 +46,16 @@ class GettingStarted
             ];
         }
 
-        $items[] = [
-            'key' => 'passkey',
-            'label' => 'Sign in with your fingerprint or face',
-            'description' => 'Faster than typing your password, on a phone or laptop that supports it. Your password still works.',
-            'href' => '/account/passkeys',
-            'action' => 'Set it up',
-            'done' => $user->passkeys()->exists(),
-        ];
+        if (Settings::get('getting_started_passkey')) {
+            $items[] = [
+                'key' => 'passkey',
+                'label' => 'Sign in with your fingerprint or face',
+                'description' => 'Faster than typing your password, on a phone or laptop that supports it. Your password still works.',
+                'href' => '/account/passkeys',
+                'action' => 'Set it up',
+                'done' => $user->passkeys()->exists(),
+            ];
+        }
 
         $done = count(array_filter($items, fn (array $item): bool => $item['done']));
 

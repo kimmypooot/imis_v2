@@ -111,6 +111,28 @@ final class SettingRegistry
                 'default' => null,
                 'constraints' => ['max' => 500],
             ],
+            // The dashboard's "Get set up in IMIS" checklist (App\Support\Portal\GettingStarted).
+            'getting_started_signature' => [
+                'type' => SettingType::Boolean,
+                'group' => SettingGroup::Portal,
+                'label' => 'Get set up: e-signature step',
+                'description' => 'Show "Save your e-signature" in the dashboard\'s "Get set up in IMIS" checklist (staff with an employee record).',
+                'default' => true,
+            ],
+            'getting_started_pds' => [
+                'type' => SettingType::Boolean,
+                'group' => SettingGroup::Portal,
+                'label' => 'Get set up: PDS step',
+                'description' => 'Show "Submit your Personal Data Sheet" in the "Get set up in IMIS" checklist (staff with an employee record).',
+                'default' => true,
+            ],
+            'getting_started_passkey' => [
+                'type' => SettingType::Boolean,
+                'group' => SettingGroup::Portal,
+                'label' => 'Get set up: fingerprint step',
+                'description' => 'Show "Sign in with your fingerprint or face" in the "Get set up in IMIS" checklist (everyone). With all three steps off, the checklist is hidden.',
+                'default' => true,
+            ],
 
             'contact_email' => [
                 'type' => SettingType::Email,

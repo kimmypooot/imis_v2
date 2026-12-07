@@ -6,7 +6,10 @@ use App\Enums\PdsSubmissionStatus;
 use App\Models\Employee;
 use App\Models\Pds\PdsSubmission;
 use App\Models\User;
+use App\Support\Settings\Settings;
+use App\Support\Settings\SettingsSnapshot;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
 use Inertia\Testing\AssertableInertia as Assert;
 use Laravel\Passkeys\Passkey;
 use Tests\TestCase;
@@ -72,6 +75,29 @@ class GettingStartedTest extends TestCase
         Passkey::query()->forceCreate(['user_id' => $employee->user_id, 'name' => 'Laptop', 'credential_id' => bin2hex(random_bytes(16)), 'credential' => ['id' => 'x']]);
 
         $this->actingAs($employee->user)
+            ->get('/dashboard')
+            ->assertInertia(fn (Assert $page) => $page->where('gettingStarted', null));
+    }
+
+    public function test_the_superadmin_can_switch_steps_off(): void
+    {
+        Cache::forever(Settings::CACHE_KEY, [...Settings::all(), 'getting_started_pds' => false, 'getting_started_passkey' => false]);
+        app(SettingsSnapshot::class)->values = null;
+        $employee = Employee::factory()->create();
+
+        $this->actingAs($employee->user)
+            ->get('/dashboard')
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('gettingStarted.total', 1)
+                ->where('gettingStarted.items.0.key', 'signature'));
+    }
+
+    public function test_the_checklist_is_hidden_when_every_step_is_off(): void
+    {
+        Cache::forever(Settings::CACHE_KEY, [...Settings::all(), 'getting_started_signature' => false, 'getting_started_pds' => false, 'getting_started_passkey' => false]);
+        app(SettingsSnapshot::class)->values = null;
+
+        $this->actingAs(Employee::factory()->create()->user)
             ->get('/dashboard')
             ->assertInertia(fn (Assert $page) => $page->where('gettingStarted', null));
     }
