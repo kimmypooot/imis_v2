@@ -40,6 +40,8 @@ Route::middleware([AuthenticateRecruitmentPortal::class, 'throttle:120,1'])->pre
     // The HRMPSB committee and today's office heads, for the portal's board composition.
     Route::get('board', [RecruitmentController::class, 'board'])->name('recruitment.board');
     Route::post('items/{item}/selection', [RecruitmentController::class, 'selection'])->name('recruitment.selection');
+    // The current employees, to pick a background investigator from.
+    Route::get('employees', [RecruitmentController::class, 'employees'])->name('recruitment.employees');
     // An employee who applies: their verified PDS and the few 201-file documents an application uses.
     Route::get('employees/{user}/pds', [RecruitmentEmployeeController::class, 'pds'])->name('recruitment.employee.pds');
     Route::get('employees/{user}/documents', [RecruitmentEmployeeController::class, 'documents'])->name('recruitment.employee.documents');

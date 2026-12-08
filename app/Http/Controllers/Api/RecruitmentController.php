@@ -88,6 +88,21 @@ class RecruitmentController extends Controller
     }
 
     /**
+     * The current employees, for the portal to pick a background investigator
+     * from. Every active account for now; to be narrowed to the investigators
+     * committee once there is one.
+     */
+    public function employees(): JsonResponse
+    {
+        return response()->json(['data' => User::query()
+            ->where('status', UserStatus::Active)
+            ->whereNotNull('email')
+            ->orderBy('last_name')->orderBy('first_name')
+            ->get(['name', 'email', 'position', 'profile_photo_path'])
+            ->map(fn (User $user) => [...$user->only(['name', 'email', 'position']), 'photo_url' => $user->profile_photo_url])]);
+    }
+
+    /**
      * The active staff who hold a role in the Recruitment Portal (its Admin and
      * HRMPSB roles), for the portal's Users page. This is who IMIS lets in with
      * that role; every other employee signs in as an applicant and is not listed.
