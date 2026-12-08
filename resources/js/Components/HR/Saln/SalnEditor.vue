@@ -104,7 +104,6 @@ const s = form.statement;
 useUnsavedChanges(form, { message: 'Your SALN has changes that are not saved yet. Choose Stay, then Save draft, to keep them.' });
 const locked = computed(() => !props.saln.editable);
 const err = (path) => form.errors[`statement.${path}`];
-const errorList = computed(() => Object.values(form.errors));
 
 // ── Tables, following the form's columns ───────────────────────────
 const owner = { key: 'owner', label: 'Whose', type: 'owner', width: 'w-64' };
@@ -233,13 +232,6 @@ const printNew = () => save(() => form.post(props.generateUrl, { preserveScroll:
         <div v-if="locked" class="flex items-start gap-2 rounded-md border border-info-border bg-info-bg px-4 py-3 text-sm text-text">
             <Icon name="lock" class="mt-0.5 h-4 w-4 shrink-0" />
             <p>This SALN is with HRD ({{ saln.status_label.toLowerCase() }}), so it can't be changed. If HRD returns it, you can correct it and print it again.</p>
-        </div>
-        <div v-if="errorList.length" class="rounded-md border border-danger-border bg-danger-bg px-4 py-3 text-sm text-danger-fg" role="alert">
-            <p class="font-medium">Please check these before saving:</p>
-            <ul class="mt-1 list-disc pl-5">
-                <li v-for="(message, i) in errorList.slice(0, 8)" :key="i">{{ message }}</li>
-                <li v-if="errorList.length > 8">…and {{ errorList.length - 8 }} more.</li>
-            </ul>
         </div>
 
         <fieldset :disabled="locked" class="space-y-6">
