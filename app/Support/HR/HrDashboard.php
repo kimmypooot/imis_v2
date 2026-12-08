@@ -103,7 +103,7 @@ class HrDashboard
     }
 
     /**
-     * @return Collection<int, Employee>
+     * @return \Illuminate\Database\Eloquent\Collection<int, Employee>
      */
     private function inService(): Collection
     {
