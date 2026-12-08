@@ -9,6 +9,7 @@ use App\Models\LeaveApplication;
 use App\Models\LeaveType;
 use App\Models\User;
 use App\Notifications\LeaveApplicationUpdate;
+use App\Support\HR\Leave\LeaveApplications;
 use App\Support\HR\Leave\LeaveCredits;
 use App\Support\Settings\Settings;
 use App\Support\Settings\SettingsSnapshot;
@@ -55,6 +56,16 @@ class LeaveDelegationTest extends TestCase
             'leave_type_id' => LeaveType::query()->where('code', 'VL')->value('id'), 'kind' => 'opening',
             'entry_date' => '2026-01-01', 'amount' => 10, 'particulars' => 'Opening balance',
         ], User::factory()->create());
+    }
+
+    public function test_leave_approvals_is_hidden_when_leave_is_decided_on_paper(): void
+    {
+        $applications = app(LeaveApplications::class);
+        $this->assertTrue($applications->isApprover($this->supervisor));
+
+        Cache::forever(Settings::CACHE_KEY, [...Settings::all(), 'leave_approval_mode' => 'paper']);
+        app(SettingsSnapshot::class)->values = null;
+        $this->assertFalse($applications->isApprover($this->supervisor));
     }
 
     public function test_a_supervisor_can_delegate_and_the_delegate_acts_for_them(): void

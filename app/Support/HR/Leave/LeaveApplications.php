@@ -695,10 +695,15 @@ class LeaveApplications
 
     /**
      * Whether anything (now) or anyone (as their supervisor) could come to
-     * this person for action — shows "Leave Approvals" in their menu.
+     * this person for action — shows "Leave Approvals" in their menu. On
+     * paper, only an older application still waiting for them counts.
      */
     public function isApprover(User $user): bool
     {
+        if ($this->onPaper()) {
+            return $this->queueFor($user)->isNotEmpty();
+        }
+
         return $user->hasAnyPermission([PermissionName::LeaveCertify->value, PermissionName::LeaveApprove->value])
             || Employee::query()->where('immediate_supervisor_id', $user->id)->exists()
             || $this->supervisors->supervisesByRule($user)

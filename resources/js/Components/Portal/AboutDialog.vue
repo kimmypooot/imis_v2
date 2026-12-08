@@ -29,9 +29,13 @@ const year = new Date().getFullYear();
 const features = [
     { icon: 'lock', title: 'One secure sign-in', text: 'A single IMIS account opens the door to every office system you are assigned to.' },
     { icon: 'key', title: 'Role-based access', text: 'Platform roles plus a role inside each system decide what you can see and launch.' },
-    { icon: 'search', title: 'Find anything fast', text: 'One search across systems, offices, and announcements. Press / to start.' },
-    { icon: 'bell', title: 'Always informed', text: 'Announcements, maintenance notices, and release notes reach you on the dashboard.' },
-    { icon: 'shield', title: 'Accountable by design', text: 'Administrative changes are recorded in an audit trail that cannot be edited from within IMIS.' },
+    { icon: 'clipboard', title: 'Your HR records', text: 'Employee record, Personal Data Sheet, SALN, 201 File, Service Record and training log.' },
+    { icon: 'clock', title: 'Attendance and leave', text: 'Your Daily Time Record, OB and pass slips, leave credits and CS Form No. 6.' },
+    { icon: 'database', title: 'Pay', text: 'Your earnings and deductions, and payslips on request.' },
+    { icon: 'calendar', title: 'Calendar of Activities', text: 'What every office has coming up, with a printable monthly sheet.' },
+    { icon: 'search', title: 'Find anything fast', text: 'Search systems, offices and announcements, or press Ctrl+K to jump to any page.' },
+    { icon: 'bell', title: 'Always informed', text: 'Announcements and what needs your attention are on the dashboard; notices arrive under the bell.' },
+    { icon: 'shield', title: 'Accountable by design', text: 'Changes and access to HR records are logged, and you can see who opened yours.' },
     { icon: 'users', title: 'Built for everyone', text: 'Works on any device and is built with WCAG accessibility guidelines in mind.' },
 ];
 
@@ -63,8 +67,8 @@ const history = [...imisHistory].reverse();
                     <h3 class="text-sm font-semibold text-text">What IMIS is</h3>
                     <p class="mt-2 text-sm leading-relaxed text-text-muted">
                         IMIS is the official digital platform of CSC Regional Office VIII. It gives every staff member one
-                        secure place to reach the office's information systems, services, and announcements — so the
-                        right tools are a click away instead of scattered across separate sites and logins.
+                        secure place to reach the office's information systems and announcements, and to handle their own
+                        HR matters — records, attendance, leave and pay — instead of using separate sites and logins.
                     </p>
                 </section>
                 <section>

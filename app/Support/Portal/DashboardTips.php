@@ -13,6 +13,7 @@ use App\Models\PayslipRequest;
 use App\Models\User;
 use App\Support\Notifications\NotificationPreferences;
 use App\Support\Notifications\PushNotifications;
+use App\Support\Settings\Settings;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -305,7 +306,7 @@ final class DashboardTips
                 ->doesntContain('email', true),
             'leave_progress' => $employee !== null && LeaveApplication::query()->where('employee_id', $employee->id)
                 ->whereIn('status', [LeaveApplicationStatus::ForReview, LeaveApplicationStatus::Returned])->exists(),
-            'leave_oic' => LeaveApplicationStep::query()->where('role', 'supervisor')->where('assigned_to', $user->id)->exists()
+            'leave_oic' => Settings::get('leave_approval_mode') === 'system' && LeaveApplicationStep::query()->where('role', 'supervisor')->where('assigned_to', $user->id)->exists()
                 && ApprovalDelegation::query()->where('delegator_id', $user->id)->doesntExist(),
             'payslip_request' => $employee !== null && PayslipRequest::query()->where('employee_id', $employee->id)->doesntExist(),
             'leave_calendar', 'service_record', 'data_corrections', 'record_access', 'dtr_missed_punch', 'dtr_sign',
