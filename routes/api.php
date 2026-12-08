@@ -37,6 +37,8 @@ Route::middleware([AuthenticateRecruitmentPortal::class, 'throttle:120,1'])->pre
     Route::get('vacant-positions', [RecruitmentController::class, 'vacantPositions'])->name('recruitment.vacant');
     // The staff who hold an Admin or HRMPSB role here, for the portal's Users page.
     Route::get('users', [RecruitmentController::class, 'users'])->name('recruitment.users');
+    // The HRMPSB committee and today's office heads, for the portal's board composition.
+    Route::get('board', [RecruitmentController::class, 'board'])->name('recruitment.board');
     Route::post('items/{item}/selection', [RecruitmentController::class, 'selection'])->name('recruitment.selection');
     // An employee who applies: their verified PDS and the few 201-file documents an application uses.
     Route::get('employees/{user}/pds', [RecruitmentEmployeeController::class, 'pds'])->name('recruitment.employee.pds');

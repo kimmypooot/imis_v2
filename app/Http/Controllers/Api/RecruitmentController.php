@@ -6,8 +6,12 @@ use App\Enums\UserStatus;
 use App\Http\Controllers\Controller;
 use App\Models\Application;
 use App\Models\ApplicationAccess;
+use App\Models\OrganizationalUnit;
 use App\Models\PlantillaItem;
 use App\Models\PlantillaSelection;
+use App\Models\User;
+use App\Support\Committees\CurrentMembers;
+use App\Support\HR\OfficeHeads;
 use App\Support\HR\Plantilla\SalarySchedules;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -41,6 +45,45 @@ class RecruitmentController extends Controller
             'office_code' => $item->organizationalUnit?->code,
             'office_name' => $item->organizationalUnit?->name,
         ])->values()]);
+    }
+
+    /**
+     * Who sits on the HRMPSB (the current members of that committee, with the
+     * position written there) and who heads each office today.
+     */
+    public function board(OfficeHeads $officeHeads): JsonResponse
+    {
+        $positions = CurrentMembers::positionsOf((string) config('recruitment.committee'));
+        $members = User::query()->whereIn('id', $positions->keys())->where('status', UserStatus::Active)->get();
+        $heads = $officeHeads->all();
+        $codes = OrganizationalUnit::query()->whereIn('id', array_keys($heads))->pluck('code', 'id');
+
+        // What the portal needs to open an account for someone before their first sign-in.
+        $application = Application::query()->where('short_name', config('recruitment.application'))->first();
+        $roles = ApplicationAccess::query()->where('application_id', $application?->id)->with('role:id,code')->get()
+            ->pluck('role.code', 'user_id');
+        $account = fn (User $user): array => [
+            'fname' => (string) ($user->legacyFirstName() ?? $user->name),
+            'mname' => (string) $user->middle_name,
+            'lname' => (string) $user->last_name,
+            'email' => (string) $user->email,
+            'role_code' => $roles->get($user->id),
+        ];
+
+        return response()->json(['data' => [
+            'members' => $members->map(fn (User $user) => [
+                ...$account($user),
+                'id' => $user->id,
+                'name' => $user->name,
+                'position' => (string) $positions->get($user->id),
+            ])->values(),
+            'heads' => collect($heads)->map(fn (array $head, int $unitId) => [
+                ...$account($head['user']),
+                'office_code' => $codes->get($unitId),
+                'id' => $head['user']->id,
+                'name' => $head['user']->name,
+            ])->values(),
+        ]]);
     }
 
     /**

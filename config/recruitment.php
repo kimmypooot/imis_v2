@@ -9,4 +9,7 @@ return [
     // Short name of the Online Recruitment System's entry in the application directory.
     'application' => env('RECRUITMENT_APPLICATION', 'ORS'),
 
+    // Short name of the committee that is the HRMPSB; its members' positions are their board roles there.
+    'committee' => env('RECRUITMENT_COMMITTEE', 'HRMPSB'),
+
 ];
