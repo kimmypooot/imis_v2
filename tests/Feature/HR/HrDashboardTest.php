@@ -4,6 +4,7 @@ namespace Tests\Feature\HR;
 
 use App\Enums\EmploymentStatus;
 use App\Enums\UserStatus;
+use App\Models\DataCorrectionRequest;
 use App\Models\Employee;
 use App\Models\Permission;
 use App\Models\Role;
@@ -56,14 +57,15 @@ class HrDashboardTest extends TestCase
                 ->where('hr.pending', []));
     }
 
-    public function test_leave_managers_see_how_much_of_the_cutover_is_left(): void
+    public function test_waiting_on_hr_lists_the_same_queues_as_needs_your_attention(): void
     {
-        // A fresh install: active accounts without employee records, among other things, are still to do.
-        $this->actingAs($this->userWith(['leave.manage']))->get('/admin/hr')->assertOk()
-            ->assertInertia(fn (Assert $page) => $page->where('readiness.remaining', fn ($remaining) => $remaining > 0)->has('readiness.total'));
+        DataCorrectionRequest::factory()->create();
 
-        $this->actingAs($this->userWith(['employees.view']))->get('/admin/hr')->assertOk()
-            ->assertInertia(fn (Assert $page) => $page->where('readiness', null));
+        $this->actingAs($this->userWith(['employees.view', 'data_corrections.review']))->get('/admin/hr')
+            ->assertInertia(fn (Assert $page) => $page
+                ->has('hr.pending', 1)
+                ->where('hr.pending.0.href', '/admin/hr/corrections')
+                ->where('hr.pending.0.count', 1));
     }
 
     public function test_headcount_and_breakdowns_count_only_permanent_staff_in_service(): void

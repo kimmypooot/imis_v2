@@ -5,16 +5,15 @@ namespace App\Support\HR;
 use App\Enums\EmploymentStatus;
 use App\Enums\LdApprovalStatus;
 use App\Enums\LeaveApplicationStatus;
-use App\Enums\PdsSubmissionStatus;
 use App\Enums\PermissionName;
 use App\Models\Employee;
 use App\Models\LeaveApplication;
 use App\Models\Pds\PdsLearningDevelopment;
-use App\Models\Pds\PdsSubmission;
 use App\Models\PlantillaAppointment;
 use App\Models\PlantillaItem;
 use App\Models\User;
 use App\Support\HR\Leave\LeaveDates;
+use App\Support\Portal\NeedsAttention;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 
@@ -361,34 +360,26 @@ class HrDashboard
     }
 
     /**
-     * What's waiting on HR, each only for whoever can act on or see it.
+     * What's waiting on the viewer: the portal's "Needs your attention"
+     * queues, so the two never disagree, plus incomplete plantilla links.
      *
-     * @return array<int, array<string, mixed>>
+     * @return array<int, array{label: string, count: int, href: string, flag: ?string}>
      */
     private function pending(): array
     {
-        return array_values(array_filter([
-            $this->can(PermissionName::PdsVerify) ? [
-                'label' => 'PDS submissions to verify',
-                'count' => PdsSubmission::query()->where('status', PdsSubmissionStatus::Submitted)->count(),
-                'href' => '/admin/hr/pds-verifications',
-            ] : null,
-            $this->can(PermissionName::LeaveView) ? [
-                'label' => 'Leave applications in review',
-                'count' => LeaveApplication::query()->where('status', LeaveApplicationStatus::ForReview)->count(),
-                'href' => '/admin/hr/leave/applications',
-            ] : null,
-            $this->can(PermissionName::LdApprove) ? [
-                'label' => 'L&D entries to review',
-                'count' => PdsLearningDevelopment::query()->where('approval_status', LdApprovalStatus::Pending)->count(),
-                'href' => '/admin/hr/learning-development/reviews',
-            ] : null,
-            $this->can(PermissionName::PlantillaView) ? [
-                'label' => 'Incomplete plantilla links',
-                'count' => PlantillaAppointment::query()->whereNull('date_to')->get()->reject->isComplete()->count(),
-                'href' => '/admin/hr/plantilla',
-            ] : null,
-        ]));
+        $items = collect(app(NeedsAttention::class)->for($this->viewer))
+            ->where('group', 'others')
+            ->map(fn (array $item): array => ['label' => $item['title'], 'count' => $item['count'], 'href' => $item['href'], 'flag' => $item['flag']]);
+
+        $incomplete = $this->can(PermissionName::PlantillaView)
+            ? PlantillaAppointment::query()->whereNull('date_to')->get()->reject->isComplete()->count()
+            : 0;
+
+        if ($incomplete) {
+            $items->push(['label' => 'Incomplete plantilla links', 'count' => $incomplete, 'href' => '/admin/hr/plantilla', 'flag' => null]);
+        }
+
+        return $items->values()->all();
     }
 
     /**
