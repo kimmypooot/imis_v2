@@ -68,6 +68,7 @@ class RecruitmentController extends Controller
             'lname' => (string) $user->last_name,
             'email' => (string) $user->email,
             'role_code' => $roles->get($user->id),
+            'photo_url' => $user->profile_photo_url,
         ];
 
         return response()->json(['data' => [

@@ -39,6 +39,7 @@ class RecruitmentBoardApiTest extends TestCase
         $data = $this->withToken('secret-token')->getJson('/api/v1/recruitment/board')->assertOk()->json('data');
 
         $this->assertCount(1, $data['members']);
+        $this->assertArrayHasKey('photo_url', $data['members'][0]);
         $this->assertSame([$chair->id, 'Chairperson', $chair->email, null], [$data['members'][0]['id'], $data['members'][0]['position'], $data['members'][0]['email'], $data['members'][0]['role_code']]);
         $this->assertSame([['LFO-I', $head->id]], array_map(fn (array $row) => [$row['office_code'], $row['id']], $data['heads']));
     }
