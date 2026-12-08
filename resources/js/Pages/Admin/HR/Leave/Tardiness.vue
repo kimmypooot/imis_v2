@@ -49,7 +49,7 @@ const showTable = ref(false);
 const hourRows = computed(() => Object.entries(props.conversionTable.hours));
 const minuteBlocks = computed(() => {
     const entries = Object.entries(props.conversionTable.minutes);
-    return [entries.slice(0, 20), entries.slice(20, 40), entries.slice(40, 60)];
+    return [0, 10, 20, 30, 40, 50].map((start) => entries.slice(start, start + 10));
 });
 
 const hm = (minutes) => (minutes ? `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, '0')}` : '—');
@@ -173,32 +173,32 @@ const columns = computed(() => [
             <p class="text-sm text-text-muted">Conversion of Working Hours/Minutes into Fractions of a Day (CSC MC No. 14, s. 1999). These are the values used for every charge.</p>
             <div v-show="showTable" id="table-iv" class="mt-4 space-y-4">
                 <div class="overflow-x-auto">
-                    <table class="text-left text-sm">
+                    <table class="border border-border-strong text-left text-sm">
                         <caption class="mb-1 text-left text-xs font-medium text-text-muted">Hours</caption>
-                        <thead class="border-b border-border text-xs text-text-muted">
-                            <tr>
+                        <thead class="border-b border-border-strong bg-surface-muted text-xs text-text-muted">
+                            <tr class="divide-x divide-border">
                                 <th v-for="[hours] in hourRows" :key="hours" scope="col" class="px-4 py-1.5 text-right font-medium">{{ hours }} {{ hours === '1' ? 'hour' : 'hours' }}</th>
                             </tr>
                         </thead>
                         <tbody>
-                            <tr>
+                            <tr class="divide-x divide-border">
                                 <td v-for="[hours, day] in hourRows" :key="hours" class="px-4 py-1.5 text-right tabular-nums">{{ Number(day).toFixed(3) }}</td>
                             </tr>
                         </tbody>
                     </table>
                 </div>
-                <div class="grid gap-6 md:grid-cols-3">
-                    <table v-for="(block, index) in minuteBlocks" :key="index" class="text-left text-sm">
+                <div class="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
+                    <table v-for="(block, index) in minuteBlocks" :key="index" class="border border-border-strong text-left text-sm">
                         <caption class="sr-only">Minutes {{ block[0][0] }} to {{ block[block.length - 1][0] }}</caption>
-                        <thead class="border-b border-border text-xs text-text-muted">
+                        <thead class="border-b border-border-strong bg-surface-muted text-xs text-text-muted">
                             <tr>
-                                <th scope="col" class="py-1.5 pr-4 font-medium">Minutes</th>
+                                <th scope="col" class="border-r border-border px-3 py-1.5 font-medium">Minutes</th>
                                 <th scope="col" class="px-3 py-1.5 text-right font-medium">Day</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-border">
                             <tr v-for="[minutes, day] in block" :key="minutes">
-                                <td class="py-1 pr-4 tabular-nums">{{ minutes }}</td>
+                                <td class="border-r border-border px-3 py-1 tabular-nums">{{ minutes }}</td>
                                 <td class="px-3 py-1 text-right tabular-nums">{{ Number(day).toFixed(3) }}</td>
                             </tr>
                         </tbody>
