@@ -66,7 +66,7 @@ class LeaveCardChecks
             $difference < 0 && $is($break['used']) => sprintf('The %s days used were subtracted twice.', $this->days($break['used'])),
             $difference < 0 && $is($break['earned']) => sprintf('The %s days earned were not added.', $this->days($break['earned'])),
             $difference > 0 && $is($break['earned']) => sprintf('The %s days earned were added twice.', $this->days($break['earned'])),
-            default => sprintf('The balance is %s %s than last month\'s plus earned less used.', $this->days(abs($difference)), $difference > 0 ? 'higher' : 'lower'),
+            default => sprintf('The balance is %s days too %s. It should be the previous balance, plus earned, minus used.', $this->days(abs($difference)), $difference > 0 ? 'high' : 'low'),
         };
 
         if ($break['previous_month'] > 0 && $break['month'] - $break['previous_month'] > 1) {
@@ -111,7 +111,7 @@ class LeaveCardChecks
                     'shows' => $earned,
                     'expected' => $rate,
                     'difference' => round($earned - $rate, 3),
-                    'why' => sprintf('%s days earned in one month, but the monthly rate is %s. Check the paper card: it may be a typing error or an adjustment entered as earned.', $this->days($earned), $this->days($rate)),
+                    'why' => sprintf('%s days earned in one month, but only %s can be earned. It may be a typing error, or an adjustment entered as earned.', $this->days($earned), $this->days($rate)),
                 ];
             }
         }
@@ -149,7 +149,7 @@ class LeaveCardChecks
                 'shows' => $card,
                 'expected' => $ledger,
                 'difference' => round($card - $ledger, 3),
-                'why' => 'The card\'s last balance is not what IMIS has on record for that date: an entry was posted, reversed or the month corrected without a matching one. Check the entries on the card and post an adjustment if the card is right.',
+                'why' => 'The balance on the card and the balance IMIS uses for filing leave are different. If the card is right, post an adjustment.',
             ];
         }
 
