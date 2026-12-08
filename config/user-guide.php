@@ -177,11 +177,11 @@ return [
                 [
                     'slug' => 'send-feedback',
                     'title' => 'Sending feedback and reading replies',
-                    'summary' => 'Tell the administrators what works, what does not, and what you would like to see.',
+                    'summary' => 'Report a problem, suggest a change, or leave a comment for the administrators.',
                     'steps' => [
                         'Open your account menu (or the footer) and choose "Send feedback".',
                         'Pick the type, write a short subject and your message, then send.',
-                        'Follow its status and any replies under Account settings, then My feedback.',
+                        'Follow its status and any replies under Account settings, then My feedback. You can answer there until it is closed.',
                     ],
                     'link' => ['label' => 'My feedback', 'href' => '/my/feedback'],
                 ],

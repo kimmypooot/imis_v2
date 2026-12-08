@@ -1,6 +1,9 @@
 <script setup>
 import { computed, ref } from 'vue';
-import { Head } from '@inertiajs/vue3';
+import { Head, useForm } from '@inertiajs/vue3';
+import Button from '@cscro8/ui/Components/UI/Button.vue';
+import Textarea from '@cscro8/ui/Components/Forms/Textarea.vue';
+import InputError from '@cscro8/ui/Components/Forms/InputError.vue';
 import PortalLayout from '../../Layouts/PortalLayout.vue';
 import AccountLayout from '../../Layouts/AccountLayout.vue';
 import PageHeader from '@cscro8/ui/Components/UI/PageHeader.vue';
@@ -25,18 +28,29 @@ const statusTones = { new: 'info', in_review: 'warning', applied: 'success', res
 
 const filter = ref('all');
 
+// One draft per entry; the error shows under the one being sent.
+const drafts = ref({});
+const sending = ref(null);
+const form = useForm({ body: '' });
+const send = (item) => {
+    sending.value = item.id;
+    form.body = drafts.value[item.id] ?? '';
+    form.post(`/my/feedback/${item.id}/replies`, { preserveScroll: true, onSuccess: () => delete drafts.value[item.id] });
+};
+const answered = (item) => item.replies.some((reply) => !reply.mine);
+
 const count = (predicate) => props.feedback.filter(predicate).length;
 const stats = computed(() => [
     { key: 'all', label: 'Sent', value: props.feedback.length, icon: 'chat', tone: 'primary' },
     { key: 'open', label: 'Open', value: count((item) => ['new', 'in_review'].includes(item.status)), icon: 'clock', tone: 'warning' },
-    { key: 'replied', label: 'Replied', value: count((item) => item.replies.length > 0), icon: 'envelope', tone: 'primary' },
+    { key: 'replied', label: 'Replied', value: count(answered), icon: 'envelope', tone: 'primary' },
     { key: 'done', label: 'Resolved', value: count((item) => ['applied', 'resolved', 'closed'].includes(item.status)), icon: 'check', tone: 'success' },
 ]);
 
 const matches = {
     all: () => true,
     open: (item) => ['new', 'in_review'].includes(item.status),
-    replied: (item) => item.replies.length > 0,
+    replied: answered,
     done: (item) => ['applied', 'resolved', 'closed'].includes(item.status),
 };
 const visible = computed(() => props.feedback.filter(matches[filter.value]));
@@ -49,7 +63,7 @@ const initial = (name) => (name || '?').trim().charAt(0).toUpperCase();
 
     <PageHeader
         title="My Feedback"
-        description="Feedback, suggestions and recommendations you sent, and the replies to them."
+        description="Problems, suggestions and comments you sent, and the replies to them."
         :breadcrumbs="[{ label: 'Home', href: '/dashboard' }, { label: 'My Feedback' }]"
     />
 
@@ -101,6 +115,13 @@ const initial = (name) => (name || '?').trim().charAt(0).toUpperCase();
                         <Icon name="clock" size="xs" />
                         No reply yet. We'll notify you under the bell when there is one.
                     </p>
+
+                    <form v-if="item.status !== 'closed'" class="mt-4 space-y-2" @submit.prevent="send(item)">
+                        <label :for="`answer-${item.id}`" class="block text-xs font-medium text-text-muted">Add a reply</label>
+                        <Textarea :id="`answer-${item.id}`" v-model="drafts[item.id]" :rows="2" />
+                        <InputError v-if="sending === item.id" :message="form.errors.body" />
+                        <Button type="submit" size="sm" variant="secondary" :loading="form.processing && sending === item.id" :disabled="!drafts[item.id]?.trim()">Send reply</Button>
+                    </form>
                 </div>
             </Card>
         </TransitionGroup>

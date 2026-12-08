@@ -40,7 +40,7 @@ final class NotificationPreferences
         ],
         'feedback_received' => [
             'label' => 'New feedback',
-            'description' => 'Feedback, suggestions and recommendations sent in by users.',
+            'description' => 'Problems, suggestions and comments sent in by users.',
             'email' => false,
             'permission' => 'feedback.view',
         ],

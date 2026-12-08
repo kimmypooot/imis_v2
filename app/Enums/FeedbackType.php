@@ -3,14 +3,14 @@
 namespace App\Enums;
 
 /**
- * What the sender is offering: how they find IMIS, an idea for something
- * new, or a recommendation to change how something works.
+ * What the sender is offering: something broken, an idea to change or add
+ * something, or a general comment.
  */
 enum FeedbackType: string
 {
-    case Feedback = 'feedback';
+    case Problem = 'problem';
     case Suggestion = 'suggestion';
-    case Recommendation = 'recommendation';
+    case Comment = 'comment';
 
     public function label(): string
     {
@@ -20,9 +20,9 @@ enum FeedbackType: string
     public function hint(): string
     {
         return match ($this) {
-            self::Feedback => 'What works well, or what does not.',
-            self::Suggestion => 'An idea for something new or better.',
-            self::Recommendation => 'A change to how something should work.',
+            self::Problem => 'Something is broken or wrong.',
+            self::Suggestion => 'An idea to change or add something.',
+            self::Comment => 'Anything else you want to tell us.',
         };
     }
 

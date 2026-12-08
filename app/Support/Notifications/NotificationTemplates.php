@@ -401,7 +401,7 @@ final class NotificationTemplates
         'feedback_received' => [
             'group' => 'Feedback',
             'label' => 'New feedback',
-            'description' => 'To those who read feedback (feedback.view), when someone sends feedback, a suggestion or a recommendation.',
+            'description' => 'To those who read feedback (feedback.view), when someone reports a problem or sends a suggestion or comment.',
             'title' => 'New {type}',
             'message' => '{sender}: {subject}',
             'placeholders' => ['type' => 'suggestion', 'sender' => 'Juan S. Dela Cruz', 'subject' => 'Add a dark mode to the DTR print'],
@@ -413,6 +413,22 @@ final class NotificationTemplates
             'title' => 'Reply to your {type}',
             'message' => '"{subject}" has a reply.',
             'placeholders' => ['type' => 'suggestion', 'subject' => 'Add a dark mode to the DTR print'],
+        ],
+        'feedback_answered' => [
+            'group' => 'Feedback',
+            'label' => 'The sender answered',
+            'description' => 'To those who read feedback (feedback.view), when the sender replies on their own entry.',
+            'title' => 'New reply on a {type}',
+            'message' => '{sender}: {subject}',
+            'placeholders' => ['type' => 'problem', 'sender' => 'Juan S. Dela Cruz', 'subject' => 'The DTR print cuts off the last column'],
+        ],
+        'feedback_resolved' => [
+            'group' => 'Feedback',
+            'label' => 'Your feedback was resolved',
+            'description' => 'To the person who sent the feedback, when it is marked as resolved.',
+            'title' => 'Your {type} was resolved',
+            'message' => '"{subject}" is marked resolved. If it is not, reply under My Feedback.',
+            'placeholders' => ['type' => 'problem', 'subject' => 'The DTR print cuts off the last column'],
         ],
         'feedback_applied' => [
             'group' => 'Feedback',

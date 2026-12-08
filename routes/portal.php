@@ -70,6 +70,7 @@ Route::middleware('auth')->group(function () {
     // Feedback, suggestions and recommendations: anyone signed in may send
     // one (from the account-menu dialog) and read the replies to their own.
     Route::get('my/feedback', [FeedbackController::class, 'index'])->name('my.feedback');
+    Route::post('my/feedback/{feedback}/replies', [FeedbackController::class, 'reply'])->middleware('throttle:10,1')->name('my.feedback.reply');
     Route::post('feedback', [FeedbackController::class, 'store'])->middleware('throttle:5,1')->name('feedback.store');
 
     Route::get('guide', GuideController::class)->name('guide');

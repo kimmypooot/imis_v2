@@ -66,7 +66,7 @@ const columns = [
 
     <PageHeader
         title="User Feedback"
-        description="Feedback, suggestions and recommendations sent in by users."
+        description="Problems, suggestions and comments sent in by users."
         :breadcrumbs="[{ label: 'Home', href: '/admin' }, { label: 'User Feedback' }]"
     />
 

@@ -152,6 +152,8 @@ class FeedbackController extends Controller
 
         if ($status === FeedbackStatus::Applied) {
             $notifier->applied($feedback);
+        } elseif ($status === FeedbackStatus::Resolved) {
+            $notifier->resolved($feedback);
         }
 
         return back()->with('status', "Marked as {$status->label()}.");

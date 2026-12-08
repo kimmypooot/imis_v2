@@ -50,7 +50,7 @@ class PersonalDataExport
         'account' => ['label' => 'Account and access', 'description' => 'Your name, username, email, office, IMIS roles and the systems you can open.', 'employee' => false],
         'committees' => ['label' => 'Committee memberships', 'description' => 'The committees you sit on and your position in each.', 'employee' => false],
         'sign_in' => ['label' => 'Sign-in history and devices', 'description' => 'When and from where you signed in, and the devices registered for fingerprint or face sign-in.', 'employee' => false],
-        'feedback' => ['label' => 'Feedback you sent', 'description' => 'Your feedback, suggestions and recommendations, and their status.', 'employee' => false],
+        'feedback' => ['label' => 'Feedback you sent', 'description' => 'The problems, suggestions and comments you sent, and their status.', 'employee' => false],
         'employment' => ['label' => 'Employment record', 'description' => 'Your employee record, appointments, contracts, movements between offices and notices of salary adjustment or step increment.', 'employee' => true],
         'pds' => ['label' => 'Personal Data Sheet', 'description' => 'Everything in your PDS, including the encrypted identity numbers and items 34–40.', 'employee' => true],
         'service_record' => ['label' => 'Service record', 'description' => 'Your service record entries.', 'employee' => true],

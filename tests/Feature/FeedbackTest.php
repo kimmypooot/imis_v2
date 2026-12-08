@@ -98,7 +98,7 @@ class FeedbackTest extends TestCase
 
     public function test_the_admin_list_requires_permission_and_filters(): void
     {
-        Feedback::factory()->create(['subject' => 'Printing is slow', 'type' => 'feedback']);
+        Feedback::factory()->create(['subject' => 'Printing is slow', 'type' => 'comment']);
         Feedback::factory()->create(['subject' => 'Add a calendar', 'type' => 'suggestion', 'status' => FeedbackStatus::Closed]);
 
         $this->actingAs(User::factory()->create())->get('/admin/feedback')->assertForbidden();
@@ -203,11 +203,36 @@ class FeedbackTest extends TestCase
             ->assertSessionHasNoErrors();
 
         $this->assertSame(FeedbackStatus::Resolved, $feedback->fresh()->status);
+        $this->assertSame(1, $feedback->user->notifications()->count());
         $this->assertTrue(AuditLog::query()->where('event', AuditEvent::FeedbackStatusChanged)->exists());
 
         $this->actingAs($this->userWith('feedback.manage'))
             ->patch("/admin/feedback/{$feedback->id}/status", ['status' => 'bogus'])
             ->assertSessionHasErrors('status');
+    }
+
+    public function test_the_sender_can_answer_which_reopens_a_resolved_one(): void
+    {
+        $reader = $this->userWith('feedback.view');
+        $feedback = Feedback::factory()->create(['status' => FeedbackStatus::Resolved, 'seen_at' => now()]);
+
+        $this->actingAs($feedback->user)->post("/my/feedback/{$feedback->id}/replies", ['body' => 'Still happening.'])
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame(FeedbackStatus::InReview, $feedback->fresh()->status);
+        $this->assertNull($feedback->fresh()->seen_at);
+        $this->assertFalse($feedback->replies()->sole()->is_internal);
+        $this->assertSame(1, $reader->notifications()->count());
+    }
+
+    public function test_only_the_sender_can_answer_and_not_once_closed(): void
+    {
+        $feedback = Feedback::factory()->create();
+        $closed = Feedback::factory()->create(['status' => FeedbackStatus::Closed]);
+
+        $this->actingAs(User::factory()->create())->post("/my/feedback/{$feedback->id}/replies", ['body' => 'Hi'])->assertForbidden();
+        $this->actingAs($closed->user)->post("/my/feedback/{$closed->id}/replies", ['body' => 'Hi'])->assertForbidden();
+        $this->assertDatabaseCount('feedback_replies', 0);
     }
 
     private function userWith(string $permission): User

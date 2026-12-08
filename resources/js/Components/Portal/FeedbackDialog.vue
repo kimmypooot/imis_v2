@@ -23,15 +23,15 @@ const emit = defineEmits(['close']);
 const page = usePage();
 
 const types = [
-    { value: 'feedback', label: 'Feedback', hint: 'What works well, or what does not.' },
-    { value: 'suggestion', label: 'Suggestion', hint: 'An idea for something new or better.' },
-    { value: 'recommendation', label: 'Recommendation', hint: 'A change to how something should work.' },
+    { value: 'problem', label: 'Problem', hint: 'Something is broken or wrong.' },
+    { value: 'suggestion', label: 'Suggestion', hint: 'An idea to change or add something.' },
+    { value: 'comment', label: 'Comment', hint: 'Anything else you want to tell us.' },
 ];
 
 const MAX_MESSAGE = 5000;
 
 const form = useForm({
-    type: 'feedback',
+    type: 'problem',
     subject: '',
     message: '',
     page_path: '',
@@ -55,7 +55,7 @@ const submit = () => {
     <Modal :open="open" title="Send feedback" icon="chat" tone="primary" size="lg" @close="emit('close')">
         <form id="feedback-form" class="space-y-4" @submit.prevent="submit">
             <p class="text-sm text-text-muted">
-                Tell us what to improve in IMIS. Administrators read every message and may reply — you will see replies under
+                Report a problem or tell us what to improve in IMIS. Administrators read every message and may reply — you will see replies under
                 <Link href="/my/feedback" class="text-link underline" @click="emit('close')">My feedback</Link>.
             </p>
 

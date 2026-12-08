@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Enums\FeedbackStatus;
+use App\Http\Requests\Feedback\StoreFeedbackAnswerRequest;
 use App\Http\Requests\Feedback\StoreFeedbackRequest;
 use App\Models\Feedback;
 use App\Support\Feedback\FeedbackNotifier;
@@ -12,9 +13,9 @@ use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * Sending feedback, suggestions and recommendations from anywhere in IMIS
- * (the dialog in the account menu), and reading your own with their
- * replies. Only your own are ever shown, and private notes never.
+ * Sending problems, suggestions and comments from anywhere in IMIS
+ * (the dialog in the account menu), reading your own with their replies,
+ * and answering them. Only your own are ever shown, and private notes never.
  */
 class FeedbackController extends Controller
 {
@@ -37,10 +38,29 @@ class FeedbackController extends Controller
                         'id' => $reply->id,
                         'body' => $reply->body,
                         'author' => $reply->author?->name ?? 'IMIS administrator',
+                        'mine' => $reply->user_id === $request->user()->id,
                         'created_at' => $reply->created_at->toIso8601String(),
                     ]),
                 ]),
         ]);
+    }
+
+    public function reply(StoreFeedbackAnswerRequest $request, Feedback $feedback, FeedbackNotifier $notifier): RedirectResponse
+    {
+        $feedback->replies()->make(['body' => $request->validated('body'), 'is_internal' => false])
+            ->forceFill(['user_id' => $request->user()->id])->save();
+
+        // Unseen again; answering a resolved one ("still happening") reopens it.
+        $feedback->forceFill([
+            'seen_at' => null,
+            ...($feedback->status === FeedbackStatus::Resolved
+                ? ['status' => FeedbackStatus::InReview, 'status_changed_at' => now()]
+                : []),
+        ])->save();
+
+        $notifier->answered($feedback);
+
+        return back()->with('status', 'Your reply was sent.');
     }
 
     public function store(StoreFeedbackRequest $request, FeedbackNotifier $notifier): RedirectResponse
