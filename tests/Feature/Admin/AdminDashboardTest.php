@@ -181,9 +181,8 @@ class AdminDashboardTest extends TestCase
 
         $this->actingAs($user)->get('/admin')->assertInertia(fn ($page) => $page
             ->component('Admin/Index')
-            ->whereNot('dashboard.metrics.users', null)
-            ->where('dashboard.metrics.systems', null)
-            ->where('dashboard.metrics.access', null)
+            ->whereNot('dashboard.accounts', null)
+            ->where('dashboard.security', null)
             ->where('dashboard.loginTrend', null)
             ->where('dashboard.recentActivity', null));
     }
@@ -199,28 +198,54 @@ class AdminDashboardTest extends TestCase
             ->where('dashboard.recentActivity.0.actor_label', 'Juan Dela Cruz <jdcruz@example.test>'));
     }
 
+    public function test_recent_activity_leaves_out_views_and_sign_ins(): void
+    {
+        $viewer = $this->userWithPermissions(['audit_logs.view']);
+        $audit = app(AuditLogger::class);
+        $audit->recordFor($viewer, AuditEvent::UserUpdated, 'Updated a user');
+        $audit->recordFor($viewer, AuditEvent::LeaveCardViewed, 'Viewed a leave card');
+        $audit->recordFor($viewer, AuditEvent::AuthLogin, 'Signed in');
+
+        $this->actingAs($viewer)->get('/admin')->assertInertia(fn ($page) => $page
+            ->has('dashboard.recentActivity', 1)
+            ->where('dashboard.recentActivity.0.description', 'Updated a user'));
+    }
+
     public function test_dashboard_reports_real_counts(): void
     {
         $viewer = $this->userWithPermissions(['users.view', 'applications.view', 'audit_logs.view']);
+        $viewer->forceFill(['last_login_at' => now()])->save();
+        User::factory()->create(['last_login_at' => now()->subDays(100)]);
         User::factory()->inactive()->create();
-        $system = Application::factory()->create();
-        $role = ApplicationRole::factory()->for($system)->create();
-        ApplicationAccess::factory()->forRole($role)->create();
         LoginHistory::query()->forceCreate(['username' => 'x', 'logged_in_at' => now()]);
         AuditLog::factory()->count(2)->create(['event' => AuditEvent::AuthLoginFailed]);
+        AuditLog::factory()->create(['event' => AuditEvent::AuthLockout, 'created_at' => now()->subDays(2)]);
+        Application::factory()->create(['under_maintenance' => true]);
 
-        $this->actingAs($viewer)->get('/admin')->assertInertia(fn ($page) => $page
-            // viewer + inactive user + the grant's user
-            ->where('dashboard.metrics.users.total', 3)
-            ->where('dashboard.metrics.users.inactive', 1)
-            ->where('dashboard.metrics.systems.total', 1)
-            ->where('dashboard.metrics.access.grants', 1)
-            ->where('dashboard.metrics.access.usersWithAccess', 1)
-            ->where('dashboard.metrics.access.usersWithoutAccess', 1)
-            ->where('dashboard.metrics.logins.today', 1)
-            ->where('dashboard.metrics.logins.failedToday', 2)
+        $this->actingAs($viewer)->get('/admin')->assertInertia(fn (Assert $page) => $page
+            ->where('dashboard.accounts.active', 2)
+            ->where('dashboard.accounts.neverSignedIn', 0)
+            ->where('dashboard.accounts.idle', 1)
+            ->where('dashboard.security.failed', 2)
+            ->where('dashboard.security.lockouts', 0)
+            ->where('dashboard.security.signedIn', null)
             ->where('dashboard.loginTrend.values', fn ($values) => count($values) === 14 && collect($values)->last() === 1)
-            ->where('dashboard.accessBySystem.values.0', 1));
+            ->loadDeferredProps(fn (Assert $reload) => $reload
+                // No settings.view: only the systems tile.
+                ->has('status', 1)
+                ->where('status.0.status', 'warn')));
+    }
+
+    public function test_a_run_of_the_same_change_is_one_entry(): void
+    {
+        $viewer = $this->userWithPermissions(['audit_logs.view']);
+        $audit = app(AuditLogger::class);
+        $audit->recordFor($viewer, AuditEvent::UserUpdated, 'One');
+        $audit->recordFor($viewer, AuditEvent::UserUpdated, 'Two');
+
+        $this->actingAs($viewer)->get('/admin')->assertInertia(fn (Assert $page) => $page
+            ->has('dashboard.recentActivity', 1)
+            ->where('dashboard.recentActivity.0.count', 2));
     }
 
     /**

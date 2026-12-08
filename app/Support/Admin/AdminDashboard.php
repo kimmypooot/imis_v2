@@ -4,9 +4,9 @@ namespace App\Support\Admin;
 
 use App\Enums\AuditEvent;
 use App\Enums\PermissionName;
+use App\Enums\RoleName;
 use App\Enums\UserStatus;
 use App\Models\Application;
-use App\Models\ApplicationAccess;
 use App\Models\AuditLog;
 use App\Models\LoginHistory;
 use App\Models\User;
@@ -15,9 +15,9 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 /**
- * The admin dashboard's figures: metric cards, the login trend, access per
- * system and recent admin activity. What needs doing (including accounts
- * without system access) is AdminAttention.
+ * The admin command center's figures: security in the last 24 hours,
+ * accounts to review, recent changes and the trends behind them. Server
+ * status and what needs doing are AdminAttention.
  *
  * Every section is computed only if the viewer may see the underlying
  * module, and every figure is a real count — a section the viewer can't
@@ -26,6 +26,8 @@ use Illuminate\Support\Str;
 class AdminDashboard
 {
     private const TREND_DAYS = 14;
+
+    private const IDLE_DAYS = 90;
 
     public function __construct(private readonly User $viewer) {}
 
@@ -42,16 +44,8 @@ class AdminDashboard
 
         return [
             'generatedAt' => now()->toIso8601String(),
-            'metrics' => [
-                'users' => $users ? $this->userMetrics() : null,
-                'systems' => $systems ? $this->systemMetrics() : null,
-                'access' => $access && $users ? $this->accessMetrics() : null,
-                'logins' => $logs || $sessions ? [
-                    'today' => $logs ? LoginHistory::query()->where('logged_in_at', '>=', today())->count() : null,
-                    'failedToday' => $logs ? AuditLog::query()->where('event', AuditEvent::AuthLoginFailed)->where('created_at', '>=', today())->count() : null,
-                    'activeSessions' => $sessions ? $this->activeSessionCount() : null,
-                ] : null,
-            ],
+            'security' => $logs ? $this->security($sessions) : null,
+            'accounts' => $users ? $this->accounts() : null,
             'loginTrend' => $logs ? $this->loginTrend() : null,
             'accessBySystem' => $access ? $this->accessBySystem() : null,
             'recentActivity' => $logs ? $this->recentActivity() : null,
@@ -64,43 +58,44 @@ class AdminDashboard
     }
 
     /**
-     * @return array<string, int>
+     * The last 24 hours. `signedIn` is null without sessions.view.
+     *
+     * @return array<string, int|null>
      */
-    private function userMetrics(): array
+    private function security(bool $sessions): array
     {
-        $counts = User::query()->select('status', DB::raw('count(*) as total'))->groupBy('status')->pluck('total', 'status');
+        $counts = AuditLog::query()
+            ->where('created_at', '>=', now()->subDay())
+            ->toBase()
+            ->selectRaw('event, count(*) as total')
+            ->groupBy('event')
+            ->pluck('total', 'event');
+        $sum = fn (AuditEvent ...$events): int => (int) collect($events)->sum(fn (AuditEvent $event) => $counts[$event->value] ?? 0);
 
         return [
-            'total' => (int) $counts->sum(),
-            'active' => (int) ($counts[UserStatus::Active->value] ?? 0),
-            'inactive' => (int) ($counts[UserStatus::Inactive->value] ?? 0),
+            'failed' => $sum(AuditEvent::AuthLoginFailed),
+            'lockouts' => $sum(AuditEvent::AuthLockout, AuditEvent::AuthLoginBlocked),
+            'roleChanges' => $sum(AuditEvent::UserRolesChanged, AuditEvent::RoleCreated, AuditEvent::RolePermissionsChanged),
+            'newAccounts' => $sum(AuditEvent::UserCreated, AuditEvent::UsersImported),
+            'signedIn' => $sessions ? $this->activeSessionCount() : null,
         ];
     }
 
     /**
+     * Active accounts worth a look.
+     *
      * @return array<string, int>
      */
-    private function systemMetrics(): array
+    private function accounts(): array
     {
-        return [
-            'total' => Application::query()->count(),
-            'active' => Application::query()->active()->count(),
-            'underMaintenance' => Application::query()->where('under_maintenance', true)->count(),
-        ];
-    }
-
-    /**
-     * @return array<string, int>
-     */
-    private function accessMetrics(): array
-    {
-        $activeUsers = User::query()->where('status', UserStatus::Active->value)->count();
-        $withAccess = User::query()->where('status', UserStatus::Active->value)->has('applicationAccess')->count();
+        $active = fn () => User::query()->where('status', UserStatus::Active->value);
 
         return [
-            'grants' => ApplicationAccess::query()->count(),
-            'usersWithAccess' => $withAccess,
-            'usersWithoutAccess' => $activeUsers - $withAccess,
+            'active' => $active()->count(),
+            'neverSignedIn' => $active()->whereNull('last_login_at')->count(),
+            'idle' => $active()->where('last_login_at', '<', now()->subDays(self::IDLE_DAYS))->count(),
+            'idleDays' => self::IDLE_DAYS,
+            'superAdmins' => $active()->whereHas('activeRoles', fn ($roles) => $roles->where('name', RoleName::SuperAdmin->value))->count(),
         ];
     }
 
@@ -159,24 +154,40 @@ class AdminDashboard
     }
 
     /**
+     * Changes only: record views, prints, exports and sign-ins would push
+     * them off the card. A run of the same action by the same person is one
+     * entry with a count. The audit log still lists everything.
+     *
      * @return array<int, array<string, mixed>>
      */
     private function recentActivity(): array
     {
+        $notChanges = array_filter(AuditEvent::cases(), fn (AuditEvent $event): bool => preg_match('/(viewed|_read|printed|exported)$|^auth\.(login|logout|login_failed|passkey_login)$/', $event->value) === 1);
+
+        // shortcut: groups within the newest 60 entries; a longer bulk run shows fewer than 6 rows.
         return AuditLog::query()
+            ->whereNotIn('event', array_column($notChanges, 'value'))
             ->latest('created_at')
             ->latest('id')
-            ->limit(8)
+            ->limit(60)
             ->get(['id', 'event', 'actor_label', 'description', 'created_at'])
-            ->map(fn (AuditLog $log) => [
-                'id' => $log->id,
-                'event' => $log->event->label(),
-                // The snapshot is "Name <email>"; the card shows the name only.
-                'actor' => $log->actor_label ? trim(Str::before($log->actor_label, ' <')) : 'System',
-                'actor_label' => $log->actor_label,
-                'description' => $log->description,
-                'created_at' => $log->created_at->toIso8601String(),
-            ])
+            ->chunkWhile(fn (AuditLog $log, int $key, $run) => $log->event === $run->last()->event && $log->actor_label === $run->last()->actor_label)
+            ->take(6)
+            ->map(function ($run) {
+                $log = $run->first();
+
+                return [
+                    'id' => $log->id,
+                    'event' => $log->event->label(),
+                    // The snapshot is "Name <email>"; the card shows the name only.
+                    'actor' => $log->actor_label ? trim(Str::before($log->actor_label, ' <')) : 'System',
+                    'actor_label' => $log->actor_label,
+                    'description' => $log->description,
+                    'count' => $run->count(),
+                    'created_at' => $log->created_at->toIso8601String(),
+                ];
+            })
+            ->values()
             ->all();
     }
 }

@@ -37,6 +37,12 @@ class AdminAttention
     /** Order on the page: problems first, then warnings, then the rest. */
     private const KIND_ORDER = ['problem' => 0, 'warning' => 1, 'security' => 2, 'review' => 3, 'notice' => 4];
 
+    /** Health checks shown as status tiles, whether or not they are OK. */
+    private const TILES = ['Automatic backups' => 'Backups', self::CRON_CHECK => 'Scheduler', 'Outgoing mail' => 'Email', 'Free disk space' => 'Disk space'];
+
+    /** @var array<int, array<string, string>>|null */
+    private ?array $checks = null;
+
     public function __construct(
         private readonly HealthChecks $health,
         private readonly AccountLifecycle $lifecycle,
@@ -62,6 +68,52 @@ class AdminAttention
     }
 
     /**
+     * The status strip: each tile is "ok", "warn" or "fail" and opens the
+     * page that settles it.
+     *
+     * @return array<int, array{label: string, status: string, detail: string, href: string}>
+     */
+    public function status(User $viewer): array
+    {
+        $tiles = collect();
+
+        if ($viewer->hasPermission(PermissionName::SettingsView->value)) {
+            $checks = collect($this->checks())->keyBy('label');
+
+            foreach (self::TILES as $check => $label) {
+                if ($checks->has($check)) {
+                    $tiles->push(['label' => $label, 'status' => $checks[$check]['status'], 'detail' => $checks[$check]['detail'], 'href' => '/admin/system-health']);
+                }
+            }
+        }
+
+        if ($viewer->hasPermission(PermissionName::ApplicationsView->value)) {
+            $total = Application::query()->count();
+            $active = Application::query()->active()->count();
+            $maintenance = Application::query()->where('under_maintenance', true)->count();
+
+            $tiles->push([
+                'label' => 'Systems',
+                'status' => $maintenance ? 'warn' : 'ok',
+                'detail' => "{$active} of {$total} active".($maintenance ? ", {$maintenance} in maintenance" : ''),
+                'href' => '/admin/applications',
+            ]);
+        }
+
+        return $tiles->all();
+    }
+
+    /**
+     * Run once per request: the list and the tiles share it.
+     *
+     * @return array<int, array<string, string>>
+     */
+    private function checks(): array
+    {
+        return $this->checks ??= $this->health->run();
+    }
+
+    /**
      * Each health check that is not OK, linked to the page that fixes it.
      * Scheduled tasks are one row between them, and none at all while cron
      * itself is not running (that is the cause, and has its own row).
@@ -71,7 +123,7 @@ class AdminAttention
      */
     private function healthItems(callable $can): array
     {
-        [$tasks, $checks] = collect($this->health->run())
+        [$tasks, $checks] = collect($this->checks())
             ->reject(fn (array $check) => $check['status'] === 'ok')
             ->partition(fn (array $check) => $check['group'] === 'Scheduler' && $check['label'] !== self::CRON_CHECK);
 
@@ -82,7 +134,7 @@ class AdminAttention
                 $check['group'] === 'Backups' && $can(PermissionName::BackupsCreate) => ['/admin/backup', 'Open backups'],
                 $check['group'] === 'Scheduler' => ['/admin/scheduled-tasks', 'Open tasks'],
                 $check['group'] === 'Integrations' && $can(PermissionName::ApiTokensManage) => ['/admin/api-tokens', 'Open tokens'],
-                default => ['/admin/system-health', 'Check'],
+                default => ['/admin/system-health', 'Open health'],
             };
 
             return [

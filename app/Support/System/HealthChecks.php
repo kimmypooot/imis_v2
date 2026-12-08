@@ -182,7 +182,7 @@ class HealthChecks
             $slow = (clone $recent)->count();
 
             return $verySlow
-                ? ['warn', "{$verySlow} request(s) took ".($threshold / 1000).' s or more in the last day — see Slow pages below']
+                ? ['warn', "{$verySlow} request(s) took ".($threshold / 1000).' s or more in the last day — see Slow pages on System Health']
                 : ['ok', $slow ? "{$slow} slow request(s) in the last day, none over ".($threshold / 1000).' s' : 'None in the last day'];
         });
 
@@ -197,7 +197,7 @@ class HealthChecks
             $slow = (clone $recent)->count();
 
             return $verySlow
-                ? ['warn', "{$verySlow} quer".($verySlow === 1 ? 'y' : 'ies').' took '.($threshold / 1000).' s or more in the last day — see Slow queries below']
+                ? ['warn', "{$verySlow} quer".($verySlow === 1 ? 'y' : 'ies').' took '.($threshold / 1000).' s or more in the last day — see Slow queries on System Health']
                 : ['ok', $slow ? "{$slow} slow quer".($slow === 1 ? 'y' : 'ies').' in the last day, none over '.($threshold / 1000).' s' : 'None in the last day'];
         });
 
