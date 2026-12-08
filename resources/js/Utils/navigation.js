@@ -326,6 +326,7 @@ export const accountNavItems = [
     { label: 'Notification settings', href: '/account/notifications', icon: 'bell', keywords: 'email account' },
     { label: 'Notifications', href: '/notifications', icon: 'bell' },
     { label: 'User Guide', href: '/guide', icon: 'help', keywords: 'help how' },
+    { label: 'HR process flows', href: '/guide/processes', icon: 'activity', keywords: 'flowchart steps who approves' },
     { label: "What's New", href: '/whats-new', icon: 'megaphone', keywords: 'release changes' },
     { label: 'Who accessed my record', href: '/my/record-access', icon: 'eye', keywords: 'privacy audit' },
     { label: 'Download my data', href: '/my/data-export', icon: 'download', keywords: 'privacy export' },

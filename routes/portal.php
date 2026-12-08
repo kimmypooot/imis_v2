@@ -54,6 +54,7 @@ use App\Http\Controllers\WhatsNewController;
 use App\Support\HR\Pds\PdsSchema;
 use App\Support\Portal\DashboardTips;
 use Illuminate\Support\Facades\Route;
+use Inertia\Inertia;
 
 /*
  * The authenticated IMIS Portal — the central platform for discovering
@@ -72,6 +73,7 @@ Route::middleware('auth')->group(function () {
     Route::post('feedback', [FeedbackController::class, 'store'])->middleware('throttle:5,1')->name('feedback.store');
 
     Route::get('guide', GuideController::class)->name('guide');
+    Route::get('guide/processes', fn () => Inertia::render('Portal/ProcessFlows', ['groups' => config('process-flows.groups')]))->name('guide.processes');
     Route::get('whats-new', [WhatsNewController::class, 'index'])->name('whats-new');
     Route::post('whats-new/seen', [WhatsNewController::class, 'seen'])->name('whats-new.seen');
     // The dashboard's Tip card: a closed tip stays closed for this person.

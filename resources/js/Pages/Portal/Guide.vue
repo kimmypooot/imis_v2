@@ -125,6 +125,9 @@ const goTo = (id) => {
         :breadcrumbs="[{ label: 'Home', href: '/dashboard' }, { label: 'User Guide' }]"
     >
         <template #actions>
+            <Button variant="outline" class="print:hidden" href="/guide/processes">
+                <Icon name="activity" size="sm" />HR process flows
+            </Button>
             <Button variant="outline" class="print:hidden" @click="print">
                 <Icon name="printer" size="sm" />Print
             </Button>

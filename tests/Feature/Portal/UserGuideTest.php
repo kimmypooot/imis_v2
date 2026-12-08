@@ -13,6 +13,14 @@ class UserGuideTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_signed_in_users_can_open_the_process_flows(): void
+    {
+        $this->actingAs(User::factory()->create())
+            ->get('/guide/processes')
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page->component('Portal/ProcessFlows')->has('groups.0.flows.0.steps'));
+    }
+
     public function test_guests_are_sent_to_sign_in(): void
     {
         $this->get('/guide')->assertRedirect('/login');
