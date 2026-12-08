@@ -116,8 +116,6 @@ enum PermissionName: string
     // permission; `pds.update` is HR editing on someone's behalf.
     case PdsView = 'pds.view';
     case PdsUpdate = 'pds.update';
-    // HR-2b: verify or return a signed PDS submission (never your own).
-    case PdsVerify = 'pds.verify';
 
     // HR-2c 201-file documents. Employees always see their own (active)
     // documents with no permission; supervisors never see anyone's.

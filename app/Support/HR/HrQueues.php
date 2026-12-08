@@ -7,7 +7,6 @@ use App\Enums\LdApprovalStatus;
 use App\Enums\LeaveApplicationStatus;
 use App\Enums\PayrollRunStatus;
 use App\Enums\PayslipRequestStatus;
-use App\Enums\PdsSubmissionStatus;
 use App\Enums\PermissionName;
 use App\Enums\SalnStatus;
 use App\Models\DataCorrectionRequest;
@@ -15,7 +14,6 @@ use App\Models\LeaveApplication;
 use App\Models\PayrollRun;
 use App\Models\PayslipRequest;
 use App\Models\Pds\PdsLearningDevelopment;
-use App\Models\Pds\PdsSubmission;
 use App\Models\Saln;
 use App\Models\User;
 use App\Support\HR\Payroll\PayrollAccounting;
@@ -30,12 +28,11 @@ use Illuminate\Support\Facades\Cache;
 final class HrQueues
 {
     /**
-     * @return array{pdsVerifications: int, ldReviews: int, leaveApplications: int, dataCorrections: int, payslipRequests: int, payrolls: int, payrollTaxReviews: int, salnReviews: int}
+     * @return array{ldReviews: int, leaveApplications: int, dataCorrections: int, payslipRequests: int, payrolls: int, payrollTaxReviews: int, salnReviews: int}
      */
     public static function countsFor(User $user): array
     {
         return Cache::remember("hr-queues:{$user->id}", 60, fn () => [
-            'pdsVerifications' => self::when($user, PermissionName::PdsVerify, fn () => PdsSubmission::query()->where('status', PdsSubmissionStatus::Submitted)->count()),
             'ldReviews' => self::when($user, PermissionName::LdApprove, fn () => PdsLearningDevelopment::query()->where('approval_status', LdApprovalStatus::Pending)->count()),
             'leaveApplications' => self::when($user, PermissionName::LeaveManage, fn () => LeaveApplication::query()->where('status', LeaveApplicationStatus::ForReview)->count()),
             'dataCorrections' => self::when($user, PermissionName::DataCorrectionsReview, fn () => DataCorrectionRequest::query()->where('status', DataCorrectionStatus::Pending)->count()),

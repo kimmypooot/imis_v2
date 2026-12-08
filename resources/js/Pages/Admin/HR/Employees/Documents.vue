@@ -11,7 +11,6 @@ import Button from '@cscro8/ui/Components/UI/Button.vue';
 import Textarea from '@cscro8/ui/Components/Forms/Textarea.vue';
 import InputError from '@cscro8/ui/Components/Forms/InputError.vue';
 import DocumentList from '../../../../Components/HR/DocumentList.vue';
-import PdsVerifiedHistory from '../../../../Components/HR/Pds/PdsVerifiedHistory.vue';
 import ActionButton from '@cscro8/ui/Components/UI/ActionButton.vue';
 import DocumentUploadForm from '../../../../Components/HR/DocumentUploadForm.vue';
 
@@ -19,12 +18,11 @@ defineOptions({ layout: AdminLayout });
 
 /**
  * HR-2c: an employee's 201 file for HR — documents (add, archive with a
- * reason, restore) and the verified PDS history. Nothing is ever deleted.
+ * reason, restore). Nothing is ever deleted.
  */
 const props = defineProps({
     employee: { type: Object, required: true },
     documents: { type: Array, required: true },
-    pdsHistory: { type: Array, required: true },
     typeOptions: { type: Array, required: true },
     canManage: { type: Boolean, required: true },
     maxKilobytes: { type: Number, required: true },
@@ -94,10 +92,6 @@ const breadcrumbs = computed(() => [
                     <ActionButton v-else icon="restore" tone="success" :label="`Restore ${document.type_label}`" @click="restore(document)" />
                 </template>
             </DocumentList>
-        </Card>
-
-        <Card title="Verified PDS history" icon="checkCircle" description="Each verified Personal Data Sheet, exactly as signed.">
-            <PdsVerifiedHistory :items="pdsHistory" :view-url="(item) => `/admin/hr/pds-verifications/${item.id}`" show-reviewer />
         </Card>
     </div>
 

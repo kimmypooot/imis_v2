@@ -30,7 +30,7 @@ class DashboardTipsTest extends TestCase
         $this->assertContains('service_record', $employeeTips);
         $this->assertContains('dtr_missed_punch', $employeeTips);
         $this->assertNotContains('leave_progress', $employeeTips);
-        $this->assertNotContains('pds_print', $employeeTips, 'Only after the PDS is submitted.');
+        $this->assertNotContains('pds_print', $employeeTips, 'Only once the PDS is started.');
 
         $account = User::factory()->create();
         $accountTips = $this->keys($account);

@@ -9,7 +9,6 @@ use App\Models\Employee;
 use App\Support\HR\Pds\PdsPrintout;
 use App\Support\HR\Pds\PdsReader;
 use App\Support\HR\Pds\PdsSchema;
-use App\Support\HR\Pds\PdsSubmissions;
 use App\Support\HR\Pds\PdsWriter;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -19,15 +18,15 @@ use Inertia\Response;
 
 /**
  * HR-2: HR reading (pds.view) and, on someone's behalf, editing
- * (pds.update) an employee's PDS, with its verification status and
- * history. Supervisors never reach it. Opening or printing someone
+ * (pds.update) an employee's PDS.
+ * Supervisors never reach it. Opening or printing someone
  * else's PDS is audited.
  */
 class EmployeePdsController extends Controller
 {
     use SavesPdsSections;
 
-    public function show(Request $request, Employee $employee, PdsReader $reader, PdsSubmissions $submissions): Response
+    public function show(Request $request, Employee $employee, PdsReader $reader): Response
     {
         $this->authorize('viewPds', $employee);
 
@@ -42,8 +41,6 @@ class EmployeePdsController extends Controller
             'schema' => PdsSchema::forEditor(),
             'pds' => $reader->read($employee),
             'canEdit' => $request->user()->can('updatePds', $employee),
-            'status' => $submissions->status($employee),
-            'history' => $submissions->history($employee),
             'photoUrl' => $this->photoUrl($employee),
         ]);
     }
@@ -66,10 +63,7 @@ class EmployeePdsController extends Controller
         return Inertia::render('HR/PdsPrint', $printout->page(
             $reader->read($employee),
             $this->photoUrl($employee),
-            null,
-            route('admin.hr.employees.pds.print', $employee, false),
             route('admin.hr.employees.pds.print.xlsx', $employee, false),
-            $printout->mode($request, null),
         ));
     }
 
@@ -82,7 +76,7 @@ class EmployeePdsController extends Controller
             $this->audit()->record(AuditEvent::PdsPrinted, "Downloaded the current PDS (Excel) of {$employee->user->name}", $employee);
         }
 
-        return $printout->download($reader->read($employee), $employee->pdsProfile?->photo_path, null, $printout->mode($request, null));
+        return $printout->download($reader->read($employee), $employee->pdsProfile?->photo_path);
     }
 
     private function photoUrl(Employee $employee): ?string

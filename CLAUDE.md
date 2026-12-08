@@ -55,7 +55,8 @@ particular:
   reassignment history between offices, done), replacing the
   legacy PRISM, ldms (`../old-imis/ldms`) and LMS (`../old-imis/leave`)
   subsystems. HR-1 (employee record), HR-2a (PDS, CS Form 212 Revised
-  2026), HR-2b (e-signing, HR verification, printing) HR-2c (201 file
+  2026), HR-2b (PDS photo and printing; e-signing and HR
+  verification were removed in December 2026: staff sign on paper) HR-2c (201 file
   documents), HR-3a (Learning & Development log, replacing ldms), HR-3b
   (HRD L&D review queue, per-employee management, bulk add) and HR-3c
   (L&D dashboard, training report, `imis:import-legacy-ld`) HR-4

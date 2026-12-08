@@ -103,9 +103,9 @@ class SystemHealthTest extends TestCase
         $this->assertSame(['leave.approve'], Role::query()->where('name', 'head-of-agency')->sole()->permissions()->pluck('name')->all());
 
         // An admin's later change survives re-seeding.
-        $hr->permissions()->detach(Permission::query()->where('name', 'pds.verify')->value('id'));
+        $hr->permissions()->detach(Permission::query()->where('name', 'pds.update')->value('id'));
         $this->seed(HrRoleSeeder::class);
-        $this->assertFalse($hr->permissions()->where('name', 'pds.verify')->exists());
+        $this->assertFalse($hr->permissions()->where('name', 'pds.update')->exists());
         $this->assertSame(1, Role::query()->where('name', 'hr-officer')->count());
     }
 

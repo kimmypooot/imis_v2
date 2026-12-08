@@ -34,7 +34,7 @@ class HrRoleSeeder extends Seeder
                 'description' => 'Human Resource staff: employee records, PDS verification, 201 files, L&D, plantilla, Service Records, leave (including certifying credits), DTR, payroll, reviewing data-correction requests, HR settings, and granting roles in the systems HRD manages (ORS, OTRS).',
                 'permissions' => [
                     P::EmployeesView, P::EmployeesCreate, P::EmployeesUpdate, P::EmployeesReassign,
-                    P::PdsView, P::PdsUpdate, P::PdsVerify,
+                    P::PdsView, P::PdsUpdate,
                     P::EmployeeDocumentsView, P::EmployeeDocumentsManage, P::SalnManage,
                     P::LdView, P::LdManage, P::LdApprove,
                     P::PlantillaView, P::PlantillaManage, P::PlantillaCorrect, P::SalaryNoticesManage, P::EmploymentCertificatesManage,

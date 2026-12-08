@@ -4,7 +4,6 @@ namespace App\Http\Controllers;
 
 use App\Enums\AuditEvent;
 use App\Models\Employee;
-use App\Models\Pds\PdsSubmission;
 use App\Support\HR\Pds\PdsPhotos;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -14,8 +13,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 /**
  * HR-2b: the PDS photo (passport size). It's personal data on the private
  * disk, so it's only ever served through these authorized routes — the
- * employee's own, HR's with `pds.view` (uploads with `pds.update`), and a
- * submission's frozen copy to whoever may view that submission.
+ * employee's own, and HR's with `pds.view` (uploads with `pds.update`).
  */
 class PdsPhotoController extends Controller
 {
@@ -49,13 +47,6 @@ class PdsPhotoController extends Controller
     public function destroyFor(Request $request, Employee $employee, PdsPhotos $photos): RedirectResponse
     {
         return $this->destroy($request, $employee, $photos);
-    }
-
-    public function showSubmission(PdsSubmission $submission): StreamedResponse
-    {
-        $this->authorize('view', $submission);
-
-        return $this->serve($submission->photo_path);
     }
 
     private function store(Request $request, Employee $employee, PdsPhotos $photos): RedirectResponse

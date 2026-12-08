@@ -2,9 +2,7 @@
 
 namespace Tests\Feature\Portal;
 
-use App\Enums\PdsSubmissionStatus;
 use App\Models\Employee;
-use App\Models\Pds\PdsSubmission;
 use App\Models\User;
 use App\Support\Settings\Settings;
 use App\Support\Settings\SettingsSnapshot;
@@ -46,7 +44,7 @@ class GettingStartedTest extends TestCase
     {
         $employee = Employee::factory()->create();
         $employee->user->forceFill(['signature_path' => 'signatures/mine.png'])->save();
-        $this->submitPds($employee, PdsSubmissionStatus::Submitted);
+        $employee->pdsProfile()->create();
 
         $this->actingAs($employee->user)
             ->get('/dashboard')
@@ -57,21 +55,11 @@ class GettingStartedTest extends TestCase
                 ->where('gettingStarted.items.2.done', false));
     }
 
-    public function test_a_pds_returned_for_correction_does_not_count_as_submitted(): void
-    {
-        $employee = Employee::factory()->create();
-        $this->submitPds($employee, PdsSubmissionStatus::Returned);
-
-        $this->actingAs($employee->user)
-            ->get('/dashboard')
-            ->assertInertia(fn (Assert $page) => $page->where('gettingStarted.items.1.done', false));
-    }
-
     public function test_the_checklist_is_gone_once_everything_is_done(): void
     {
         $employee = Employee::factory()->create();
         $employee->user->forceFill(['signature_path' => 'signatures/mine.png'])->save();
-        $this->submitPds($employee, PdsSubmissionStatus::Verified);
+        $employee->pdsProfile()->create();
         Passkey::query()->forceCreate(['user_id' => $employee->user_id, 'name' => 'Laptop', 'credential_id' => bin2hex(random_bytes(16)), 'credential' => ['id' => 'x']]);
 
         $this->actingAs($employee->user)
@@ -100,17 +88,5 @@ class GettingStartedTest extends TestCase
         $this->actingAs(Employee::factory()->create()->user)
             ->get('/dashboard')
             ->assertInertia(fn (Assert $page) => $page->where('gettingStarted', null));
-    }
-
-    private function submitPds(Employee $employee, PdsSubmissionStatus $status): void
-    {
-        PdsSubmission::query()->forceCreate([
-            'employee_id' => $employee->id,
-            'status' => $status,
-            'snapshot' => [],
-            'fingerprint' => 'x',
-            'signed_by' => $employee->user_id,
-            'signed_at' => now(),
-        ]);
     }
 }

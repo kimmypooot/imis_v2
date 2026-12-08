@@ -99,7 +99,7 @@ const onDrop = (event) => {
 const readonlyOrBusy = () => props.readonly || form.processing;
 
 const remove = async () => {
-    if (await confirm({ title: 'Remove the PDS photo?', text: 'Your signed submissions keep their own copy.', tone: 'danger', confirmText: 'Remove' })) {
+    if (await confirm({ title: 'Remove the PDS photo?', tone: 'danger', confirmText: 'Remove' })) {
         router.delete(props.url, { preserveScroll: true });
     }
 };

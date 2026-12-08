@@ -77,10 +77,9 @@ class PdsFormWorkbook
     /**
      * @param  array<int, array{sheet: string, cells: array<int, array<string, string>>, checks: array<int, string>}>  $pages  PdsForm::pages()
      * @param  string|null  $photo  the ID picture's file (JPEG or PNG)
-     * @param  string|null  $signature  the signer's e-signature image (PNG), for a signed copy
      * @return string the .xlsx file's bytes
      */
-    public function build(array $pages, ?string $photo = null, ?string $signature = null): string
+    public function build(array $pages, ?string $photo = null): string
     {
         $this->pending = [];
         $this->drawings = [];
@@ -107,24 +106,14 @@ class PdsFormWorkbook
                 }
 
                 $checks = [];
-                $signatureBox = null;
                 $last = count($sheetPages) - 1;
                 foreach ($sheetPages as $i => $page) {
                     foreach ($page['cells'] as $cell) {
-                        $kind = $cell['kind'] ?? null;
                         // A grown sheet has one signature row, after all its pages' rows.
-                        if (in_array($kind, ['signature', 'signature-image', 'signature-date', 'blank'], true) && $i !== $last) {
+                        if (($cell['kind'] ?? null) === 'blank' && $i !== $last) {
                             continue;
                         }
-                        $at = $this->shift($cell['at'], $offsets[$i]);
-                        if ($kind === 'signature-image') {
-                            // The picture goes over the box; the box's printed hint goes.
-                            $signatureBox = $at;
-                            $this->write($sheet, $name, $at, ['text' => '', 'kind' => 'blank']);
-
-                            continue;
-                        }
-                        $this->write($sheet, $name, $at, $cell);
+                        $this->write($sheet, $name, $this->shift($cell['at'], $offsets[$i]), $cell);
                     }
                     array_push($checks, ...$page['checks']);
                 }
@@ -134,9 +123,6 @@ class PdsFormWorkbook
                 }
                 if ($name === 'C4' && $photo !== null) {
                     $this->photo($zip, $sheet, $photo);
-                }
-                if ($signatureBox !== null && $signature !== null) {
-                    $this->signatureImage($zip, $name, $sheet, $signatureBox, $signature);
                 }
 
                 $this->folio($sheet, count($sheetPages) > 1);
@@ -199,22 +185,7 @@ class PdsFormWorkbook
         $cell->setAttribute('t', 'inlineStr');
         $is = $cell->appendChild($sheet->createElementNS(self::NS_MAIN, 'is'));
 
-        if (($entry['kind'] ?? null) !== 'signature') {
-            $this->text($sheet, $is, $entry['text']);
-
-            return;
-        }
-
-        // The e-signature note in black italic, not the box's red hint colour.
-        $font = $this->fonts[(int) $cell->getAttribute('s')] ?? ['name' => 'Arial', 'sz' => '8'];
-        $run = $is->appendChild($sheet->createElementNS(self::NS_MAIN, 'r'));
-        $props = $run->appendChild($sheet->createElementNS(self::NS_MAIN, 'rPr'));
-        // CT_RPrElt order: rFont, i, color, sz.
-        $props->appendChild($sheet->createElementNS(self::NS_MAIN, 'rFont'))->setAttribute('val', $font['name']);
-        $props->appendChild($sheet->createElementNS(self::NS_MAIN, 'i'));
-        $props->appendChild($sheet->createElementNS(self::NS_MAIN, 'color'))->setAttribute('rgb', 'FF000000');
-        $props->appendChild($sheet->createElementNS(self::NS_MAIN, 'sz'))->setAttribute('val', $font['sz']);
-        $this->text($sheet, $run, $entry['text']);
+        $this->text($sheet, $is, $entry['text']);
     }
 
     private function text(DOMDocument $sheet, DOMElement $parent, string $text): void
@@ -546,7 +517,7 @@ class PdsFormWorkbook
         return $cell->getAttribute('t') === 's' ? ($strings[(int) $value] ?? '') : $value;
     }
 
-    // ── Pictures: the photo and the e-signature ──────────────────────
+    // ── Pictures: the photo ──────────────────────────────────────────
 
     /**
      * The ID picture at its true size over item 42's photo frame (the
@@ -563,31 +534,6 @@ class PdsFormWorkbook
         // the print page: centred across it, 6.4 pt below the frame's bottom. The offsets
         // into column L and row 50 were measured on Excel's own Folio printout.
         $this->picture($zip, 'C4', $sheet, $media, 'PDS Photo', [11, 212146, 49, 193040], self::PHOTO_EMU, stroke: true);
-    }
-
-    /**
-     * The signer's e-signature image in a sheet's signature box (a cell
-     * range), as large as fits with a little room around it, centred.
-     */
-    private function signatureImage(ZipArchive $zip, string $name, DOMDocument $sheet, string $range, string $file): void
-    {
-        $media = $this->media($zip, $file, 'pds-signature');
-        $size = @getimagesize($file);
-        if ($media === null || ! $size || $size[0] < 1 || $size[1] < 1) {
-            return;
-        }
-
-        [$x0, $y0, $x1, $y1] = $this->rangeEmu($sheet, $range);
-        $room = (int) (1.5 * self::EMU_PER_PT);
-        $scale = min(($x1 - $x0 - 2 * $room) / $size[0], ($y1 - $y0 - 2 * $room) / $size[1]);
-        $width = (int) round($size[0] * $scale);
-        $height = (int) round($size[1] * $scale);
-        $left = $x0 + intdiv($x1 - $x0 - $width, 2);
-        $top = $y0 + intdiv($y1 - $y0 - $height, 2);
-
-        [$col, $colOff] = $this->locate($this->columnEdges($sheet), $left);
-        [$row, $rowOff] = $this->locate($this->rowEdges($sheet), $top);
-        $this->picture($zip, $name, $sheet, $media, 'PDS E-signature', [$col, $colOff, $row, $rowOff], [$width, $height]);
     }
 
     /**

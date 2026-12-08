@@ -27,10 +27,10 @@ watch(
     () => props.values,
     (values) => {
         const keepEdits = form.isDirty;
-        const edits = form.data();
 
+        // Changing the defaults leaves what's typed alone; only a clean form takes the new values.
         form.defaults({ ...values });
-        keepEdits ? form.setData(edits) : form.reset();
+        if (!keepEdits) form.reset();
     },
 );
 

@@ -335,7 +335,7 @@ enum AuditEvent: string
     case ExecutiveTargetRemoved = 'executive.target_removed';
     case ExecutiveCollected = 'executive.collected';
 
-    // The Recruitment Portal reading an applicant's verified PDS or a 201
+    // The Recruitment Portal reading an applicant's PDS or a 201
     // document over the server-to-server API. The portal has no IMIS
     // account, so these have no actor; the employee sees them under
     // "Who accessed my record".

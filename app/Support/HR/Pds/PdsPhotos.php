@@ -12,17 +12,12 @@ use Illuminate\Validation\ValidationException;
  * is personal data, served only through an authorized route. Like
  * ProfilePhotos, every upload is decoded and re-encoded with GD as a
  * centered 7:9 crop, so no original file or EXIF (e.g. GPS) is kept.
- *
- * A signed submission keeps its own copy (copyForSubmission), so later
- * photo changes never alter what was signed.
  */
 class PdsPhotos
 {
     public const DISK = 'local';
 
     private const DIRECTORY = 'pds/photos';
-
-    private const SUBMISSIONS = 'pds/submissions';
 
     /** Passport size, 3.5 × 4.5 cm at 300 dpi: uploads must be exactly this many pixels. */
     public const WIDTH = 413;
@@ -64,18 +59,6 @@ class PdsPhotos
         $this->delete($replacing);
 
         return $path;
-    }
-
-    public function copyForSubmission(?string $path): ?string
-    {
-        if (! $path || ! Storage::disk(self::DISK)->exists($path)) {
-            return null;
-        }
-
-        $copy = self::SUBMISSIONS.'/'.Str::uuid().'.jpg';
-        Storage::disk(self::DISK)->copy($path, $copy);
-
-        return $copy;
     }
 
     public function delete(?string $path): void

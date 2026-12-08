@@ -4,12 +4,10 @@ namespace App\Http\Controllers\Admin;
 
 use App\Enums\AuditEvent;
 use App\Enums\EmployeeDocumentType;
-use App\Enums\PdsSubmissionStatus;
 use App\Http\Controllers\Controller;
 use App\Models\Employee;
 use App\Models\EmployeeDocument;
 use App\Support\HR\EmployeeDocuments;
-use App\Support\HR\Pds\PdsSubmissions;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rules\Enum;
@@ -18,13 +16,13 @@ use Inertia\Response;
 
 /**
  * HR-2c: an employee's 201 file for HR — the documents (upload, archive,
- * restore with `employee_documents.manage`, never in your own 201 file)
- * and the verified PDS history. Opening a file is audited separately
+ * restore with `employee_documents.manage`, never in your own 201 file).
+ * Opening a file is audited separately
  * (EmployeeDocumentFileController).
  */
 class EmployeeDocumentController extends Controller
 {
-    public function index(Request $request, Employee $employee, EmployeeDocuments $documents, PdsSubmissions $submissions): Response
+    public function index(Request $request, Employee $employee, EmployeeDocuments $documents): Response
     {
         $this->authorize('viewDocuments', $employee);
 
@@ -39,9 +37,6 @@ class EmployeeDocumentController extends Controller
                 ->orderByDesc('id')
                 ->get()
                 ->map(fn (EmployeeDocument $document) => $documents->present($document)),
-            'pdsHistory' => collect($submissions->history($employee))
-                ->where('status', PdsSubmissionStatus::Verified->value)
-                ->values(),
             'typeOptions' => EmployeeDocumentType::options(),
             'canManage' => $request->user()->can('manageDocuments', $employee),
             'maxKilobytes' => EmployeeDocuments::MAX_KILOBYTES,

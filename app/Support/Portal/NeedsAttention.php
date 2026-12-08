@@ -6,7 +6,6 @@ use App\Enums\DataCorrectionStatus;
 use App\Enums\LdApprovalStatus;
 use App\Enums\LeaveApplicationStatus;
 use App\Enums\PayrollRunStatus;
-use App\Enums\PdsSubmissionStatus;
 use App\Enums\PermissionName;
 use App\Enums\SalnStatus;
 use App\Models\DataCorrectionRequest;
@@ -18,7 +17,6 @@ use App\Models\LeaveCancellationRequest;
 use App\Models\PayrollRun;
 use App\Models\PayslipRequest;
 use App\Models\Pds\PdsLearningDevelopment;
-use App\Models\Pds\PdsSubmission;
 use App\Models\Saln;
 use App\Models\User;
 use App\Support\HR\Dtr\DtrEntryVerification;
@@ -174,12 +172,6 @@ class NeedsAttention
             );
         }
 
-        if ($user->hasPermission(PermissionName::PdsVerify->value)) {
-            $items[] = $this->counted('pds-verifications', PdsSubmission::query()->where('status', PdsSubmissionStatus::Submitted), 'created_at',
-                fn (int $n) => $n === 1 ? 'Verify 1 PDS submission' : "Verify {$n} PDS submissions",
-                'Signed and sent by staff', '/admin/hr/pds-verifications', 'Verify');
-        }
-
         if ($user->hasPermission(PermissionName::LdApprove->value)) {
             $items[] = $this->counted('ld-reviews', PdsLearningDevelopment::query()->where('approval_status', LdApprovalStatus::Pending), 'created_at',
                 fn (int $n) => $n === 1 ? 'Review 1 L&D entry' : "Review {$n} L&D entries",
@@ -270,16 +262,6 @@ class NeedsAttention
                     $returned?->created_at ?? $saln->updated_at,
                 );
             });
-
-        $pds = $employee->submissions()->latest('id')->first();
-        if ($pds?->status === PdsSubmissionStatus::Returned) {
-            $items[] = $this->item('pds-returned', 'own', 'returned',
-                'PDS returned by HR',
-                $pds->remarks ?: 'Correct it and submit it again',
-                '/my/pds', 'Fix', 1,
-                $pds->reviewed_at ?? $pds->updated_at,
-            );
-        }
 
         return $items;
     }

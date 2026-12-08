@@ -27,7 +27,7 @@ class PdsFormTest extends TestCase
 
     public function test_entries_go_in_the_forms_cells_and_long_lists_continue_on_their_sheets(): void
     {
-        $pages = app(PdsForm::class)->pages($this->pds(), null);
+        $pages = app(PdsForm::class)->pages($this->pds());
 
         $this->assertSame(['C1', 'C2', 'C3', 'C4', 'C6', 'C6', 'C7', 'C8', 'C11'], array_column($pages, 'sheet'));
 
@@ -66,7 +66,7 @@ class PdsFormTest extends TestCase
             ['date_from' => '2015-06-01', 'date_to' => null, 'position_title' => 'ADMINISTRATIVE OFFICER', 'agency' => 'Civil Service Commission', 'monthly_salary' => 21877, 'salary_grade' => '9-2', 'is_government' => true],
         ];
 
-        $pages = app(PdsForm::class)->pages($pds, null);
+        $pages = app(PdsForm::class)->pages($pds);
         $c1 = collect($pages[0]['cells'])->pluck('text', 'at');
         $c2 = collect($pages[1]['cells'])->pluck('text', 'at');
         $c3 = collect($pages[2]['cells'])->pluck('text', 'at');
@@ -82,7 +82,7 @@ class PdsFormTest extends TestCase
         // "If YES, give details": a No leaves its line blank, not N/A.
         $this->assertArrayNotHasKey('I15:M15', $c4);
         $this->assertArrayNotHasKey('I25:M25', $c4);
-        $this->assertArrayNotHasKey('L19:M19', collect(app(PdsForm::class)->pages(['identity' => [], 'sections' => []], null)[3]['cells'])->pluck('text', 'at'));
+        $this->assertArrayNotHasKey('L19:M19', collect(app(PdsForm::class)->pages(['identity' => [], 'sections' => []])[3]['cells'])->pluck('text', 'at'));
 
         // Work experience starts from the current position; salary in figures, grade as "00-0".
         $this->assertSame('ADMINISTRATIVE OFFICER', $c2['D18:F18']);
@@ -91,41 +91,19 @@ class PdsFormTest extends TestCase
         $this->assertSame('CLERK', $c2['D19:F19']);
     }
 
-    public function test_each_way_of_signing_fills_the_signature_boxes_on_every_page(): void
+    public function test_every_signature_box_and_date_is_left_blank_to_sign_on_paper(): void
     {
-        $signed = ['name' => 'Juan Dela Cruz', 'signed_at' => '2026-11-20T09:00:00+08:00'];
-        $boxes = fn (array $pages) => collect($pages)->map(function (array $page) {
+        foreach (app(PdsForm::class)->pages($this->pds()) as $page) {
             [$sign, $date] = PdsForm::SIGNATURE[$page['sheet']];
             $cells = collect($page['cells'])->keyBy('at');
-
-            return ['sign' => $cells[$sign] ?? null, 'date' => $cells[$date] ?? null];
-        });
-
-        // E-signature: the image when one was kept, else a note; and the date signed.
-        foreach ($boxes(app(PdsForm::class)->pages($this->pds(), [...$signed, 'image_url' => '/sig'], PdsForm::ESIGN)) as $box) {
-            $this->assertSame('signature-image', $box['sign']['kind']);
-            $this->assertSame('20/11/2026', $box['date']['text']);
-        }
-        foreach ($boxes(app(PdsForm::class)->pages($this->pds(), $signed, PdsForm::ESIGN)) as $box) {
-            $this->assertSame('Electronically signed through IMIS by Juan Dela Cruz', $box['sign']['text']);
-        }
-
-        // By hand: the box left clean (its hint covered) and no date.
-        foreach ($boxes(app(PdsForm::class)->pages($this->pds(), $signed, PdsForm::HAND)) as $box) {
-            $this->assertSame('blank', $box['sign']['kind']);
-            $this->assertNull($box['date']);
-        }
-
-        // PNPKI: the box clean for the digital signature, and the date.
-        foreach ($boxes(app(PdsForm::class)->pages($this->pds(), $signed, PdsForm::PNPKI)) as $box) {
-            $this->assertSame('blank', $box['sign']['kind']);
-            $this->assertSame('20/11/2026', $box['date']['text']);
+            $this->assertSame('blank', $cells[$sign]['kind']);
+            $this->assertArrayNotHasKey($date, $cells);
         }
     }
 
     public function test_the_oath_box_never_shows_its_e_signature_hint(): void
     {
-        $c4 = collect(app(PdsForm::class)->pages($this->pds(), null)[3]['cells'])->keyBy('at');
+        $c4 = collect(app(PdsForm::class)->pages($this->pds())[3]['cells'])->keyBy('at');
 
         $this->assertSame('blank', $c4['F68:J68']['kind']);
     }
@@ -134,7 +112,7 @@ class PdsFormTest extends TestCase
     {
         $pds = $this->pds();
         $file = tempnam(sys_get_temp_dir(), 'pds').'.xlsx';
-        file_put_contents($file, app(PdsFormWorkbook::class)->build(app(PdsForm::class)->pages($pds, null)));
+        file_put_contents($file, app(PdsFormWorkbook::class)->build(app(PdsForm::class)->pages($pds)));
 
         try {
             $read = app(PdsWorkbookReader::class)->read($file);
@@ -175,7 +153,7 @@ class PdsFormTest extends TestCase
     public function test_the_excel_copy_writes_the_spouse_business_address_in_the_entries_font(): void
     {
         $file = tempnam(sys_get_temp_dir(), 'pds');
-        file_put_contents($file, app(PdsFormWorkbook::class)->build(app(PdsForm::class)->pages($this->pds(), null)));
+        file_put_contents($file, app(PdsFormWorkbook::class)->build(app(PdsForm::class)->pages($this->pds())));
         $zip = new \ZipArchive;
         $zip->open($file);
         $sheet = (string) $zip->getFromName('xl/worksheets/sheet1.xml');
@@ -201,11 +179,7 @@ class PdsFormTest extends TestCase
         $employee = Employee::factory()->for(User::factory())->create();
 
         $this->actingAs($employee->user)->get('/my/pds/print')
-            ->assertInertia(fn (Assert $page) => $page->component('HR/PdsPrint')->where('pages.0.sheet', 'C1')->where('mode', 'hand')->where('excelUrl', '/my/pds/print.xlsx?signature=hand'));
-        // An unsigned PDS can't carry an e-signature; asking for one falls back to signing by hand.
-        $this->actingAs($employee->user)->get('/my/pds/print?signature=esign')
-            ->assertInertia(fn (Assert $page) => $page->where('mode', 'hand')->where('modes', fn ($modes) => collect($modes)->pluck('value')->all() === ['hand', 'pnpki']));
-        $this->actingAs($employee->user)->get('/my/pds/print?signature=pnpki')->assertInertia(fn (Assert $page) => $page->where('mode', 'pnpki'));
+            ->assertInertia(fn (Assert $page) => $page->component('HR/PdsPrint')->where('pages.0.sheet', 'C1')->where('excelUrl', '/my/pds/print.xlsx'));
         $this->actingAs($employee->user)->get('/my/pds/print.xlsx')
             ->assertOk()
             ->assertHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');

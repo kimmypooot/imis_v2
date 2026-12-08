@@ -3,7 +3,6 @@
 namespace App\Support\Portal;
 
 use App\Enums\LeaveApplicationStatus;
-use App\Enums\PdsSubmissionStatus;
 use App\Models\Activity;
 use App\Models\ApprovalDelegation;
 use App\Models\DashboardTip;
@@ -144,7 +143,7 @@ final class DashboardTips
             'action' => 'Open My Earnings',
         ],
         'pds_print' => [
-            'audience' => 'Employees who have submitted their PDS',
+            'audience' => 'Employees who have started their PDS',
             'title' => 'Print your PDS on the official form',
             'body' => 'My PDS prints on CS Form No. 212 (Revised 2026) or downloads as Excel, ready to attach to an application.',
             'href' => '/my/pds',
@@ -299,8 +298,7 @@ final class DashboardTips
         return match ($key) {
             'go_to', 'appearance', 'feedback', 'data_export', 'guide' => true,
             'push_notifications' => PushNotifications::isEnabled() && $user->pushSubscriptions()->doesntExist(),
-            'pds_print' => $employee !== null && $employee->submissions()
-                ->whereIn('status', [PdsSubmissionStatus::Submitted, PdsSubmissionStatus::Verified])->exists(),
+            'pds_print' => $employee !== null && $employee->pdsProfile()->exists(),
             'email_notifications' => filled($user->email) && collect(NotificationPreferences::for($user))
                 ->reject(fn (array $kind) => $kind['kind'] === 'executive_digest')
                 ->doesntContain('email', true),

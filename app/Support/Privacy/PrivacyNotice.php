@@ -66,7 +66,7 @@ class PrivacyNotice
                         'System administrators manage accounts and logs; they see HR records only if also given an HR role.',
                         'When you open another regional office system from IMIS, that system receives your name, username, email, position, office, photo and your role in it, so it can sign you in.',
                         'Connected systems also read a staff directory (such as name, position and office) to name people on their forms. PROCTAD also reads the sex, birthday and mobile number of staff who hold a role in it. The public office directory shows the names and positions of office heads.',
-                        'If you apply through the Recruitment Portal, it can read your verified Personal Data Sheet details and certain 201 file documents (such as your PDS, transcript of records and performance rating). Each read is logged.',
+                        'If you apply through the Recruitment Portal, it can read your Personal Data Sheet details and certain 201 file documents (such as your PDS, transcript of records and performance rating). Each read is logged.',
                     ],
                 ],
                 [
@@ -74,7 +74,7 @@ class PrivacyNotice
                     'items' => [
                         'Access is by role and permission, and each page checks it again on the server.',
                         'Every time someone other than you opens or prints your HR records, it is logged. You can see who, what and when under "Who Accessed My Record".',
-                        'Identity numbers (including the PWD ID), items 34–40 of the PDS, signed PDS submissions and SALNs are encrypted in the database.',
+                        'Identity numbers (including the PWD ID), items 34–40 of the PDS, PDS copies submitted before December 2026 and SALNs are encrypted in the database.',
                         'You can see where your account is signed in, and sign those devices out, under Account settings.',
                         'Database backups are kept on the server and downloaded only by Super Administrators, after re-entering their password.',
                     ],

@@ -147,7 +147,7 @@ class EmployeeDocumentTest extends TestCase
             ->assertNotFound();
     }
 
-    public function test_my_201_file_lists_my_documents_and_verified_pds(): void
+    public function test_my_201_file_lists_my_documents(): void
     {
         $document = $this->document();
         $owner = $document->employee->user;
@@ -160,8 +160,7 @@ class EmployeeDocumentTest extends TestCase
             // Its part of the 201 file, for the filter pills.
             ->where('documents.0.group', 'qualifications')
             ->where('documents.0.group_label', 'Education & eligibility')
-            ->missing('documents.0.archive_reason')
-            ->has('pdsHistory', 0));
+            ->missing('documents.0.archive_reason'));
 
         $this->actingAs(User::factory()->create())->get('/my/201-file')
             ->assertInertia(fn (Assert $page) => $page->where('hasRecord', false));

@@ -20,7 +20,8 @@ const sendFeedback = (close) => {
 </script>
 
 <template>
-    <Dropdown panel-class="w-72 overflow-hidden">
+    <!-- On phones the button sits too far from the right edge to anchor to it, so centre on the screen. -->
+    <Dropdown panel-class="w-72 overflow-hidden max-sm:fixed max-sm:inset-x-0 max-sm:mx-auto">
         <template #trigger="{ open, toggle, setTrigger, panelId }">
             <button
                 :ref="setTrigger"

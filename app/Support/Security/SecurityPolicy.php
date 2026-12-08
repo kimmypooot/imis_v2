@@ -59,7 +59,7 @@ class SecurityPolicy
      */
     private const PRIVILEGED_PERMISSIONS = [
         'users.update', 'roles.update', 'permissions.manage', 'settings.update', 'sessions.revoke',
-        'employees.view', 'employees.update', 'pds.view', 'pds.verify', 'employee_documents.view',
+        'employees.view', 'employees.update', 'pds.view', 'employee_documents.view',
         'saln.review', 'saln.manage', 'payroll.view', 'payroll.manage', 'payroll.tax',
         'leave.manage', 'hr_settings.manage', 'audit_logs.view', 'backups.create', 'api_tokens.manage',
     ];

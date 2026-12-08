@@ -2102,10 +2102,10 @@ item with the page that settles it, in two groups. **For others**: leave
 applications to approve (`LeaveApplications::queueFor`), payslip requests
 (`PayslipRequests::queueFor`), DTR days entered by staff
 (`DtrEntryVerification::pending`), and the HR queues behind the sidebar
-counts in `HrQueues` (PDS submissions, L&D entries, data-correction
+counts in `HrQueues` (L&D entries, data-correction
 requests, SALNs, payroll tax, payrolls back from Accounting), each only for
 those who may open the page. **Your own**: last month's DTR to generate (recorded with HRD; printing opens after), or a
-leave application, SALN (with the Committee's remarks) or PDS returned for
+leave application or SALN (with the Committee's remarks) returned for
 correction. Each item carries `count`, `waiting` (whole days since the
 oldest thing in it; for leave, since it reached the current approver) and a
 `flag` when urgent: a leave starting today or tomorrow, anything waiting
@@ -2133,7 +2133,7 @@ entry per change). Covered by `tests/Feature/HrSettingsTest.php` and
 ### Dashboard "Get set up" checklist
 `Support/Portal/GettingStarted` lists the one-time setup still to do, each
 worked out from data, never ticked by hand: saving an e-signature and
-submitting the PDS (Submitted or Verified; a returned one doesn't count),
+starting the PDS (a PDS profile exists),
 for people with an employee record, and fingerprint sign-in (a passkey),
 for everyone. It is null once all are done, so the card
 (`Components/Portal/GettingStartedCard.vue`) disappears; "Hide for now"
@@ -2581,7 +2581,7 @@ are not narrowed, and "no employment status" is counted over everyone:
   already 60–64 are listed too ("Eligible (60+)", last, dated at their
   65th birthday), since they may retire at any time (user, 2026-10-04)
 - CSC loyalty-award milestones this year (10 years, then every 5)
-- what's waiting on HR (PDS to verify, leave in review, L&D to review,
+- what's waiting on HR (leave in review, L&D to review,
   incomplete plantilla links), each only with its permission
 - records to complete (no employment status, appointment date, birthday
   or sex)
@@ -3407,15 +3407,10 @@ makes that data unreadable. To rotate it, move the old key to
 - **`PdsEditor`:** a read-only identity card, then the parts of the form
   as steps in a list beside the editor (a menu on phones), each with its
   state (Done, Started, Not started, Optional; `pdsProgress.js`), an
-  "Unsaved" mark and, for HR's review, "Changed". One part is edited at a
+  "Unsaved" mark. One part is edited at a
   time with one **Save** for all its sections and **Save and continue**;
   every part stays mounted, so edits survive moving between parts. It
   warns before leaving the page with unsaved changes.
-- **Status card (`PdsStatusCard`):** on My PDS, while it can be signed, a
-  "Before you sign" list (`pdsProgress.readiness`): every part filled in, the
-  photo, items 34–40 answered, the government-issued ID and three
-  references, each with a link to its part. It guides; it doesn't block
-  signing.
 - **`PdsSectionForm` and `PdsRowsForm`:** each section still saves to its
   own route; the editor saves the changed ones of a part in turn
   (`save()`). Lists show one line per entry, set by the schema: `layout:
@@ -3435,69 +3430,13 @@ makes that data unreadable. To rotate it, move the old key to
 ### Tests
 `tests/Feature/HR/PdsTest.php`.
 
-## Human Resources: PDS signing, verification and printing — IMPLEMENTED (HR-2b)
+## Human Resources: PDS photo and printing — IMPLEMENTED (HR-2b)
 
-### Signing (the e-signature)
-The 2026 form accepts an "(e-signature/digital certificate)".
-1. **On My PDS, "Sign and submit"** asks for two things:
-   - acceptance of item 42's declaration, shown in full
-   - the account password, checked with the `current_password` rule
-2. **The route** (`POST /my/pds/submit`) is throttled at 6 attempts per
-   minute, like a password change.
-3. **IMIS then records a submission:**
-   - who signed, when, and from which IP
-   - the frozen PDS
-4. Signing is refused when nothing has changed since the last signed or
-   verified copy.
-
-### Submissions (`pds_submissions`, `PdsSubmission`)
-- Each submission is an **immutable, encrypted copy** of the whole PDS
-  as signed (`PdsReader` output plus the form edition).
-- It keeps its own copy of the photo, so later changes never alter what
-  was signed.
-- **Status:** `submitted` (awaiting HR), then `verified` or `returned`.
-  An unreviewed submission is `superseded` when the employee signs again,
-  so HR only ever reviews the latest.
-- Verified submissions are the PDS history in the 201 file.
-- `PdsSubmissions` is the only writer.
-
-### State (`PdsSubmissions::status`)
-The states are:
-- `draft`
-- `submitted`
-- `changed_since_submitted`
-- `returned`
-- `verified`
-- `changed_since_verified`
-
-"Changed" compares fingerprints. A fingerprint is an HMAC (keyed by
-`APP_KEY`) over the PDS content and photo, with row ids excluded, so
-saving without changes doesn't count.
-
-### Verification (HR)
-- **Queue:** Admin → Human Resources → PDS Verification
-  (`Admin\PdsVerificationController`). It lists pending submissions,
-  oldest first, marked "First submission" or "Update".
-- **Review page:**
-  - shows the signed copy read-only
-  - shows who signed it, when and from where
-  - flags the sections (and the name/identity block) that changed since
-    the employee's last verified PDS (`changedSections`), with a
-    "changed" badge on those tabs
-- **Decisions:**
-  - **Verify and file:** remarks are optional.
-  - **Return to employee:** remarks are required. The employee sees them
-    on My PDS.
-
-### Permissions and policy
-- `pds.verify` (new) lets HR verify. Both `pds.view` and `pds.verify`
-  open the Human Resources area (`access-hr`).
-- `PdsSubmissionPolicy` is registered explicitly in AppServiceProvider,
-  because models under `App\Models\Pds` sit outside auto-discovery.
-  - **view:** the owner, `pds.view` or `pds.verify`.
-  - **review:** `pds.verify`, never your own, and only while pending.
-- The morph map gains `employee` and `pds_submission`, so audit targets
-  are stable.
+IMIS only keeps and generates the PDS. The employee signs it and takes the
+oath on paper, so there is **no signing in IMIS and no HR verification**
+(removed December 2026, along with the PNPKI-signed upload).
+`pds_submissions` / `PdsSubmission` keep the copies submitted before that;
+nothing reads or writes them in the app.
 
 ### Photo
 - Passport size (3.5 × 4.5 cm), handled by `PdsPhotos`.
@@ -3514,7 +3453,6 @@ saving without changes doesn't count.
   no-store`:
   - the employee's own
   - HR's with `pds.view`
-  - a submission's frozen copy, to whoever may view that submission
 - Uploads by the employee, or by HR with `pds.update`, are audited as
   `pds.updated` (section `photo`).
 
@@ -3548,43 +3486,12 @@ saving without changes doesn't count.
   continuation sheets printed only when used. The PDS editor shows the
   guide's filling-in rules as field hints (e.g. PRIMARY EDUCATION, HIGH
   SCHOOL / JUNIOR or SENIOR HIGH SCHOOL, names and agencies in full).
-- **Signature:** each print and Excel copy is for one way of signing,
-  chosen in the print page's toolbar (`?signature=`, `PdsPrintout::mode`):
-  - **By hand** (`hand`): every signature box and its date blank.
-  - **PNPKI** (`pnpki`): the boxes blank, the dates filled (when signed, or
-    today); the PDF is saved and signed with the employee's own PNPKI
-    certificate outside IMIS. No certificate ever touches IMIS.
-  - **E-signature** (`esign`, signed copies only, and their default): the
-    signer's e-signature image in every box, with the date signed. Signing a
-    PDS keeps a copy of the signer's e-signature
-    (`pds_submissions.signature_path`, `Signatures::snapshot`), served at
-    `/pds/submissions/{id}/signature` to whoever may view the submission.
-    Without a saved image, each box notes "Electronically signed through
-    IMIS by {name}".
-  The boxes' "(e-signature/digital certificate)" hint is always removed, and
-  so is the oath box's "(e-signature/digital certificate except for notary
-  public)". In the Excel copy, pictures go on each sheet's drawing (one is
-  made for sheets that have none), and changed parts are written once
-  (libzip can't read back an entry replaced in an open archive).
-- **PNPKI-signed copy** (`PdsPnpki`, `PdfSignatures`): on a submitted or
-  verified PDS, the employee attaches the PDF they signed with their PNPKI
-  certificate (`POST /my/pds/submissions/{id}/pnpki`, from the submission's
-  page). `PdfSignatures` reads every signature in it without a PDF or
-  crypto package: the covered bytes (`/ByteRange`) must hash to the CMS
-  messageDigest, and the certificate in it must verify the signature over
-  the signed attributes (`openssl_verify`); PHP's `openssl_cms_verify`
-  wasn't reliable for detached signatures. Accepted when every signature
-  is intact, nothing was added after the last, and there is one per page;
-  then filed in the 201 File as "Personal Data Sheet (signed)" (a newer one
-  archives the old) and recorded on the submission (`pnpki_document_id`,
-  `pnpki_signatures`) for HR's verification page. Whether certificates
-  chain to PNPKI is checked only when `PNPKI_CA_BUNDLE` points at DICT's
-  root/intermediate certificates.
+- **Signature:** every signature box and its date print blank, and the
+  boxes' "(e-signature/digital certificate)" hints are removed.
 - The right thumbmark and the oath block print blank, for wet completion.
 - **Printing:** 8.5 × 13 in paper, Margins None, Scale 100%.
 - **Routes:**
   - the current PDS: `/my/pds/print`, `/admin/hr/employees/{id}/pds/print`
-  - a signed copy: `/pds/submissions/{id}/print`
   - each with `.xlsx` for the Excel copy
 - **If CSC revises the form:** replace the template, then with Excel on a
   Windows machine: export each sheet to PDF on Folio (a printer driver that
@@ -3595,16 +3502,14 @@ saving without changes doesn't count.
 - Printing or downloading someone else's PDS is audited (`pds.printed`).
 
 ### Audit
-- `pds.submitted`, `pds.verified`, `pds.returned` and `pds.printed`.
-- `pds.viewed` also covers opening a submission.
+- `pds.printed`. The `pds.submitted`, `pds.verified` and `pds.returned`
+  events remain only for older entries.
 
 ### Deploying
-1. Run `php artisan migrate`.
-2. Run `php artisan db:seed --class=RolePermissionSeeder` to add
-   `pds.verify`.
+Run `php artisan migrate` (it removes the old `pds.verify` permission).
 
 ### Tests
-`tests/Feature/HR/PdsSubmissionTest.php`.
+`tests/Feature/HR/PdsFormTest.php`, `PdsPhotoTest.php`.
 
 ## Human Resources: 201 File documents — IMPLEMENTED (HR-2c)
 
@@ -3643,7 +3548,7 @@ and can be restored. Archived documents:
 ### Access
 | Who | Can |
 |---|---|
-| The employee | Open their own **active** documents, with no permission. The **My 201 File** page also lists their verified PDS history. |
+| The employee | Open their own **active** documents, with no permission. |
 | `employee_documents.view` | List and open anyone's documents, archived ones included |
 | `employee_documents.manage` | Upload, archive and restore. Never in your own 201 file (`EmployeePolicy::manageDocuments`). |
 
@@ -3663,7 +3568,6 @@ and can be restored. Archived documents:
   shows:
   - the "Add a document" form (`DocumentUploadForm`)
   - the documents (`DocumentList`), with archive and restore
-  - the verified PDS history
 - **Portal:** Human Resources → **My 201 File** (`/my/201-file`).
 
 ### Deploying

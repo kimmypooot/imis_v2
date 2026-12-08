@@ -2,7 +2,6 @@
 
 namespace App\Support\Portal;
 
-use App\Enums\PdsSubmissionStatus;
 use App\Models\User;
 use App\Support\Settings\Settings;
 
@@ -36,13 +35,11 @@ class GettingStarted
         if ($user->employee && Settings::get('getting_started_pds')) {
             $items[] = [
                 'key' => 'pds',
-                'label' => 'Submit your Personal Data Sheet',
-                'description' => 'Fill in your PDS and submit it, so HR can verify it for your 201 file.',
+                'label' => 'Fill in your Personal Data Sheet',
+                'description' => 'Keep your PDS in IMIS, ready to print whenever you need it.',
                 'href' => '/my/pds',
                 'action' => 'Open my PDS',
-                'done' => $user->employee->submissions()
-                    ->whereIn('status', [PdsSubmissionStatus::Submitted, PdsSubmissionStatus::Verified])
-                    ->exists(),
+                'done' => $user->employee->pdsProfile()->exists(),
             ];
         }
 

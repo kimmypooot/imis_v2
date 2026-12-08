@@ -3,7 +3,6 @@ import { computed, nextTick, reactive, ref } from 'vue';
 import { useUnsavedChanges } from '@cscro8/ui/Composables/useUnsavedChanges.js';
 import Card from '@cscro8/ui/Components/UI/Card.vue';
 import Button from '@cscro8/ui/Components/UI/Button.vue';
-import Badge from '@cscro8/ui/Components/UI/Badge.vue';
 import Icon from '@cscro8/ui/Components/UI/Icon.vue';
 import ProgressBar from '@cscro8/ui/Components/UI/ProgressBar.vue';
 import PdsSectionForm from './PdsSectionForm.vue';
@@ -26,8 +25,6 @@ const props = defineProps({
     pds: { type: Object, required: true /** { identity, sections } */ },
     url: { type: String, default: null /** e.g. /my/pds; not needed when readonly */ },
     readonly: { type: Boolean, default: false },
-    // Section keys to flag as changed (HR's review of a submission).
-    highlight: { type: Array, default: () => [] },
     // Show "Manage in …" links on sections kept elsewhere (own PDS only).
     manageLinks: { type: Boolean, default: false },
 });
@@ -49,7 +46,6 @@ const parts = computed(() =>
             ...part,
             number: index + 1,
             unsaved: sections.some((section) => dirty[section]),
-            changed: sections.some((section) => props.highlight.includes(section)),
         };
     }),
 );
@@ -72,9 +68,6 @@ const openPart = async (key) => {
         panel.value.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
     }
 };
-
-// Lets a page jump to a part of the form.
-defineExpose({ openTab: openPart });
 
 /** Saves every changed section of the current part, one after another; true when all saved. */
 const savePart = async () => {
@@ -112,18 +105,22 @@ useUnsavedChanges(anyDirty, { message: 'You have unsaved PDS changes. If you lea
 
 <template>
     <div class="space-y-3">
-        <Card
-            title="Name and identity"
-            icon="user"
-            :description="highlight.includes('identity') ? 'Changed since the last verified PDS.' : 'From the IMIS account and employee record. Ask HR to correct these.'"
-        >
-            <dl class="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2 lg:grid-cols-4">
-                <div v-for="[label, value] in identity" :key="label">
-                    <dt class="text-text-muted">{{ label }}</dt>
-                    <dd class="mt-0.5 font-medium text-text">{{ value || '—' }}</dd>
-                </div>
-            </dl>
-        </Card>
+        <!-- Identity on the left, the photo (from the page) on the right. -->
+        <div class="grid gap-3 lg:grid-cols-[minmax(0,1fr)_24rem]">
+            <Card
+                title="Name and identity"
+                icon="user"
+                description="From the IMIS account and employee record. Ask HR to correct these."
+            >
+                <dl class="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2 xl:grid-cols-4">
+                    <div v-for="[label, value] in identity" :key="label">
+                        <dt class="text-text-muted">{{ label }}</dt>
+                        <dd class="mt-0.5 font-medium text-text">{{ value || '—' }}</dd>
+                    </div>
+                </dl>
+            </Card>
+            <slot name="photo" />
+        </div>
 
         <div class="grid gap-6 lg:grid-cols-[17rem_minmax(0,1fr)] lg:items-start">
             <!-- The parts of the form, as steps -->
@@ -138,7 +135,7 @@ useUnsavedChanges(anyDirty, { message: 'You have unsaved PDS changes. If you lea
                         <label for="pds-part" class="block text-sm font-medium text-text">Part of the form</label>
                         <select id="pds-part" :value="tab" class="form-control mt-1 block w-full px-3 py-2" @change="openPart($event.target.value)">
                             <option v-for="part in parts" :key="part.key" :value="part.key">
-                                {{ part.label }} — {{ STATE_LOOKS[part.state].label }}{{ part.unsaved ? ' (unsaved)' : '' }}{{ part.changed ? ' (changed)' : '' }}
+                                {{ part.label }} — {{ STATE_LOOKS[part.state].label }}{{ part.unsaved ? ' (unsaved)' : '' }}
                             </option>
                         </select>
                     </div>
@@ -162,7 +159,6 @@ useUnsavedChanges(anyDirty, { message: 'You have unsaved PDS changes. If you lea
                                         {{ STATE_LOOKS[part.state].label }}<template v-if="part.unsaved"> · <span class="font-medium text-warning-fg">Unsaved</span></template>
                                     </span>
                                 </span>
-                                <Badge v-if="part.changed" tone="info" pill>Changed</Badge>
                             </button>
                         </li>
                     </ol>

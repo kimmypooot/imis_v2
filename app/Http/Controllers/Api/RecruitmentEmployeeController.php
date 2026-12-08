@@ -5,13 +5,13 @@ namespace App\Http\Controllers\Api;
 use App\Enums\AuditEvent;
 use App\Enums\EmployeeDocumentType;
 use App\Enums\LdApprovalStatus;
-use App\Enums\PdsSubmissionStatus;
 use App\Http\Controllers\Controller;
 use App\Models\Employee;
 use App\Models\EmployeeDocument;
 use App\Models\Pds\PdsLearningDevelopment;
 use App\Models\User;
 use App\Support\HR\EmployeeDocuments;
+use App\Support\HR\Pds\PdsReader;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Storage;
@@ -19,14 +19,13 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * What the Recruitment Portal reads about an employee who applies for a vacancy:
- * the verified PDS and the few 201-file documents an application needs.
+ * their current PDS and the few 201-file documents an application needs.
  * Called server-to-server (AuthenticateRecruitmentPortal) with the IMIS user id
  * that the sign-in hand-off gave the portal.
  *
- * Only data HR has vouched for is sent: the latest *verified* PDS submission
- * (the employee's signed PDS, never a draft or an unreviewed one) and approved
- * learning and development. The rest of the 201 file (birth and marriage
- * certificates, medical, SALN, …) is never exposed.
+ * HR does not verify the PDS (the employee swears to it), but only approved
+ * learning and development is sent. The rest of the 201 file (birth and
+ * marriage certificates, medical, SALN, …) is never exposed.
  */
 class RecruitmentEmployeeController extends Controller
 {
@@ -37,22 +36,18 @@ class RecruitmentEmployeeController extends Controller
         EmployeeDocumentType::PerformanceRating,
     ];
 
-    public function pds(User $user): JsonResponse
+    public function pds(User $user, PdsReader $reader): JsonResponse
     {
         $employee = $this->employee($user);
 
-        $this->audit()->recordFor(null, AuditEvent::RecruitmentPdsRead, 'The Recruitment Portal read the verified PDS', $employee, ['ip' => request()->ip()]);
+        $this->audit()->recordFor(null, AuditEvent::RecruitmentPdsRead, 'The Recruitment Portal read the PDS', $employee, ['ip' => request()->ip()]);
 
-        $submission = $employee->submissions()
-            ->where('status', PdsSubmissionStatus::Verified)
-            ->latest('reviewed_at')->latest('id')
-            ->first();
-
-        $sections = $submission?->snapshot['sections'] ?? [];
+        $sections = $reader->read($employee)['sections'];
+        $profile = $employee->pdsProfile;
 
         return response()->json(['data' => [
-            'source' => $submission ? 'verified_pds' : null,
-            'verified_at' => $submission?->reviewed_at?->toIso8601String(),
+            // The portal's label for a PDS HR has not checked: it asks the applicant to review every entry.
+            'source' => $profile ? 'unverified_pds' : null,
             'identity' => [
                 'first_name' => $user->first_name,
                 'middle_name' => $user->middle_name,
@@ -64,7 +59,7 @@ class RecruitmentEmployeeController extends Controller
                 'employee_number' => $employee->employee_number,
                 'position' => $user->position,
             ],
-            'personal' => $this->only($sections['personal'] ?? null, [
+            'personal' => $this->only($profile ? $sections['personal'] : null, [
                 'place_of_birth', 'civil_status', 'civil_status_other', 'height_m', 'weight_kg', 'blood_type',
                 'umid_no', 'pagibig_no', 'philhealth_no', 'philsys_no', 'tin_no',
                 'citizenship', 'dual_citizenship_by', 'dual_citizenship_country',
@@ -83,7 +78,7 @@ class RecruitmentEmployeeController extends Controller
             'work_experience' => $this->rows($sections['work_experience'] ?? [], [
                 'date_from', 'date_to', 'position_title', 'agency', 'monthly_salary', 'salary_grade', 'appointment_status', 'is_government',
             ]),
-            // Trainings are approved by HR on their own, so they do not wait for a PDS submission.
+            // Unlike the rest of the PDS, only trainings HR approved are sent.
             'learning_development' => PdsLearningDevelopment::query()
                 ->where('employee_id', $employee->id)
                 ->where('approval_status', LdApprovalStatus::Approved)

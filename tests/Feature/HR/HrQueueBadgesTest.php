@@ -33,7 +33,7 @@ class HrQueueBadgesTest extends TestCase
         $viewer = $this->userWith(['ld.view']);
 
         $this->actingAs($reviewer)->get('/admin/hr')
-            ->assertInertia(fn (Assert $page) => $page->where('badges.ldReviews', 2)->where('badges.pdsVerifications', 0));
+            ->assertInertia(fn (Assert $page) => $page->where('badges.ldReviews', 2)->missing('badges.pdsVerifications'));
 
         $this->actingAs($viewer)->get('/admin/hr')
             ->assertInertia(fn (Assert $page) => $page->where('badges.ldReviews', 0));

@@ -48,7 +48,6 @@ use App\Models\Setting;
 use App\Models\User;
 use App\Policies\HubLinkSyncPolicy;
 use App\Policies\PdsLearningDevelopmentPolicy;
-use App\Policies\PdsSubmissionPolicy;
 use App\Support\Audit\AuthenticationAuditSubscriber;
 use App\Support\Legacy\LegacyBridge;
 use App\Support\Mail\EmailTemplates;
@@ -101,7 +100,7 @@ class AppServiceProvider extends ServiceProvider
      * administrators don't need HR's personal data.
      */
     public const HR_ACCESS_PERMISSIONS = [
-        'employees.view', 'employees.view_unit', 'pds.view', 'pds.verify', 'employee_documents.view',
+        'employees.view', 'employees.view_unit', 'pds.view', 'employee_documents.view',
         'ld.view', 'ld.manage', 'ld.approve', 'plantilla.view', 'plantilla.manage',
         'service_records.view', 'leave.view', 'leave.manage', 'payroll.view', 'payroll.manage', 'payroll.tax', 'data_corrections.review',
         'dtr.view', 'dtr.manage', 'saln.review', 'saln.manage',
@@ -241,7 +240,6 @@ class AppServiceProvider extends ServiceProvider
         Gate::before(fn (User $user) => $user->hasRole(RoleName::SuperAdmin) ? true : null);
 
         // Models under App\Models\Pds sit outside policy auto-discovery.
-        Gate::policy(PdsSubmission::class, PdsSubmissionPolicy::class);
         Gate::policy(PdsLearningDevelopment::class, PdsLearningDevelopmentPolicy::class);
         // Hub Links Sync as a whole, not just its run records.
         Gate::policy(HubLinkSyncRun::class, HubLinkSyncPolicy::class);

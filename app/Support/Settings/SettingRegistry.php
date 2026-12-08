@@ -123,7 +123,7 @@ final class SettingRegistry
                 'type' => SettingType::Boolean,
                 'group' => SettingGroup::Portal,
                 'label' => 'Get set up: PDS step',
-                'description' => 'Show "Submit your Personal Data Sheet" in the "Get set up in IMIS" checklist (staff with an employee record).',
+                'description' => 'Show "Fill in your Personal Data Sheet" in the "Get set up in IMIS" checklist (staff with an employee record).',
                 'default' => true,
             ],
             'getting_started_passkey' => [

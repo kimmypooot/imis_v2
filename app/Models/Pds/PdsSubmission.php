@@ -11,10 +11,9 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * HR-2b: the whole PDS exactly as an employee e-signed it — immutable
- * once created (only the review fields change, once, and the PNPKI-signed
- * copy can be attached or replaced: PdsPnpki). Written only by
- * PdsSubmissions and PdsPnpki.
+ * A PDS as e-signed and submitted before December 2026, when IMIS dropped
+ * signing and HR verification. Nothing writes these now; they are kept as
+ * records, and so that older audit entries still resolve.
  */
 class PdsSubmission extends Model
 {

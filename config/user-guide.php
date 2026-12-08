@@ -227,7 +227,7 @@ return [
                         'Choose "Save signature". Use Change or Remove later if you need to.',
                     ],
                     'tips' => [
-                        'Your signature goes only on what you choose to sign electronically, such as your PDS. Leave forms and Daily Time Records are signed by hand, as COA requires wet signatures.',
+                        'Your signature goes only on what you choose to sign electronically. Leave forms and Daily Time Records are signed by hand, as COA requires wet signatures.',
                     ],
                     'link' => ['label' => 'My Employee Record', 'href' => '/my/employee-record'],
                 ],
@@ -248,14 +248,13 @@ return [
                 ],
                 [
                     'slug' => 'personal-data-sheet',
-                    'pages' => ['my/pds/*'],
-                    'title' => 'Filling in and submitting your Personal Data Sheet',
-                    'summary' => 'Keep your CS Form 212 (Revised 2026) complete, sign it, and send it to HR for verification.',
+                    'title' => 'Filling in and printing your Personal Data Sheet',
+                    'summary' => 'Keep your CS Form 212 (Revised 2026) complete, and print it when you need it.',
                     'steps' => [
                         'Open My Personal Data Sheet from the side navigation.',
                         'Go through each section and save it. Write N/A where something does not apply, and do not abbreviate.',
-                        'When everything is complete, choose "Sign and submit" and sign.',
-                        'HR verifies your submission. Past, verified copies are kept in My 201 File.',
+                        'Choose "Print" to generate the official form, or download it as Excel.',
+                        'Sign each page and take the oath on paper.',
                     ],
                     'tips' => [
                         'Keep it current. Update it whenever your details change.',
@@ -667,24 +666,6 @@ return [
                     ],
                     'link' => ['label' => 'Certificates of Employment', 'href' => '/admin/hr/employment-certificates'],
                     'requires' => ['employment_certificates.manage'],
-                ],
-                [
-                    'slug' => 'hr-pds-verification',
-                    'pages' => ['admin/hr/pds-verifications/*'],
-                    'title' => 'Verifying a submitted PDS',
-                    'summary' => 'Check each PDS exactly as the employee e-signed it, then verify and file it, or return it with what to fix.',
-                    'steps' => [
-                        'Open PDS Verification. Awaiting Verification lists each signed PDS with the employee, office and when it was signed.',
-                        'Open one. Sections changed since the employee\'s last verified PDS are marked, so you can start there; a first submission needs every section read.',
-                        'Check the photo and the signature at the top.',
-                        'Choose "Verify and file", or write in Remarks what to fix and choose "Return to employee". Remarks are required when returning.',
-                    ],
-                    'tips' => [
-                        'Opening a PDS is logged, as it is personal data.',
-                        'A returned PDS comes back to you once the employee fixes it and signs again.',
-                    ],
-                    'link' => ['label' => 'PDS Verification', 'href' => '/admin/hr/pds-verifications'],
-                    'requires' => ['pds.verify'],
                 ],
                 [
                     'slug' => 'hr-record-corrections',

@@ -47,7 +47,6 @@ use App\Http\Controllers\PayrollTaxReviewController;
 use App\Http\Controllers\PayslipApprovalController;
 use App\Http\Controllers\PayslipController;
 use App\Http\Controllers\PdsPhotoController;
-use App\Http\Controllers\PdsSubmissionPrintController;
 use App\Http\Controllers\PortalController;
 use App\Http\Controllers\PortalSearchController;
 use App\Http\Controllers\WhatsNewController;
@@ -132,11 +131,6 @@ Route::middleware('auth')->group(function () {
     Route::get('my/pds/print.xlsx', [MyPdsController::class, 'workbook'])->middleware('throttle:30,1')->name('my.pds.print.xlsx');
     // The e-signature re-checks the password, so it's rate-limited like
     // the password change.
-    Route::post('my/pds/submit', [MyPdsController::class, 'submit'])
-        ->middleware('throttle:6,1')
-        ->name('my.pds.submit');
-    Route::get('my/pds/submissions/{submission}', [MyPdsController::class, 'submission'])->name('my.pds.submission');
-    Route::post('my/pds/submissions/{submission}/pnpki', [MyPdsController::class, 'attachPnpki'])->middleware('throttle:10,1')->name('my.pds.submission.pnpki');
 
     // SALN self-service: encode, print on the 2025 form, and file the signed
     // copy once cleared (only your own; SalnPolicy and the controller check).
@@ -251,12 +245,6 @@ Route::middleware('auth')->group(function () {
     Route::get('my/201-file', [My201FileController::class, 'show'])->name('my.201-file');
     Route::get('hr/documents/{document}', [EmployeeDocumentFileController::class, 'show'])->name('hr.documents.show');
     Route::get('hr/documents/{document}/download', [EmployeeDocumentFileController::class, 'download'])->name('hr.documents.download');
-
-    // A signed PDS copy, for its owner or HR (PdsSubmissionPolicy::view).
-    Route::get('pds/submissions/{submission}/print', PdsSubmissionPrintController::class)->name('pds.submissions.print');
-    Route::get('pds/submissions/{submission}/print.xlsx', [PdsSubmissionPrintController::class, 'workbook'])->middleware('throttle:30,1')->name('pds.submissions.print.xlsx');
-    Route::get('pds/submissions/{submission}/photo', [PdsPhotoController::class, 'showSubmission'])->name('pds.submissions.photo');
-    Route::get('pds/submissions/{submission}/signature', [PdsSubmissionPrintController::class, 'signatureImage'])->name('pds.submissions.signature');
 
     Route::get('announcements', [AnnouncementController::class, 'index'])->name('announcements.index');
     Route::get('announcements/{announcement:slug}', [AnnouncementController::class, 'show'])->name('announcements.show');

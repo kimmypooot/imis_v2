@@ -63,7 +63,6 @@ use App\Http\Controllers\Admin\PayProfileController;
 use App\Http\Controllers\Admin\PayrollController;
 use App\Http\Controllers\Admin\PayrollMonitoringController;
 use App\Http\Controllers\Admin\PayrollReconciliationController;
-use App\Http\Controllers\Admin\PdsVerificationController;
 use App\Http\Controllers\Admin\PlantillaAppointmentController;
 use App\Http\Controllers\Admin\PlantillaController;
 use App\Http\Controllers\Admin\PlantillaSheetController;
@@ -615,12 +614,6 @@ Route::middleware('auth')->group(function () {
             ->name('admin.hr.employees.documents.restore');
     });
 
-    // HR-2b: a signed PDS (read with either permission; reviewing needs
-    // pds.verify — see PdsSubmissionPolicy) and the verification queue.
-    Route::middleware('permission:pds.view,pds.verify')->group(function () {
-        Route::get('admin/hr/pds-verifications/{submission}', [PdsVerificationController::class, 'show'])->name('admin.hr.pds-verifications.show');
-    });
-
     // Notices of Salary Adjustment and of Step Increment: generate, print,
     // file the signed copy in the 201 File. SalaryNoticePolicy keeps HR off
     // their own notices.
@@ -679,12 +672,6 @@ Route::middleware('auth')->group(function () {
     Route::middleware('permission:data_corrections.review')->group(function () {
         Route::get('admin/hr/corrections', [DataCorrectionController::class, 'index'])->name('admin.hr.corrections.index');
         Route::post('admin/hr/corrections/{correction}', [DataCorrectionController::class, 'decide'])->middleware('throttle:60,1')->name('admin.hr.corrections.decide');
-    });
-
-    Route::middleware('permission:pds.verify')->group(function () {
-        Route::get('admin/hr/pds-verifications', [PdsVerificationController::class, 'index'])->name('admin.hr.pds-verifications.index');
-        Route::post('admin/hr/pds-verifications/{submission}/verify', [PdsVerificationController::class, 'verify'])->name('admin.hr.pds-verifications.verify');
-        Route::post('admin/hr/pds-verifications/{submission}/return', [PdsVerificationController::class, 'sendBack'])->name('admin.hr.pds-verifications.return');
     });
 
     // HR-3b: HRD's Learning & Development — the overview and one person's
