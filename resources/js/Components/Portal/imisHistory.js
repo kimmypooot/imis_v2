@@ -15,6 +15,7 @@ export const imisHistory = [
     {
         version: '2.0.0',
         label: 'Complete redesign',
+        when: 'March 2026',
         title: 'A complete redesign',
         text: 'As more systems joined, IMIS became part of everyday work and process owners began proposing new systems for it. Version 2 brought a more user-friendly, professional and modern interface while keeping IMIS\'s original purpose.',
     },
