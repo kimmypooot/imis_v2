@@ -14,7 +14,7 @@ defineOptions({ layout: PortalLayout });
  * Revised 2026) — fill it in and print it; it is signed and sworn
  * to on paper. Needs an employee record from HR first.
  */
-const props = defineProps({
+defineProps({
     schema: { type: Object, default: null },
     pds: { type: Object, default: null },
     photoUrl: { type: String, default: null },
