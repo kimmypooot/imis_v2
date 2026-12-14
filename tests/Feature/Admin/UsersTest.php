@@ -382,7 +382,7 @@ class UsersTest extends TestCase
 
         $this->actingAs($actor)
             ->post('/users/bulk-status', ['ids' => [$first->id, $second->id], 'status' => 'inactive'])
-            ->assertSessionHas('status', '2 accounts deactivated.');
+            ->assertSessionHas('status', '**2** accounts deactivated.');
 
         $this->assertSame('inactive', $first->fresh()->status->value);
         $this->assertSame('inactive', $second->fresh()->status->value);
@@ -390,7 +390,7 @@ class UsersTest extends TestCase
 
         $this->actingAs($actor)
             ->post('/users/bulk-status', ['ids' => [$first->id], 'status' => 'active'])
-            ->assertSessionHas('status', '1 account activated.');
+            ->assertSessionHas('status', '**1** account activated.');
 
         $this->assertSame('active', $first->fresh()->status->value);
     }

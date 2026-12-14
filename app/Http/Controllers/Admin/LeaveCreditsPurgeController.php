@@ -60,6 +60,6 @@ class LeaveCreditsPurgeController extends Controller
             'tardiness_charges' => $deductions,
         ]);
 
-        return back()->with('status', "All leave credits were deleted ({$entries} ledger lines).");
+        return back()->with('status', "All leave credits were deleted (**{$entries}** ledger lines).");
     }
 }

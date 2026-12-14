@@ -23,6 +23,6 @@ class UserSystemAccessController extends Controller
             }
         });
 
-        return back()->with('status', "System access for {$user->name} was saved.");
+        return back()->with('status', "System access for **{$user->name}** was saved.");
     }
 }

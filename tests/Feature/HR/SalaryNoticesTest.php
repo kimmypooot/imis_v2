@@ -210,7 +210,7 @@ class SalaryNoticesTest extends TestCase
             UploadedFile::fake()->create('NOSA_Uy, Rey Albert .pdf', 50, 'application/pdf'),
             UploadedFile::fake()->create('nosi_aguillon,  otelia fe.pdf', 50, 'application/pdf'),
             UploadedFile::fake()->create('NOSA_Nobody, Here.pdf', 50, 'application/pdf'),
-        ]])->assertRedirect()->assertSessionHas('status', fn (string $message) => str_contains($message, '2 signed notices filed') && str_contains($message, 'NOSA_Nobody, Here.pdf'));
+        ]])->assertRedirect()->assertSessionHas('status', fn (string $message) => str_contains($message, '**2** signed notices filed') && str_contains($message, 'NOSA_Nobody, Here.pdf'));
 
         $this->assertTrue($uy->fresh()->isFiled());
         $this->assertTrue($aguillon->fresh()->isFiled());

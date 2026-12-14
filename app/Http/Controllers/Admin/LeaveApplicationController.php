@@ -63,7 +63,7 @@ class LeaveApplicationController extends Controller
             'from' => $cancellation->effective_date->toDateString(),
         ]);
 
-        return back()->with('status', "{$application->reference_number}: the cancellation was ".$cancellation->status.'.');
+        return back()->with('status', "**{$application->reference_number}**: the cancellation was **".$cancellation->status.'**.');
     }
 
     /**
@@ -88,7 +88,7 @@ class LeaveApplicationController extends Controller
             'whole' => $application->status === LeaveApplicationStatus::Recalled,
         ]);
 
-        return back()->with('status', "{$application->reference_number} was recalled from ".$application->recall_from->format('M j, Y').'; '.((float) $application->recalled_days > 0 ? number_format((float) $application->recalled_days, 3).' credit(s) given back.' : 'no credits to give back.'));
+        return back()->with('status', "**{$application->reference_number}** was recalled from **".$application->recall_from->format('M j, Y').'**; '.((float) $application->recalled_days > 0 ? '**'.number_format((float) $application->recalled_days, 3).'** credit(s) given back.' : 'no credits to give back.'));
     }
 
     /**
@@ -116,6 +116,6 @@ class LeaveApplicationController extends Controller
             'scan' => $application->scan_path !== null ? true : null,
         ]));
 
-        return back()->with('status', "{$application->reference_number}: {$application->status->label()}.");
+        return back()->with('status', "**{$application->reference_number}**: **{$application->status->label()}**.");
     }
 }

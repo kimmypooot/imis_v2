@@ -46,7 +46,7 @@ class PayComponentController extends Controller
         $component = $profiles->saveComponent(null, $request->validate($profiles->componentRules()));
         $this->audit()->record(AuditEvent::PayComponentCreated, "Added {$component->label}", $component);
 
-        return back()->with('status', "{$component->name} added.");
+        return back()->with('status', "**{$component->name}** added.");
     }
 
     public function update(Request $request, PayComponent $component, PayProfiles $profiles): RedirectResponse
@@ -56,7 +56,7 @@ class PayComponentController extends Controller
         $profiles->saveComponent($component, $request->validate($profiles->componentRules($component)));
         $this->audit()->recordChanges(AuditEvent::PayComponentUpdated, "Updated {$component->label}", $component);
 
-        return back()->with('status', "{$component->name} updated.");
+        return back()->with('status', "**{$component->name}** updated.");
     }
 
     public function destroy(PayComponent $component, PayProfiles $profiles): RedirectResponse
@@ -66,6 +66,6 @@ class PayComponentController extends Controller
         $this->audit()->record(AuditEvent::PayComponentDeleted, "Deleted {$component->label}", $component);
         $profiles->deleteComponent($component);
 
-        return back()->with('status', "{$component->name} deleted.");
+        return back()->with('status', "**{$component->name}** deleted.");
     }
 }

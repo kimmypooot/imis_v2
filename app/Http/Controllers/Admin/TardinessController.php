@@ -57,7 +57,7 @@ class TardinessController extends Controller
 
         $deduction = $deductions->post($employee, Carbon::createFromFormat('!Y-m', $data['month']), $data['charge'], (bool) ($data['health_certified'] ?? false), $request->user(), (bool) ($data['post_anyway'] ?? false));
 
-        return back()->with('status', sprintf('Charged %s day to %s for %s.', number_format((float) $deduction->days, 3), $data['charge'], $employee->user->name));
+        return back()->with('status', sprintf('Charged **%s** day to %s for **%s**.', number_format((float) $deduction->days, 3), $data['charge'], $employee->user->name));
     }
 
     /** Charges every row that is ready: verified, nothing unusual, Vacation Leave. */
@@ -71,7 +71,7 @@ class TardinessController extends Controller
         $result = $deductions->postReviewed($month, $request->user(), fn (Employee $employee) => $request->user()->can('manageLeave', $employee));
 
         return back()->with('status', $result['posted']
-            ? sprintf('Charged %d %s to Vacation Leave. %d left for you to review.', $result['posted'], $result['posted'] === 1 ? 'employee' : 'employees', $result['left'])
+            ? sprintf('Charged **%d** %s to Vacation Leave. **%d** left for you to review.', $result['posted'], $result['posted'] === 1 ? 'employee' : 'employees', $result['left'])
             : 'Nothing was ready to charge. The rest need a decision.');
     }
 
@@ -96,12 +96,12 @@ class TardinessController extends Controller
 
         if (! $result['posted'] && ! $result['updated']) {
             return back()->with('status', $result['left']
-                ? "Nothing could be synced. {$result['left']} still need a decision."
+                ? "Nothing could be synced. **{$result['left']}** still need a decision."
                 : 'Already in sync with the DTR.');
         }
 
         return back()->with('status', sprintf(
-            'Synced %s: %d newly charged, %d re-charged after DTR changes, %d left for you to review.',
+            'Synced **%s**: **%d** newly charged, **%d** re-charged after DTR changes, **%d** left for you to review.',
             $month->format('F Y'), $result['posted'], $result['updated'], $result['left'],
         ));
     }
@@ -119,7 +119,7 @@ class TardinessController extends Controller
 
         $count = $verification->verifyMonth($employee, Carbon::createFromFormat('!Y-m', $data['month']), $request->user());
 
-        return back()->with('status', "Verified {$count} ".($count === 1 ? 'day' : 'days')." for {$employee->user->name}.");
+        return back()->with('status', "Verified **{$count}** ".($count === 1 ? 'day' : 'days')." for **{$employee->user->name}**.");
     }
 
     public function reverse(Request $request, DtrLeaveDeduction $deduction, TardinessDeductions $deductions): RedirectResponse

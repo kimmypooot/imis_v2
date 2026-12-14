@@ -32,7 +32,7 @@ class ApplicationRoleController extends Controller
         // A new admin role: the office's Division Chief / Field Director gets it.
         app(OfficeAdminAccess::class)->syncApplication($application);
 
-        return back()->with('status', "Role {$role->name} added.");
+        return back()->with('status', "Role **{$role->name}** added.");
     }
 
     public function update(UpdateApplicationRoleRequest $request, Application $application, ApplicationRole $applicationRole): RedirectResponse
@@ -50,7 +50,7 @@ class ApplicationRoleController extends Controller
 
         app(OfficeAdminAccess::class)->syncApplication($application);
 
-        return back()->with('status', "Role {$applicationRole->name} saved.");
+        return back()->with('status', "Role **{$applicationRole->name}** saved.");
     }
 
     public function updateStatus(
@@ -71,7 +71,7 @@ class ApplicationRoleController extends Controller
 
         app(OfficeAdminAccess::class)->syncApplication($application);
 
-        return back()->with('status', "Role {$applicationRole->name} ".strtolower($this->activationVerb($applicationRole->status)).'.');
+        return back()->with('status', "Role **{$applicationRole->name}** ".strtolower($this->activationVerb($applicationRole->status)).'.');
     }
 
     /**

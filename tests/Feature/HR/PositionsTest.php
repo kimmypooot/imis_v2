@@ -40,7 +40,7 @@ class PositionsTest extends TestCase
         User::factory()->create(['position' => 'Attorney V']);
         Position::query()->create(['title' => 'Attorney V', 'salary_grade' => 22]);
 
-        $this->actingAs($hr)->post('/admin/hr/positions/from-staff')->assertSessionHas('status', 'Added 1 position. Enter their salary grades.');
+        $this->actingAs($hr)->post('/admin/hr/positions/from-staff')->assertSessionHas('status', 'Added **1** position. Enter their salary grades.');
 
         $this->assertSame(['Attorney V', 'Senior Personnel Specialist (Senior Human Resource Specialist)'], Position::query()->orderBy('title')->pluck('title')->all());
         $this->assertNull(Position::query()->where('title', 'Senior Personnel Specialist (Senior Human Resource Specialist)')->value('salary_grade'));
@@ -60,7 +60,7 @@ class PositionsTest extends TestCase
 
         $this->actingAs($hr)->post('/admin/hr/positions', ['title' => 'Senior Personnel Specialist (Senior Human Resource Specialist)', 'salary_grade' => 18, 'level' => 'second'])
             ->assertSessionHasNoErrors()
-            ->assertSessionHas('status', 'Senior Personnel Specialist (Senior Human Resource Specialist) was added; 2 plantilla items adjusted.');
+            ->assertSessionHas('status', '**Senior Personnel Specialist (Senior Human Resource Specialist)** was added; **2** plantilla items adjusted.');
 
         $position = Position::query()->sole();
         foreach ([$first, $second] as $item) {
@@ -75,7 +75,7 @@ class PositionsTest extends TestCase
 
         // Changing the grade (and the title) follows through to the items.
         $this->actingAs($hr)->put("/admin/hr/positions/{$position->id}", ['title' => 'Senior HR Specialist', 'salary_grade' => 19])
-            ->assertSessionHas('status', 'Senior HR Specialist was saved; 2 plantilla items adjusted.');
+            ->assertSessionHas('status', '**Senior HR Specialist** was saved; **2** plantilla items adjusted.');
         $this->assertSame(19, $first->refresh()->salary_grade);
         $this->assertSame('Senior HR Specialist', $first->position_title);
         $this->assertDatabaseHas('audit_logs', ['event' => 'position.updated', 'target_id' => $position->id]);

@@ -177,7 +177,7 @@ class LearningDevelopmentManagementTest extends TestCase
         $this->actingAs($hrd)->post('/admin/hr/learning-development/bulk', [
             ...$this->training(),
             'employee_ids' => [$first->id, $second->id, $already->id],
-        ])->assertSessionHasNoErrors()->assertSessionHas('status', fn (string $message) => str_contains($message, 'Added the training to 2 employees')
+        ])->assertSessionHasNoErrors()->assertSessionHas('status', fn (string $message) => str_contains($message, 'Added the training to **2** employees')
             && str_contains($message, $already->user->name));
 
         $added = PdsLearningDevelopment::query()->where('title', 'Data Privacy Act Orientation')->get();

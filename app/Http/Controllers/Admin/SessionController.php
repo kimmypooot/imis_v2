@@ -79,14 +79,14 @@ class SessionController extends Controller
             ->pluck('id');
 
         if ($sessionIds->isEmpty()) {
-            return back()->with('error', "{$user->name} has no other session to end.");
+            return back()->with('error', "**{$user->name}** has no other session to end.");
         }
 
         $sessionIds->each(fn (string $id) => $recorder->forceEnd($id));
 
         $this->audit()->record(AuditEvent::SessionEnded, "Ended {$sessionIds->count()} sessions of {$user->name}", $user);
 
-        return back()->with('status', "{$sessionIds->count()} sessions of {$user->name} were ended.");
+        return back()->with('status', "**{$sessionIds->count()}** sessions of **{$user->name}** were ended.");
     }
 
     /**
@@ -118,6 +118,6 @@ class SessionController extends Controller
 
         $this->audit()->record(AuditEvent::SessionEnded, "Ended a session of {$user?->name}", $user);
 
-        return back()->with('status', "{$user?->name}'s session was ended.");
+        return back()->with('status', "**{$user?->name}**'s session was ended.");
     }
 }

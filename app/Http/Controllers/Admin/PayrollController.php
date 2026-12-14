@@ -65,7 +65,7 @@ class PayrollController extends Controller
         $run = $payrolls->create($data['month'], $data['remarks'] ?? null, $request->user());
         $this->audit()->record(AuditEvent::PayrollCreated, "Created the {$run->label}", $run, ['entries' => $run->entries()->count()]);
 
-        return to_route('admin.hr.payroll.show', $run)->with('status', "Payroll for {$run->period} drafted: review it, then finalize.");
+        return to_route('admin.hr.payroll.show', $run)->with('status', "Payroll for **{$run->period}** drafted: review it, then finalize.");
     }
 
     public function show(Request $request, PayrollRun $run, Payrolls $payrolls): Response
@@ -130,7 +130,7 @@ class PayrollController extends Controller
         $payrolls->generate($run);
         $this->audit()->record(AuditEvent::PayrollRegenerated, "Regenerated the {$run->label}", $run, ['entries' => $run->entries()->count()]);
 
-        return back()->with('status', "Payroll for {$run->period} regenerated from pay profiles.");
+        return back()->with('status', "Payroll for **{$run->period}** regenerated from pay profiles.");
     }
 
     /** HRD → MSD: the Accountant III reviews it and enters withholding tax. */
@@ -144,10 +144,10 @@ class PayrollController extends Controller
 
         $names = $accounting->reviewers()->pluck('name');
         if ($told === 0) {
-            return back()->with('error', "Payroll for {$run->period} submitted, but nobody in Accounting can receive it: no one holds the ".PayrollAccounting::ACCOUNTANT_TITLE.' item on the Plantilla, and no one has the Accountant role.');
+            return back()->with('error', "Payroll for **{$run->period}** submitted, but nobody in Accounting can receive it: no one holds the ".PayrollAccounting::ACCOUNTANT_TITLE.' item on the Plantilla, and no one has the Accountant role.');
         }
 
-        return back()->with('status', "Payroll for {$run->period} submitted to Accounting ({$names->join(', ', ' and ')}) for review and withholding tax.");
+        return back()->with('status', "Payroll for **{$run->period}** submitted to Accounting (**{$names->join(', ', ' and ')}**) for review and withholding tax.");
     }
 
     public function withholdingTax(Request $request, PayrollRun $run, Payrolls $payrolls): RedirectResponse
@@ -163,7 +163,7 @@ class PayrollController extends Controller
             $this->audit()->record(AuditEvent::PayrollTaxEntered, "Entered withholding tax on the {$run->label}", $run, ['entries' => $changed]);
         }
 
-        return back()->with('status', $changed > 0 ? "Withholding tax saved for {$changed} ".str('person')->plural($changed).'.' : 'No withholding tax changed.');
+        return back()->with('status', $changed > 0 ? "Withholding tax saved for **{$changed}** ".str('person')->plural($changed).'.' : 'No withholding tax changed.');
     }
 
     /** MSD → HRD, to finalize. */
@@ -176,7 +176,7 @@ class PayrollController extends Controller
         $this->audit()->record(AuditEvent::PayrollReturned, "Returned the {$run->label} to HRD", $run, ['with_note' => filled($data['note'] ?? null)]);
         $accounting->notifyReturned($run, $request->user());
 
-        return back()->with('status', "Payroll for {$run->period} returned to HRD.");
+        return back()->with('status', "Payroll for **{$run->period}** returned to HRD.");
     }
 
     public function finalize(Request $request, PayrollRun $run, Payrolls $payrolls, DeductionNotices $notices): RedirectResponse
@@ -187,7 +187,7 @@ class PayrollController extends Controller
         $this->audit()->record(AuditEvent::PayrollFinalized, "Finalized the {$run->label}", $run, ['entries' => $run->entries()->count()]);
         $notices->afterFinalize($run);
 
-        return back()->with('status', "Payroll for {$run->period} finalized. Loans count it as paid, and staff can request their payslips.");
+        return back()->with('status', "Payroll for **{$run->period}** finalized. Loans count it as paid, and staff can request their payslips.");
     }
 
     public function reopen(Request $request, PayrollRun $run, Payrolls $payrolls): RedirectResponse
@@ -200,7 +200,7 @@ class PayrollController extends Controller
             ->where('status', PayslipRequestStatus::Approved)->count();
         $this->audit()->record(AuditEvent::PayrollReopened, "Reopened the {$run->label}: {$data['reason']}", $run, ['approved_payslips' => $approved, 'reason' => $data['reason']]);
 
-        return back()->with('status', "Payroll for {$run->period} reopened; it is back with HRD, withholding tax kept.".($approved ? " {$approved} approved payslip(s) will show the corrected figures once it's finalized again." : ''));
+        return back()->with('status', "Payroll for **{$run->period}** reopened; it is back with HRD, withholding tax kept.".($approved ? " **{$approved}** approved payslip(s) will show the corrected figures once it's finalized again." : ''));
     }
 
     public function destroy(PayrollRun $run, Payrolls $payrolls): RedirectResponse
@@ -211,7 +211,7 @@ class PayrollController extends Controller
         $this->audit()->record(AuditEvent::PayrollDeleted, "Deleted the {$run->label}", $run);
         $payrolls->delete($run);
 
-        return to_route('admin.hr.payroll.index')->with('status', "Draft payroll for {$period} deleted.");
+        return to_route('admin.hr.payroll.index')->with('status', "Draft payroll for **{$period}** deleted.");
     }
 
     public function regenerateEntry(PayrollRun $run, PayrollEntry $entry, Payrolls $payrolls): RedirectResponse
@@ -221,7 +221,7 @@ class PayrollController extends Controller
         $payrolls->regenerateEntry($entry);
         $this->audit()->record(AuditEvent::PayrollAdjusted, "Rebuilt the {$entry->label} from the pay profile", $entry, ['action' => 'regenerated']);
 
-        return back()->with('status', "{$entry->name}'s pay was rebuilt from the pay profile.");
+        return back()->with('status', "**{$entry->name}**'s pay was rebuilt from the pay profile.");
     }
 
     public function storeLine(Request $request, PayrollRun $run, PayrollEntry $entry, Payrolls $payrolls): RedirectResponse
@@ -232,7 +232,7 @@ class PayrollController extends Controller
         $line = $payrolls->addLine($entry, $data, $request->user());
         $this->audit()->record(AuditEvent::PayrollAdjusted, "Added {$line->label} to the {$entry->label}", $entry, ['action' => 'line_added', 'kind' => $line->kind, 'reason' => $data['reason'] ?? null]);
 
-        return back()->with('status', "{$line->label} added for {$entry->name}.");
+        return back()->with('status', "**{$line->label}** added for **{$entry->name}**.");
     }
 
     public function updateLine(Request $request, PayrollRun $run, PayrollEntry $entry, PayrollLine $line, Payrolls $payrolls): RedirectResponse
@@ -243,7 +243,7 @@ class PayrollController extends Controller
         $payrolls->updateLine($line, (float) $data['amount'], $request->user(), $data['reason'] ?? null);
         $this->audit()->record(AuditEvent::PayrollAdjusted, "Overrode {$line->label} on the {$entry->label}", $entry, ['action' => 'line_changed', 'reason' => $data['reason'] ?? null]);
 
-        return back()->with('status', "{$line->label} changed for {$entry->name}.");
+        return back()->with('status', "**{$line->label}** changed for **{$entry->name}**.");
     }
 
     public function destroyLine(PayrollRun $run, PayrollEntry $entry, PayrollLine $line, Payrolls $payrolls): RedirectResponse
@@ -253,7 +253,7 @@ class PayrollController extends Controller
         $payrolls->removeLine($line);
         $this->audit()->record(AuditEvent::PayrollAdjusted, "Removed {$line->label} from the {$entry->label}", $entry, ['action' => 'line_removed']);
 
-        return back()->with('status', "{$line->label} removed for {$entry->name}.");
+        return back()->with('status', "**{$line->label}** removed for **{$entry->name}**.");
     }
 
     public function cancelEntry(Request $request, PayrollRun $run, PayrollEntry $entry, Payrolls $payrolls): RedirectResponse
@@ -264,7 +264,7 @@ class PayrollController extends Controller
         $payrolls->cancelEntry($entry, $data['reason'], $request->user());
         $this->audit()->record(AuditEvent::PayslipCancelled, "Cancelled the {$entry->label}: {$data['reason']}", $entry, ['reason' => $data['reason']]);
 
-        return back()->with('status', "The payslip of {$entry->name} was cancelled. It stays on the payroll for the record.");
+        return back()->with('status', "The payslip of **{$entry->name}** was cancelled. It stays on the payroll for the record.");
     }
 
     private function authorizeEntry(PayrollEntry $entry): void

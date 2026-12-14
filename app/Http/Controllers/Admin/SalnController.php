@@ -153,7 +153,7 @@ class SalnController extends Controller
             return back()->withErrors(['reference' => $e->getMessage()]);
         }
 
-        return back()->with('status', "Received the hard copy of {$saln->reference()} v{$version}.");
+        return back()->with('status', "Received the hard copy of **{$saln->reference()}** v**{$version}**.");
     }
 
     public function decide(Request $request, Saln $saln, SalnFilings $filings): RedirectResponse
@@ -171,8 +171,8 @@ class SalnController extends Controller
         }
 
         return to_route('admin.hr.saln.queue')->with('status', $data['decision'] === 'clear'
-            ? "{$saln->reference()} is cleared for the oath."
-            : "{$saln->reference()} was returned with your remarks.");
+            ? "**{$saln->reference()}** is cleared for the oath."
+            : "**{$saln->reference()}** was returned with your remarks.");
     }
 
     public function file(Request $request, Saln $saln, SalnFilings $filings): RedirectResponse

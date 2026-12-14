@@ -43,7 +43,7 @@ class MyDataCorrectionController extends Controller
         $item = $corrections->request($employee, $data['field'], $data['proposed_value'] ?? null, $data['reason']);
         $this->audit()->record(AuditEvent::DataCorrectionRequested, "Requested {$item->label}", $item, ['field' => $item->field]);
 
-        return back()->with('status', "Request {$item->reference_number} was sent to HR.");
+        return back()->with('status', "Request **{$item->reference_number}** was sent to HR.");
     }
 
     public function cancel(Request $request, DataCorrectionRequest $correction, DataCorrections $corrections): RedirectResponse
@@ -53,7 +53,7 @@ class MyDataCorrectionController extends Controller
         $corrections->cancel($correction);
         $this->audit()->record(AuditEvent::DataCorrectionCancelled, "Cancelled {$correction->label}", $correction);
 
-        return back()->with('status', "Request {$correction->reference_number} was cancelled.");
+        return back()->with('status', "Request **{$correction->reference_number}** was cancelled.");
     }
 
     private function employee(Request $request): Employee

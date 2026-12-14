@@ -56,7 +56,7 @@ class FlexibleWorkController extends Controller
             'remarks_note' => ! empty($data['remarks']) ? "Remarks: {$data['remarks']}" : '',
         ]), url: '/my/flexible-work'));
 
-        return back()->with('status', "Arrangement {$data['decision']}.");
+        return back()->with('status', "Arrangement **{$data['decision']}**.");
     }
 
     public function terminate(Request $request, FwaArrangement $arrangement, FlexibleWork $work): RedirectResponse

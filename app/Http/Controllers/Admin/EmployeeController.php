@@ -74,7 +74,7 @@ class EmployeeController extends Controller
     {
         $employee = $records->setUp(User::query()->findOrFail($request->integer('user_id')), $request->employmentData());
 
-        return to_route('admin.hr.employees.show', $employee)->with('status', "Employee record of {$employee->user->name} was set up.");
+        return to_route('admin.hr.employees.show', $employee)->with('status', "Employee record of **{$employee->user->name}** was set up.");
     }
 
     /**
@@ -89,7 +89,7 @@ class EmployeeController extends Controller
 
         $count = $users->count();
 
-        return back()->with('status', "Set up {$count} employee ".($count === 1 ? 'record' : 'records').'. Fill in their employment details next.');
+        return back()->with('status', "Set up **{$count}** employee ".($count === 1 ? 'record' : 'records').'. Fill in their employment details next.');
     }
 
     public function show(Request $request, Employee $employee, EmployeeAssignments $assignments): Response
@@ -135,7 +135,7 @@ class EmployeeController extends Controller
 
         $this->audit()->recordChanges(AuditEvent::EmployeeUpdated, "Updated the {$employee->label}", $employee);
 
-        return back()->with('status', "Employee record of {$employee->user->name} was saved.");
+        return back()->with('status', "Employee record of **{$employee->user->name}** was saved.");
     }
 
     public function updatePersonal(UpdateEmployeePersonalRequest $request, Employee $employee): RedirectResponse
@@ -145,7 +145,7 @@ class EmployeeController extends Controller
 
         $this->audit()->recordChanges(AuditEvent::UserUpdated, "Updated the personal information of {$user->name}", $user);
 
-        return back()->with('status', "Personal information of {$user->name} was saved.");
+        return back()->with('status', "Personal information of **{$user->name}** was saved.");
     }
 
     public function updatePhoto(UpdateEmployeePhotoRequest $request, Employee $employee, ProfilePhotos $photos): RedirectResponse

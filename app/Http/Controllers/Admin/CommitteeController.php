@@ -47,7 +47,7 @@ class CommitteeController extends Controller
 
         $this->audit()->record(AuditEvent::CommitteeCreated, "Created committee {$committee->name}", $committee);
 
-        return to_route('admin.committees.show', $committee)->with('status', "Committee {$committee->name} was added. Add its members next.");
+        return to_route('admin.committees.show', $committee)->with('status', "Committee **{$committee->name}** was added. Add its members next.");
     }
 
     public function show(Committee $committee): Response
@@ -82,7 +82,7 @@ class CommitteeController extends Controller
 
         $this->audit()->recordChanges(AuditEvent::CommitteeUpdated, "Updated committee {$committee->name}", $committee);
 
-        return back()->with('status', "Committee {$committee->name} was saved.");
+        return back()->with('status', "Committee **{$committee->name}** was saved.");
     }
 
     public function updateStatus(UpdateCommitteeStatusRequest $request, Committee $committee): RedirectResponse
@@ -95,6 +95,6 @@ class CommitteeController extends Controller
             $committee,
         );
 
-        return back()->with('status', "Committee {$committee->name} was ".strtolower($this->activationVerb($committee->status)).'.');
+        return back()->with('status', "Committee **{$committee->name}** was ".strtolower($this->activationVerb($committee->status)).'.');
     }
 }

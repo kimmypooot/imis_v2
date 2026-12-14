@@ -60,6 +60,6 @@ class SystemAccessController extends Controller
             }
         });
 
-        return back()->with('status', "Access to {$application->name} was saved.");
+        return back()->with('status', "Access to **{$application->name}** was saved.");
     }
 }

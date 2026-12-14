@@ -50,7 +50,7 @@ class BrandingController extends Controller
         Branding::store($key, $request->file('image'), $request->user());
         $this->audit()->record(AuditEvent::BrandingUpdated, 'Replaced the '.Branding::ASSETS[$key]['label'], null, ['image' => $key]);
 
-        return back()->with('status', Branding::ASSETS[$key]['label'].' replaced.');
+        return back()->with('status', '**'.Branding::ASSETS[$key]['label'].'** replaced.');
     }
 
     public function destroy(string $key): RedirectResponse
@@ -60,6 +60,6 @@ class BrandingController extends Controller
         Branding::reset($key);
         $this->audit()->record(AuditEvent::BrandingUpdated, 'Put back the built-in '.Branding::ASSETS[$key]['label'], null, ['image' => $key, 'reset' => true]);
 
-        return back()->with('status', 'Built-in '.Branding::ASSETS[$key]['label'].' restored.');
+        return back()->with('status', 'Built-in **'.Branding::ASSETS[$key]['label'].'** restored.');
     }
 }

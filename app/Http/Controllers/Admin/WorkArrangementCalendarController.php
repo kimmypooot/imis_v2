@@ -60,7 +60,7 @@ class WorkArrangementCalendarController extends Controller
             'arrangement' => $data['arrangement'],
         ]);
 
-        return back()->with('status', 'Saved the week of '.$monday->format('M j, Y').'.');
+        return back()->with('status', 'Saved the week of **'.$monday->format('M j, Y').'**.');
     }
 
     /** Puts a week back to what the holidays say. */
@@ -74,6 +74,6 @@ class WorkArrangementCalendarController extends Controller
             'week_start' => $monday->toDateString(),
         ]);
 
-        return back()->with('status', 'The week of '.$monday->format('M j, Y').' follows the holidays again.');
+        return back()->with('status', 'The week of **'.$monday->format('M j, Y').'** follows the holidays again.');
     }
 }

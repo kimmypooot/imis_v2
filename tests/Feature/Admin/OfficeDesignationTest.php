@@ -50,7 +50,7 @@ class OfficeDesignationTest extends TestCase
 
         $this->actingAs($this->admin)->put("/users/{$chief->id}", $this->profile($chief, 'division_chief'))
             ->assertSessionHasNoErrors()
-            ->assertSessionHas('status', fn ($status) => str_contains($status, 'granted admin in 3 systems'));
+            ->assertSessionHas('status', fn ($status) => str_contains($status, 'granted admin in **3** systems'));
 
         $this->assertSame(OfficeDesignation::DivisionChief, $chief->fresh()->office_designation);
         $this->assertSame('Admin', $this->roleIn($chief, $dv));

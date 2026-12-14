@@ -74,7 +74,7 @@ class ActivityManageController extends Controller
             'cuts_off_on' => $data['cuts_off_on'],
         ]);
 
-        return back()->with('status', "The {$data['year']} plan cut-off is now {$date}.");
+        return back()->with('status', "The **{$data['year']}** plan cut-off is now **{$date}**.");
     }
 
     /**

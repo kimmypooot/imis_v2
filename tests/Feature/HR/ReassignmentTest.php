@@ -66,7 +66,7 @@ class ReassignmentTest extends TestCase
         $hr = $this->hr();
 
         $this->actingAs($hr)->post($this->url(), $this->movement(['order_number' => 'SO-2026-014', 'order_date' => '2026-06-10']))
-            ->assertSessionHas('status', 'Reassignment recorded. Office changed from HRD to SFO.');
+            ->assertSessionHas('status', '**Reassignment** recorded. Office changed from **HRD** to **SFO**.');
 
         $this->assertSame($this->samar->id, $this->employee->user->fresh()->organizational_unit_id);
 
@@ -124,7 +124,7 @@ class ReassignmentTest extends TestCase
         $entry = EmployeeAssignment::query()->sole();
 
         $this->actingAs($hr)->delete("{$this->url()}/{$entry->id}")
-            ->assertSessionHas('status', 'Reassignment removed. Office changed from SFO to HRD.');
+            ->assertSessionHas('status', '**Reassignment** removed. Office changed from **SFO** to **HRD**.');
 
         $this->assertSoftDeleted($entry);
         $this->assertSame($this->hrd->id, $this->employee->user->fresh()->organizational_unit_id);

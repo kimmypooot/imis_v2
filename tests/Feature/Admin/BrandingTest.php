@@ -25,7 +25,8 @@ class BrandingTest extends TestCase
     {
         $this->actingAs(User::factory()->create())->get('/dashboard')->assertInertia(fn (Assert $page) => $page
             ->where('branding.logo', '/images/brand/csc-logo.png')
-            ->where('branding.header_name', 'CSC RO VIII'));
+            ->where('branding.header_name', 'CSC RO VIII')
+            ->where('branding.login_background_preview', fn (string $uri) => str_starts_with($uri, 'data:image/jpeg;base64,')));
     }
 
     public function test_an_uploaded_logo_replaces_the_built_in_one_until_reset(): void

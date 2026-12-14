@@ -42,7 +42,7 @@ class EmployeeAssignmentController extends Controller
             ]),
         );
 
-        return back()->with('status', $this->message("{$assignment->kind->label()} recorded.", $result['office'], $result['supervision']));
+        return back()->with('status', $this->message("**{$assignment->kind->label()}** recorded.", $result['office'], $result['supervision']));
     }
 
     public function update(Request $request, Employee $employee, EmployeeAssignment $assignment, EmployeeAssignments $assignments): RedirectResponse
@@ -62,7 +62,7 @@ class EmployeeAssignmentController extends Controller
             );
         }
 
-        return back()->with('status', $this->message("{$assignment->kind->label()} saved.", $result['office'], $result['supervision']));
+        return back()->with('status', $this->message("**{$assignment->kind->label()}** saved.", $result['office'], $result['supervision']));
     }
 
     public function destroy(Request $request, Employee $employee, EmployeeAssignment $assignment, EmployeeAssignments $assignments): RedirectResponse
@@ -78,7 +78,7 @@ class EmployeeAssignmentController extends Controller
             array_filter(['kind' => $assignment->kind->value, 'office_moved' => $result['office'], 'supervision' => $result['supervision']]),
         );
 
-        return back()->with('status', $this->message("{$assignment->kind->label()} removed.", $result['office'], $result['supervision']));
+        return back()->with('status', $this->message("**{$assignment->kind->label()}** removed.", $result['office'], $result['supervision']));
     }
 
     /**
@@ -102,13 +102,13 @@ class EmployeeAssignmentController extends Controller
      */
     private function message(string $done, ?array $office, ?array $supervision = null): string
     {
-        $message = $office ? "{$done} Office changed from ".($office['from'] ?? 'none')." to {$office['to']}." : $done;
+        $message = $office ? "{$done} Office changed from **".($office['from'] ?? 'none')."** to **{$office['to']}**." : $done;
 
         if ($supervision) {
-            $staff = fn (int $count) => $count.' '.($count === 1 ? 'staff member' : 'staff');
+            $staff = fn (int $count) => "**{$count}**".' '.($count === 1 ? 'staff member' : 'staff');
             $message .= $supervision['action'] === 'handed'
-                ? " They are now the immediate supervisor of {$staff($supervision['count'])} of {$supervision['office']}."
-                : " Previous immediate supervisors given back to {$staff($supervision['count'])} of {$supervision['office']}."
+                ? " They are now the immediate supervisor of {$staff($supervision['count'])} of **{$supervision['office']}**."
+                : " Previous immediate supervisors given back to {$staff($supervision['count'])} of **{$supervision['office']}**."
                     .($supervision['kept'] ? " {$staff($supervision['kept'])} kept the supervisor HR set since." : '');
         }
 

@@ -119,7 +119,7 @@ class WorkScheduleScreenTest extends TestCase
         // The other two are left as they were, and named.
         $this->assertSame(1, EmployeeWorkSchedule::query()->where('employee_id', $later->id)->count());
         $this->assertSame(1, EmployeeWorkSchedule::query()->where('employee_id', $same->id)->count());
-        $this->assertStringContainsString('Skipped 2', session('error'));
+        $this->assertStringContainsString('Skipped **2**', session('error'));
         $this->assertStringContainsString($later->user->name, session('error'));
         $this->assertDatabaseHas('audit_logs', ['event' => 'work_schedule.assigned', 'description' => "Assigned {$schedule->name} to 2 employee(s) at once"]);
     }
@@ -170,7 +170,7 @@ class WorkScheduleScreenTest extends TestCase
         $this->actingAs($this->userWith(['dtr.manage']))->post('/admin/hr/dtr/schedules/assignments/remove-many', ['assignment_ids' => []])->assertSessionHasErrors('assignment_ids');
 
         $this->actingAs($this->userWith(['dtr.manage']))->post('/admin/hr/dtr/schedules/assignments/remove-many', ['assignment_ids' => [$a->id, $b->id]])
-            ->assertRedirect()->assertSessionHas('status', 'Removed 2 assignments.');
+            ->assertRedirect()->assertSessionHas('status', 'Removed **2** assignments.');
 
         $this->assertSame([$kept->id], EmployeeWorkSchedule::query()->pluck('id')->all());
         $this->assertDatabaseHas('audit_logs', ['event' => 'work_schedule.assigned', 'description' => 'Removed 2 work schedule assignment(s) at once']);

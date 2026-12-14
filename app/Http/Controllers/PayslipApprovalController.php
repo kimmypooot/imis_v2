@@ -39,6 +39,6 @@ class PayslipApprovalController extends Controller
         $requests->decide($payslipRequest, $request->user(), $data['decision'] === 'approved', $data['remarks'] ?? null);
         $this->audit()->record(AuditEvent::PayslipRequestDecided, ucfirst($data['decision'])." {$payslipRequest->label}", $payslipRequest, ['decision' => $data['decision']]);
 
-        return back()->with('status', "{$payslipRequest->reference_number} was {$data['decision']}.");
+        return back()->with('status', "**{$payslipRequest->reference_number}** was **{$data['decision']}**.");
     }
 }

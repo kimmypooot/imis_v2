@@ -24,6 +24,8 @@ final class Branding
 
     private const DISK = 'public';
 
+    private const PREVIEW_CACHE_KEY = 'branding.preview';
+
     public const ASSETS = [
         'logo' => [
             'label' => 'Agency logo',
@@ -46,13 +48,43 @@ final class Branding
     ];
 
     /**
-     * What every page needs: each image's address and the header name.
+     * What every page needs: each image's address, the header name and the
+     * wallpaper's tiny preview.
      *
      * @return array<string, string>
      */
     public static function shared(): array
     {
-        return [...self::urls(), 'header_name' => (string) Settings::get('header_name')];
+        return [
+            ...self::urls(),
+            'header_name' => (string) Settings::get('header_name'),
+            'login_background_preview' => self::preview(),
+        ];
+    }
+
+    /**
+     * The wallpaper shrunk to a 24 px wide data URI, shown blurred until the
+     * full photo arrives. Empty when it can't be made.
+     */
+    public static function preview(): string
+    {
+        return Cache::rememberForever(self::PREVIEW_CACHE_KEY, function () {
+            $saved = BrandAsset::query()->where('key', 'login_background')->value('path');
+            $file = $saved
+                ? Storage::disk(self::DISK)->path($saved)
+                : public_path(self::ASSETS['login_background']['default']);
+            $size = is_file($file) ? getimagesize($file) : false;
+
+            // Decoding takes about 4 bytes a pixel: skip rather than run out of memory.
+            if (! $size || $size[0] * $size[1] > 25_000_000 || ! ($image = imagecreatefromstring(file_get_contents($file)))) {
+                return '';
+            }
+
+            ob_start();
+            imagejpeg(imagescale($image, 24), null, 60);
+
+            return 'data:image/jpeg;base64,'.base64_encode(ob_get_clean());
+        });
     }
 
     /**
@@ -98,5 +130,6 @@ final class Branding
         }
 
         Cache::forget(self::CACHE_KEY);
+        Cache::forget(self::PREVIEW_CACHE_KEY);
     }
 }

@@ -43,7 +43,7 @@ class MyDtrSlipController extends Controller
             'official' => $slip->is_official,
         ]);
 
-        return back()->with('status', "{$slip->control_number} is ready. Print it, have it signed, and attach it to your DTR when you submit it to HRD.");
+        return back()->with('status', "**{$slip->control_number}** is ready. Print it, have it signed, and attach it to your DTR when you submit it to HRD.");
     }
 
     public function cancel(Request $request, DtrSlip $slip, DtrSlips $slips): RedirectResponse
@@ -53,6 +53,6 @@ class MyDtrSlipController extends Controller
         $slips->cancel($slip);
         $this->audit()->record(AuditEvent::DtrSlipCancelled, "Cancelled {$slip->typeLabel()} {$slip->control_number}", $slip->employee);
 
-        return back()->with('status', "{$slip->control_number} was cancelled.");
+        return back()->with('status', "**{$slip->control_number}** was cancelled.");
     }
 }

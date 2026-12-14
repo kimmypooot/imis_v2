@@ -87,7 +87,7 @@ class SalaryNoticeController extends Controller
         ]);
 
         return to_route('admin.hr.salary-notices.index', ['tab' => 'notices', 'type' => 'nosa', 'year' => $schedule->effective_date->year])
-            ->with('status', "{$created->count()} Notices of Salary Adjustment were generated. Print them for signing.");
+            ->with('status', "**{$created->count()}** Notices of Salary Adjustment were generated. Print them for signing.");
     }
 
     public function generateNosi(Request $request, SalaryNotices $notices): RedirectResponse
@@ -116,7 +116,7 @@ class SalaryNoticeController extends Controller
         $this->audit()->record(AuditEvent::SalaryNoticeGenerated, "Generated {$notice->label}", $notice, ['type' => 'nosi']);
 
         return to_route('admin.hr.salary-notices.index', ['tab' => 'notices', 'type' => 'nosi', 'year' => $notice->effective_date->year])
-            ->with('status', "The Notice of Step Increment for {$notice->employee->user->name} was generated. Print it for signing.");
+            ->with('status', "The Notice of Step Increment for **{$notice->employee->user->name}** was generated. Print it for signing.");
     }
 
     /**
@@ -170,7 +170,7 @@ class SalaryNoticeController extends Controller
         $notices->file($notice, $request->file('file'), $request->user());
         $this->recordFiled($notice);
 
-        return back()->with('status', "The signed notice is now in {$notice->employee->user->name}'s 201 File.");
+        return back()->with('status', "The signed notice is now in **{$notice->employee->user->name}**'s 201 File.");
     }
 
     /**
@@ -197,9 +197,9 @@ class SalaryNoticeController extends Controller
             }
         });
 
-        $message = count($matched).' signed '.str('notice')->plural(count($matched)).' filed in the 201 File.';
+        $message = '**'.count($matched).'** signed '.str('notice')->plural(count($matched)).' filed in the 201 File.';
         if ($unmatched !== []) {
-            $message .= ' Not matched (file these one by one): '.implode(', ', $unmatched).'.';
+            $message .= ' Not matched (file these one by one): **'.implode(', ', $unmatched).'**.';
         }
 
         return back()->with(count($matched) > 0 ? 'status' : 'error', $message);

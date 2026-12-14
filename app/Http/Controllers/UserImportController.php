@@ -73,6 +73,6 @@ class UserImportController extends Controller
             'skipped_lines' => array_column($result['skipped'], 'line'),
         ]);
 
-        return back()->with('import_result', $result)->with('status', "{$created} ".str('account')->plural($created).' created.');
+        return back()->with('import_result', $result)->with('status', "**{$created}** ".str('account')->plural($created).' created.');
     }
 }

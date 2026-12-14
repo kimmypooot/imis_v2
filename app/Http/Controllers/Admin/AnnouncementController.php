@@ -73,7 +73,7 @@ class AnnouncementController extends Controller
             $announcement,
         );
 
-        return back()->with('status', "Draft \"{$announcement->title}\" was saved. Preview it to publish.");
+        return back()->with('status', "Draft \"**{$announcement->title}**\" was saved. Preview it to publish.");
     }
 
     /**
@@ -106,7 +106,7 @@ class AnnouncementController extends Controller
             $announcement,
         );
 
-        return back()->with('status', "\"{$announcement->title}\" was saved.");
+        return back()->with('status', "\"**{$announcement->title}**\" was saved.");
     }
 
     public function updateStatus(UpdateAnnouncementStatusRequest $request, Announcement $announcement): RedirectResponse

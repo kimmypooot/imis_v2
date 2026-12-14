@@ -45,7 +45,7 @@ class BiometricImportTest extends TestCase
         $this->actingAs($this->userWith(['dtr.manage']))
             ->post('/admin/hr/dtr/import', ['month' => '2026-03', 'file' => $this->log(2, '906')]);
 
-        $this->assertStringContainsString('1 ID', session('status'));
+        $this->assertStringContainsString('**1** ID', session('status'));
     }
 
     public function test_the_same_upload_again_reports_zero_new(): void

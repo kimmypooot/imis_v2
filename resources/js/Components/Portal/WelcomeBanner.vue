@@ -2,7 +2,7 @@
 import { Link } from '@inertiajs/vue3';
 import Icon from '@cscro8/ui/Components/UI/Icon.vue';
 import OrbitCircles from '@cscro8/ui/Components/UI/OrbitCircles.vue';
-import { useBranding } from '../../Composables/useBranding';
+import BannerWallpaper from '../BannerWallpaper.vue';
 
 /**
  * The legacy dashboard's welcome banner (old-imis .welcome-banner): the
@@ -23,19 +23,11 @@ defineProps({
     // [{ key, label, href, icon }]
     shortcuts: { type: Array, default: () => [] },
 });
-
-const brand = useBranding();
 </script>
 
 <template>
     <section class="relative overflow-hidden rounded-lg bg-brand px-5 py-5 text-white shadow-md md:px-7 md:py-6">
-        <!-- Decorative photo under a navy tint, so the text keeps its contrast. -->
-        <div
-            class="absolute inset-0 bg-cover bg-center"
-            :style="{ backgroundImage: `url('${brand.login_background}')` }"
-            aria-hidden="true"
-        />
-        <div class="absolute inset-0 bg-csc-blue/90" aria-hidden="true" />
+        <BannerWallpaper />
 
         <OrbitCircles />
 

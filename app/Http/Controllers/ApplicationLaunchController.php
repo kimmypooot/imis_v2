@@ -35,8 +35,8 @@ class ApplicationLaunchController extends Controller
             return redirect()
                 ->route('applications.show', $application)
                 ->with('error', $application->under_maintenance
-                    ? "{$application->name} is under maintenance right now."
-                    : "You don't have access to {$application->name}.");
+                    ? "**{$application->name}** is under maintenance right now."
+                    : "You don't have access to **{$application->name}**.");
         }
 
         SystemAccessLog::query()->forceCreate([

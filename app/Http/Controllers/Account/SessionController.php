@@ -77,7 +77,7 @@ class SessionController extends Controller
 
         $this->end($request, $ids, $history);
 
-        return back()->with('status', count($ids) === 1 ? 'Your other session was ended.' : count($ids).' other sessions were ended.');
+        return back()->with('status', count($ids) === 1 ? 'Your other session was ended.' : '**'.count($ids).'** other sessions were ended.');
     }
 
     /**

@@ -32,7 +32,7 @@ trait SavesPdsSections
             ]);
         }
 
-        return back()->with('status', "{$label} was saved.");
+        return back()->with('status', "**{$label}** was saved.");
     }
 
     /**

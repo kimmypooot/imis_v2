@@ -73,6 +73,6 @@ class LeaveApprovalController extends Controller
             'e_signed' => $signed ?: null,
         ]));
 
-        return to_route('leave.approvals')->with('status', "{$application->reference_number}: {$step->fresh()->action->label()}.");
+        return to_route('leave.approvals')->with('status', "**{$application->reference_number}**: **{$step->fresh()->action->label()}**.");
     }
 }

@@ -113,7 +113,7 @@ class ApplicationController extends Controller
         $this->audit()->record(AuditEvent::ApplicationCreated, "Created system {$application->name}", $application);
         app(OfficeAdminAccess::class)->syncApplication($application);
 
-        return back()->with('status', "System {$application->name} was added. Add its roles next.");
+        return back()->with('status', "System **{$application->name}** was added. Add its roles next.");
     }
 
     public function update(UpdateApplicationRequest $request, Application $application): RedirectResponse
@@ -127,7 +127,7 @@ class ApplicationController extends Controller
         // Its office or listings may have changed: Division Chiefs / Field Directors follow.
         app(OfficeAdminAccess::class)->syncApplication($application);
 
-        return back()->with('status', "System {$application->name} was saved.");
+        return back()->with('status', "System **{$application->name}** was saved.");
     }
 
     public function updateStatus(UpdateApplicationStatusRequest $request, Application $application): RedirectResponse
@@ -138,7 +138,7 @@ class ApplicationController extends Controller
 
         $this->audit()->recordChanges(AuditEvent::ApplicationStatusChanged, "{$verb} system {$application->name}", $application);
 
-        return back()->with('status', "System {$application->name} was ".strtolower($verb).'.');
+        return back()->with('status', "System **{$application->name}** was ".strtolower($verb).'.');
     }
 
     public function destroy(Application $application): RedirectResponse
@@ -146,7 +146,7 @@ class ApplicationController extends Controller
         $this->authorize('delete', $application);
 
         if (! $application->isDeletable()) {
-            return back()->with('error', "{$application->name} still has users with access. Deactivate it first, then delete it.");
+            return back()->with('error', "**{$application->name}** still has users with access. Deactivate it first, then delete it.");
         }
 
         $name = $application->name;
@@ -159,7 +159,7 @@ class ApplicationController extends Controller
         ]);
         $application->delete();
 
-        return back()->with('status', "System {$name} was deleted.");
+        return back()->with('status', "System **{$name}** was deleted.");
     }
 
     /**
@@ -177,7 +177,7 @@ class ApplicationController extends Controller
                 $this->audit()->record(AuditEvent::ApplicationMaintenanceEnded, "Ended maintenance of system {$application->name}", $application);
             }
 
-            return back()->with('status', "Maintenance of {$application->name} ended.");
+            return back()->with('status', "Maintenance of **{$application->name}** ended.");
         }
 
         $application->startMaintenance($message);
@@ -197,7 +197,7 @@ class ApplicationController extends Controller
             );
         }
 
-        return back()->with('status', "{$application->name} is under maintenance.");
+        return back()->with('status', "**{$application->name}** is under maintenance.");
     }
 
     /**

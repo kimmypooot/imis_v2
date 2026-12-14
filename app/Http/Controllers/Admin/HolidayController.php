@@ -49,7 +49,7 @@ class HolidayController extends Controller
         $holiday = Holiday::query()->create($this->validated($request));
         $this->audit()->record(AuditEvent::HolidaySaved, "Added the {$holiday->label}", $holiday);
 
-        return back()->with('status', "{$holiday->name} was added.");
+        return back()->with('status', "**{$holiday->name}** was added.");
     }
 
     public function update(Request $request, Holiday $holiday): RedirectResponse
@@ -59,7 +59,7 @@ class HolidayController extends Controller
         $holiday->fill($this->validated($request, $holiday))->save();
         $this->audit()->recordChanges(AuditEvent::HolidaySaved, "Updated the {$holiday->label}", $holiday);
 
-        return back()->with('status', "{$holiday->name} was saved.");
+        return back()->with('status', "**{$holiday->name}** was saved.");
     }
 
     public function destroy(Holiday $holiday): RedirectResponse
@@ -69,7 +69,7 @@ class HolidayController extends Controller
         $holiday->delete();
         $this->audit()->record(AuditEvent::HolidayDeleted, "Removed the {$holiday->label}", null, ['date' => $holiday->date->toDateString(), 'name' => $holiday->name]);
 
-        return back()->with('status', "{$holiday->name} was removed.");
+        return back()->with('status', "**{$holiday->name}** was removed.");
     }
 
     /**

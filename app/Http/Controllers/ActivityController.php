@@ -221,7 +221,7 @@ class ActivityController extends Controller
             $this->audit()->record(AuditEvent::ActivitySeriesSaved, "Added the repeating activity \"{$data['title']}\" ({$count} dates)", $series);
 
             return back()
-                ->with('status', "\"{$data['title']}\" was added on {$count} ".str('date')->plural($count).'.')
+                ->with('status', "\"**{$data['title']}**\" was added on **{$count}** ".str('date')->plural($count).'.')
                 ->with('clashes', $this->seriesClashes($series, $clashes));
         }
 
@@ -229,7 +229,7 @@ class ActivityController extends Controller
         $this->audit()->record(AuditEvent::ActivitySaved, "Added the activity \"{$activity->title}\"", $activity);
 
         return back()
-            ->with('status', "\"{$activity->title}\" was added.")
+            ->with('status', "\"**{$activity->title}**\" was added.")
             ->with('clashes', $this->clashes($activity, $clashes));
     }
 
@@ -256,7 +256,7 @@ class ActivityController extends Controller
             $this->audit()->record(AuditEvent::ActivitySeriesSaved, "Changed the repeating activity \"{$title}\" from {$activity->starts_on->toDateString()} on", $series);
 
             return back()
-                ->with('status', "\"{$title}\" was saved for this and the following dates.")
+                ->with('status', "\"**{$title}**\" was saved for this and the following dates.")
                 ->with('clashes', $this->seriesClashes($series, $clashes, $activity->starts_on));
         }
 
@@ -272,7 +272,7 @@ class ActivityController extends Controller
         }
 
         return back()
-            ->with('status', "\"{$saved->title}\" was saved.")
+            ->with('status', "\"**{$saved->title}**\" was saved.")
             ->with('clashes', $this->clashes($saved, $clashes));
     }
 
@@ -295,7 +295,7 @@ class ActivityController extends Controller
         ]);
 
         return back()
-            ->with('status', "\"{$moved->title}\" was moved.")
+            ->with('status', "\"**{$moved->title}**\" was moved.")
             ->with('clashes', $this->clashes($moved, $clashes));
     }
 
@@ -308,7 +308,7 @@ class ActivityController extends Controller
         $cancelled = $this->attempt(fn () => $activities->cancel($activity, $data['reason'], $request->user()), 'reason');
         $this->audit()->record(AuditEvent::ActivityCancelled, "Cancelled the activity \"{$cancelled->title}\"", $cancelled, ['reason' => $data['reason']]);
 
-        return back()->with('status', "\"{$cancelled->title}\" was cancelled.");
+        return back()->with('status', "\"**{$cancelled->title}**\" was cancelled.");
     }
 
     public function done(Request $request, Activity $activity, Activities $activities): RedirectResponse
@@ -318,7 +318,7 @@ class ActivityController extends Controller
         $done = $this->attempt(fn () => $activities->markDone($activity, $request->user()));
         $this->audit()->record(AuditEvent::ActivityDone, "Marked the activity \"{$done->title}\" done", $done);
 
-        return back()->with('status', "\"{$done->title}\" was marked done.");
+        return back()->with('status', "\"**{$done->title}**\" was marked done.");
     }
 
     /**
@@ -334,7 +334,7 @@ class ActivityController extends Controller
         $this->audit()->record(AuditEvent::ActivityReturned, "Returned the activity \"{$returned->title}\" to its office", $returned, ['note' => $data['note']]);
         $this->notifyOffice($returned, NotificationTemplates::render('activity_returned', ['activity' => $returned->title, 'note' => $returned->returned_note]));
 
-        return back()->with('status', "\"{$returned->title}\" was returned to its office.");
+        return back()->with('status', "\"**{$returned->title}**\" was returned to its office.");
     }
 
     /**
@@ -350,7 +350,7 @@ class ActivityController extends Controller
         $this->audit()->record(AuditEvent::ActivityRemoved, "Removed the activity \"{$activity->title}\"", $activity, ['reason' => $data['reason']]);
         $this->notifyOffice($activity, NotificationTemplates::render('activity_removed', ['activity' => $activity->title, 'reason' => $activity->removed_reason]));
 
-        return back()->with('status', "\"{$activity->title}\" was removed.");
+        return back()->with('status', "\"**{$activity->title}**\" was removed.");
     }
 
     /**

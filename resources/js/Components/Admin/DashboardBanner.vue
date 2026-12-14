@@ -3,12 +3,13 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { Link, usePage } from '@inertiajs/vue3';
 import Icon from '@cscro8/ui/Components/UI/Icon.vue';
 import OrbitCircles from '@cscro8/ui/Components/UI/OrbitCircles.vue';
+import BannerWallpaper from '../BannerWallpaper.vue';
 import { formatDateTime } from '../../Utils/datetime';
 
 /**
  * The welcome banner atop the management dashboards (system administration
- * and Human Resources), with the portal banner's orbiting circles
- * (OrbitCircles): an area badge, greeting, date and clock, and quick
+ * and Human Resources), with the portal banner's wallpaper and orbiting
+ * circles (BannerWallpaper, OrbitCircles):an area badge, greeting, date and clock, and quick
  * actions — `actions` is already filtered to what the viewer may open.
  * With `generatedAt`, it also shows when the figures below were computed
  * and a Refresh button (emits `refresh`; pass `refreshing` meanwhile).
@@ -35,6 +36,7 @@ onBeforeUnmount(() => window.clearInterval(clock));
 
 <template>
     <section class="relative mb-3 overflow-hidden rounded-lg bg-brand px-6 py-6 text-white">
+        <BannerWallpaper />
         <OrbitCircles />
 
         <div class="relative z-10 flex flex-col gap-5 lg:flex-row lg:items-end lg:gap-6">

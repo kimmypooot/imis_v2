@@ -64,7 +64,7 @@ class DtrSlipController extends Controller
             'time_in' => $data['actual_time_in'],
         ]);
 
-        return back()->with('status', "{$slip->control_number}: the guard's times are recorded.");
+        return back()->with('status', "**{$slip->control_number}**: the guard's times are recorded.");
     }
 
     public function verify(Request $request, DtrSlips $slips): RedirectResponse
@@ -85,7 +85,7 @@ class DtrSlipController extends Controller
         }
 
         return back()->with('status', $verified->isNotEmpty()
-            ? "Verified {$verified->count()} ".($verified->count() === 1 ? 'slip' : 'slips').'.'
+            ? "Verified **{$verified->count()}** ".($verified->count() === 1 ? 'slip' : 'slips').'.'
             : 'Nothing to verify: those are already verified, withdrawn, or your own.');
     }
 }

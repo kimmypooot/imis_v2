@@ -112,7 +112,9 @@ All live in `resources/js/Components/`. Use these instead of raw markup.
   destructive), `ConfirmDialog`, `Alert`, and the toast/confirm
   host (`DialogHost`, `useDialog`; `focusCancel` makes the safe choice the
   default). Long forms call `useUnsavedChanges(form)` so leaving with unsaved
-  changes asks "Leave without saving?" first.
+  changes asks "Leave without saving?" first. In a toast or flash message,
+  wrap each dynamic part (name, reference, count, date) in `**…**` to show it
+  bold: `"Access to **{$application->name}** was saved."`.
 - **Guidance:** `PageHeader` shows "How does this work?" when the User Guide
   has an article for the page (the shared `help` prop, worked out by
   `UserGuide::articleFor` from each article's `link` and optional `pages`

@@ -93,7 +93,7 @@ class PlantillaController extends Controller
 
         $this->audit()->record(AuditEvent::PlantillaItemCreated, "Created {$item->label}", $item);
 
-        $message = "Item {$item->reference} was added.";
+        $message = "Item **{$item->reference}** was added.";
 
         // Added from the Positions page: stay there.
         return $request->boolean('stay')
@@ -109,7 +109,7 @@ class PlantillaController extends Controller
 
         $this->audit()->recordChanges(AuditEvent::PlantillaItemUpdated, "Updated {$item->label}", $item);
 
-        return back()->with('status', "Item {$item->reference} was saved.");
+        return back()->with('status', "Item **{$item->reference}** was saved.");
     }
 
     public function abolish(Request $request, PlantillaItem $item, Plantilla $plantilla): RedirectResponse
@@ -125,7 +125,7 @@ class PlantillaController extends Controller
 
         $this->audit()->record(AuditEvent::PlantillaItemAbolished, "Abolished {$item->label}", $item, array_filter($data));
 
-        return back()->with('status', "Item {$item->reference} was abolished.");
+        return back()->with('status', "Item **{$item->reference}** was abolished.");
     }
 
     public function restore(PlantillaItem $item, Plantilla $plantilla): RedirectResponse
@@ -136,7 +136,7 @@ class PlantillaController extends Controller
 
         $this->audit()->record(AuditEvent::PlantillaItemRestored, "Restored {$item->label}", $item);
 
-        return back()->with('status', "Item {$item->reference} was restored.");
+        return back()->with('status', "Item **{$item->reference}** was restored.");
     }
 
     /**

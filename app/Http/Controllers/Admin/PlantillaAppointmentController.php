@@ -35,8 +35,8 @@ class PlantillaAppointmentController extends Controller
             'ended_item' => $ended?->item->reference,
         ]));
 
-        return back()->with('status', "{$employee->user->name} was appointed to {$item->reference}."
-            .($ended ? " Their period on {$ended->item->reference} ended the day before." : ''));
+        return back()->with('status', "**{$employee->user->name}** was appointed to **{$item->reference}**."
+            .($ended ? " Their period on **{$ended->item->reference}** ended the day before." : ''));
     }
 
     public function storePast(Request $request, PlantillaItem $item, Plantilla $plantilla): RedirectResponse
@@ -54,7 +54,7 @@ class PlantillaAppointmentController extends Controller
             'step' => $appointment->step,
         ]);
 
-        return back()->with('status', "A past period of {$employee->user->name} on {$item->reference} was recorded.");
+        return back()->with('status', "A past period of **{$employee->user->name}** on **{$item->reference}** was recorded.");
     }
 
     public function stepIncrement(Request $request, PlantillaItem $item, PlantillaAppointment $appointment, Plantilla $plantilla): RedirectResponse
@@ -72,7 +72,7 @@ class PlantillaAppointmentController extends Controller
 
         $this->audit()->record(AuditEvent::PlantillaStepIncrement, "Step increment for {$next->label}", $next, ['from_step' => $appointment->step, 'to_step' => $next->step]);
 
-        return back()->with('status', "Step increment to step {$next->step} recorded.");
+        return back()->with('status', "Step increment to step **{$next->step}** recorded.");
     }
 
     public function vacate(Request $request, PlantillaItem $item, PlantillaAppointment $appointment, Plantilla $plantilla): RedirectResponse
@@ -88,7 +88,7 @@ class PlantillaAppointmentController extends Controller
 
         $this->audit()->record(AuditEvent::PlantillaVacated, "Vacated {$item->label}", $appointment, $data);
 
-        return back()->with('status', "Item {$item->reference} is now vacant.");
+        return back()->with('status', "Item **{$item->reference}** is now vacant.");
     }
 
     public function update(Request $request, PlantillaItem $item, PlantillaAppointment $appointment, Plantilla $plantilla): RedirectResponse
@@ -122,7 +122,7 @@ class PlantillaAppointmentController extends Controller
             'reopened' => $reopened?->item->reference,
         ]));
 
-        return back()->with('status', 'The period was removed.'.($reopened ? " Their period on {$reopened->item->reference} is open again." : ''));
+        return back()->with('status', 'The period was removed.'.($reopened ? " Their period on **{$reopened->item->reference}** is open again." : ''));
     }
 
     /**

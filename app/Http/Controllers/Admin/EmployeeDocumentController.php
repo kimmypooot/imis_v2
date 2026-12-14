@@ -66,7 +66,7 @@ class EmployeeDocumentController extends Controller
             'size' => $document->size,
         ]);
 
-        return back()->with('status', "{$document->document_type->label()} was added to the 201 file.");
+        return back()->with('status', "**{$document->document_type->label()}** was added to the 201 file.");
     }
 
     public function archive(Request $request, Employee $employee, EmployeeDocument $document, EmployeeDocuments $documents): RedirectResponse
@@ -80,7 +80,7 @@ class EmployeeDocumentController extends Controller
 
         $this->audit()->record(AuditEvent::EmployeeDocumentArchived, "Archived {$document->label}", $document, ['reason' => $reason]);
 
-        return back()->with('status', "{$document->document_type->label()} was archived. It stays in the 201 file's history.");
+        return back()->with('status', "**{$document->document_type->label()}** was archived. It stays in the 201 file's history.");
     }
 
     public function restore(Employee $employee, EmployeeDocument $document, EmployeeDocuments $documents): RedirectResponse
@@ -92,6 +92,6 @@ class EmployeeDocumentController extends Controller
 
         $this->audit()->record(AuditEvent::EmployeeDocumentRestored, "Restored {$document->label}", $document);
 
-        return back()->with('status', "{$document->document_type->label()} was restored.");
+        return back()->with('status', "**{$document->document_type->label()}** was restored.");
     }
 }

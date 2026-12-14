@@ -104,7 +104,7 @@ class EmploymentCertificateController extends Controller
         ]);
 
         return to_route('admin.hr.employment-certificates.index', ['tab' => 'certificates', 'year' => $certificate->issue_date->year])
-            ->with('status', "Certificate {$certificate->control_number} for {$employee->user->name} was issued. Print it for signing.");
+            ->with('status', "Certificate **{$certificate->control_number}** for **{$employee->user->name}** was issued. Print it for signing.");
     }
 
     /** One certificate or several (`ids`), one page each. */
@@ -155,7 +155,7 @@ class EmploymentCertificateController extends Controller
 
         $this->audit()->record(AuditEvent::EmploymentCertificateSigned, "Signed {$certificate->label} with an e-signature", $certificate);
 
-        return back()->with('status', "Certificate {$certificate->control_number} is signed. Print it, or save it as PDF.");
+        return back()->with('status', "Certificate **{$certificate->control_number}** is signed. Print it, or save it as PDF.");
     }
 
     public function destroy(EmploymentCertificate $certificate, EmploymentCertificates $certificates): RedirectResponse
@@ -186,7 +186,7 @@ class EmploymentCertificateController extends Controller
         $this->audit()->record(AuditEvent::EmploymentCertificateFiled, "Filed the signed {$certificate->label}", $certificate, ['employee_document_id' => $certificate->employee_document_id]);
         $this->audit()->record(AuditEvent::EmployeeDocumentUploaded, "Uploaded {$certificate->document->label}", $certificate->document, ['type' => $certificate->document->document_type->value, 'size' => $certificate->document->size]);
 
-        return back()->with('status', "The signed certificate is now in {$certificate->employee->user->name}'s 201 File.");
+        return back()->with('status', "The signed certificate is now in **{$certificate->employee->user->name}**'s 201 File.");
     }
 
     /**

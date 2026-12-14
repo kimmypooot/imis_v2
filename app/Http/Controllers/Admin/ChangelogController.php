@@ -56,7 +56,7 @@ class ChangelogController extends Controller
             'entries' => count($request->entries()),
         ]);
 
-        return back()->with('status', "Release {$changelog->version} was saved as a draft.");
+        return back()->with('status', "Release **{$changelog->version}** was saved as a draft.");
     }
 
     public function update(ChangelogRequest $request, Changelog $changelog): RedirectResponse
@@ -70,7 +70,7 @@ class ChangelogController extends Controller
             'entries' => count($request->entries()),
         ]);
 
-        return back()->with('status', "Release {$changelog->version} was saved.");
+        return back()->with('status', "Release **{$changelog->version}** was saved.");
     }
 
     public function updateStatus(UpdateChangelogStatusRequest $request, Changelog $changelog): RedirectResponse
@@ -94,6 +94,6 @@ class ChangelogController extends Controller
             $changelog,
         );
 
-        return back()->with('status', "Release {$changelog->version} was ".($publish ? 'published' : 'unpublished').'.');
+        return back()->with('status', "Release **{$changelog->version}** was ".($publish ? 'published' : 'unpublished').'.');
     }
 }

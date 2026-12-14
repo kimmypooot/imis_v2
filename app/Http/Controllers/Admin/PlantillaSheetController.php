@@ -88,8 +88,8 @@ class PlantillaSheetController extends Controller
             ]);
         }
 
-        return to_route('admin.hr.plantilla.index')->with('status', 'Updated '.count($changed).' '.str('item')->plural(count($changed)).' from the spreadsheet.'
-            .($skipped ? " {$skipped} ".str('row')->plural($skipped).' had errors and '.($skipped === 1 ? 'was' : 'were').' skipped.' : ''));
+        return to_route('admin.hr.plantilla.index')->with('status', 'Updated **'.count($changed).'** '.str('item')->plural(count($changed)).' from the spreadsheet.'
+            .($skipped ? " **{$skipped}** ".str('row')->plural($skipped).' had errors and '.($skipped === 1 ? 'was' : 'were').' skipped.' : ''));
     }
 
     public function discard(Request $request): RedirectResponse

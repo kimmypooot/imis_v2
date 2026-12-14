@@ -125,11 +125,11 @@ class BiometricImportController extends Controller
             'first_punch_at' => $import->first_punch_at?->toDateString(),
             'last_punch_at' => $import->last_punch_at?->toDateString(),
         ])->with('status', sprintf(
-            '%d punches read, %d new, %d already on file%s.%s%s',
+            '**%d** punches read, **%d** new, **%d** already on file%s.%s%s',
             $import->rows_read, $import->rows_new, $import->rows_duplicate,
-            ($import->rows_skipped ? ", {$import->rows_skipped} rows skipped as unreadable" : '').($ignored ? ", {$ignored} left out (ID not on any profile)" : ''),
-            $unmatched ? " {$unmatched} ".str('ID')->plural($unmatched).' in the logs '.($unmatched === 1 ? 'is' : 'are').' not on any employee\'s profile yet (see below).' : '',
-            $notified ? " {$notified} ".str('employee')->plural($notified).' notified.' : '',
+            ($import->rows_skipped ? ", **{$import->rows_skipped}** rows skipped as unreadable" : '').($ignored ? ", **{$ignored}** left out (ID not on any profile)" : ''),
+            $unmatched ? " **{$unmatched}** ".str('ID')->plural($unmatched).' in the logs '.($unmatched === 1 ? 'is' : 'are').' not on any employee\'s profile yet (see below).' : '',
+            $notified ? " **{$notified}** ".str('employee')->plural($notified).' notified.' : '',
         ));
     }
 

@@ -44,7 +44,7 @@ class MyPayslipController extends Controller
         $item = $requests->request($employee, PayrollEntry::query()->with('run')->findOrFail($data['payroll_entry_id']), $data['purpose'] ?? null);
         $this->audit()->record(AuditEvent::PayslipRequested, "Requested {$item->label}", $item);
 
-        return back()->with('status', "Request {$item->reference_number} was sent to the head of HRD.");
+        return back()->with('status', "Request **{$item->reference_number}** was sent to the head of HRD.");
     }
 
     public function cancel(Request $request, PayslipRequest $payslipRequest, PayslipRequests $requests): RedirectResponse
@@ -54,7 +54,7 @@ class MyPayslipController extends Controller
         $requests->cancel($payslipRequest);
         $this->audit()->record(AuditEvent::PayslipRequestCancelled, "Cancelled {$payslipRequest->label}", $payslipRequest);
 
-        return back()->with('status', "Request {$payslipRequest->reference_number} was cancelled.");
+        return back()->with('status', "Request **{$payslipRequest->reference_number}** was cancelled.");
     }
 
     private function employee(Request $request): Employee

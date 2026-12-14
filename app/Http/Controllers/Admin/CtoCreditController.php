@@ -88,6 +88,6 @@ class CtoCreditController extends Controller
             'people' => count($data['rows']), 'minutes' => $minutes, 'issued_on' => $data['issued_on'], 'valid_until' => $data['valid_until'],
         ]);
 
-        return back()->with('status', count($data['rows']).' '.str('certificate')->plural(count($data['rows'])).' credited.');
+        return back()->with('status', '**'.count($data['rows']).'** '.str('certificate')->plural(count($data['rows'])).' credited.');
     }
 }

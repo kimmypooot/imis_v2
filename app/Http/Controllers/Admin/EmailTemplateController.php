@@ -124,7 +124,7 @@ class EmailTemplateController extends Controller
 
         Notification::route('mail', $request->user()->email)->notify(new TestEmail($mail));
 
-        return back()->with('status', "Test sent to {$request->user()->email}.");
+        return back()->with('status', "Test sent to **{$request->user()->email}**.");
     }
 
     /**

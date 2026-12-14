@@ -101,7 +101,7 @@ class AccountLifecycleTest extends TestCase
         $admin->roles()->attach($role);
 
         $this->actingAs($admin)->patch("/users/{$target->id}/status", ['status' => 'inactive'])
-            ->assertSessionHas('status', fn ($message) => str_contains($message, 'signed out of 2 sessions'));
+            ->assertSessionHas('status', fn ($message) => str_contains($message, 'signed out of **2** sessions'));
 
         $this->assertSame(0, DB::table('sessions')->where('user_id', $target->id)->count());
     }

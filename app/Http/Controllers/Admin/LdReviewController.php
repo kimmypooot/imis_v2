@@ -61,7 +61,7 @@ class LdReviewController extends Controller
         $name = $training->employee->user->name;
         $this->audit()->record(AuditEvent::LdRecordApproved, "Approved the training \"{$training->title}\" of {$name}", $training);
 
-        return back()->with('status', "Approved \"{$training->title}\" of {$name}.");
+        return back()->with('status', "Approved \"**{$training->title}**\" of **{$name}**.");
     }
 
     public function reject(Request $request, PdsLearningDevelopment $training, LdRecords $records): RedirectResponse
@@ -76,6 +76,6 @@ class LdReviewController extends Controller
         // The reason is HRD's own words about the entry, not personal data.
         $this->audit()->record(AuditEvent::LdRecordRejected, "Rejected the training \"{$training->title}\" of {$name}", $training, ['reason' => $reason]);
 
-        return back()->with('status', "Rejected \"{$training->title}\" of {$name}. They can fix and resubmit it.");
+        return back()->with('status', "Rejected \"**{$training->title}**\" of **{$name}**. They can fix and resubmit it.");
     }
 }

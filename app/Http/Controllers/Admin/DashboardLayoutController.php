@@ -126,6 +126,6 @@ class DashboardLayoutController extends Controller
             app(OfficeAdminAccess::class)->syncOffice($division);
         }
 
-        return back()->with('status', "Systems under {$division->name} were saved.");
+        return back()->with('status', "Systems under **{$division->name}** were saved.");
     }
 }

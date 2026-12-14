@@ -82,7 +82,7 @@ class LeaveCreditController extends Controller
         $result = $credits->accrueMonth((int) $data['year'], (int) $data['month'], $request->user());
         $this->audit()->record(AuditEvent::LeaveAccrualRun, 'Ran leave accrual for '.$period->format('F Y'), null, $data + $result);
 
-        return back()->with('status', "Accrual for {$period->format('F Y')}: {$result['posted']} credited, {$result['already']} already done, {$result['not_eligible']} not eligible, {$result['card_managed']} already on their imported leave card.");
+        return back()->with('status', "Accrual for **{$period->format('F Y')}**: **{$result['posted']}** credited, **{$result['already']}** already done, **{$result['not_eligible']}** not eligible, **{$result['card_managed']}** already on their imported leave card.");
     }
 
     public function startYear(Request $request, LeaveCredits $credits): RedirectResponse
@@ -93,6 +93,6 @@ class LeaveCreditController extends Controller
         $result = $credits->startYear((int) $data['year'], $request->user());
         $this->audit()->record(AuditEvent::LeaveYearStartRun, "Ran the leave year start for {$data['year']}", null, $data + $result);
 
-        return back()->with('status', "Year {$data['year']}: {$result['granted']} grants posted, {$result['lapsed']} lapsed balances, {$result['already']} already done, {$result['not_eligible']} not eligible.");
+        return back()->with('status', "Year **{$data['year']}**: **{$result['granted']}** grants posted, **{$result['lapsed']}** lapsed balances, **{$result['already']}** already done, **{$result['not_eligible']}** not eligible.");
     }
 }

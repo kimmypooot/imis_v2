@@ -60,6 +60,6 @@ class SystemHealthController extends Controller
         Artisan::call('queue:retry', ['id' => ['all']]);
         $this->audit()->record(AuditEvent::FailedJobsRetried, "Retried {$count} failed background job(s)", null, ['count' => $count]);
 
-        return back()->with('status', "Put {$count} failed job(s) back on the queue.");
+        return back()->with('status', "Put **{$count}** failed job(s) back on the queue.");
     }
 }

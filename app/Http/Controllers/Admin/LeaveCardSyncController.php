@@ -127,7 +127,7 @@ class LeaveCardSyncController extends Controller
         ]);
 
         return to_route('admin.hr.leave.index')->with('status', sprintf(
-            'Imported %d %s: %d card %s saved, %d balance %s posted.',
+            'Imported **%d** %s: **%d** card %s saved, **%d** balance %s posted.',
             $result['people'], str('person')->plural($result['people']) === 'persons' ? 'people' : 'person',
             $result['months'], str('month')->plural($result['months']),
             $result['adjustments'] + $result['openings'], str('correction')->plural($result['adjustments'] + $result['openings']),

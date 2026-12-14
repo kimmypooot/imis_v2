@@ -111,10 +111,10 @@ class LearningDevelopmentController extends Controller
 
         $message = $created->isEmpty()
             ? 'Everyone selected already has this training. No records were added.'
-            : 'Added the training to '.$created->count().' '.($created->count() === 1 ? 'employee' : 'employees').'.';
+            : 'Added the training to **'.$created->count().'** '.($created->count() === 1 ? 'employee' : 'employees').'.';
 
         if ($created->isNotEmpty() && $skipped->isNotEmpty()) {
-            $message .= ' Skipped '.$skipped->count().' who already had it: '.$skipped->map(fn (Employee $employee) => $employee->user->name)->join(', ').'.';
+            $message .= ' Skipped **'.$skipped->count().'** who already had it: **'.$skipped->map(fn (Employee $employee) => $employee->user->name)->join(', ').'**.';
         }
 
         return back()->with($created->isEmpty() ? 'error' : 'status', $message);

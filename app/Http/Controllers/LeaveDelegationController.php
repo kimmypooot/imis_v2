@@ -50,7 +50,7 @@ class LeaveDelegationController extends Controller
             ['date_from' => $data['date_from'], 'date_to' => $data['date_to']],
         );
 
-        return back()->with('status', "{$delegation->delegate->name} can act on your leave approvals from {$delegation->date_from->format('M j')} to {$delegation->date_to->format('M j')}.");
+        return back()->with('status', "**{$delegation->delegate->name}** can act on your leave approvals from **{$delegation->date_from->format('M j')}** to **{$delegation->date_to->format('M j')}**.");
     }
 
     public function destroy(Request $request, ApprovalDelegation $delegation): RedirectResponse

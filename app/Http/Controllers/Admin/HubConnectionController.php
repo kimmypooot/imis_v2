@@ -27,10 +27,10 @@ class HubConnectionController extends Controller
             'cleared_launch_urls' => $result['cleared_launch_urls'],
         ]);
 
-        $status = "{$application->name} is connected. Copy its settings into the system's .env.";
+        $status = "**{$application->name}** is connected. Copy its settings into the system's .env.";
 
         if ($result['cleared_launch_urls'] > 0) {
-            $status .= " {$result['cleared_launch_urls']} role launch URL(s) on other hosts were cleared.";
+            $status .= " **{$result['cleared_launch_urls']}** role launch URL(s) on other hosts were cleared.";
         }
 
         return back()
@@ -46,8 +46,8 @@ class HubConnectionController extends Controller
         $this->audit()->record(AuditEvent::ApplicationHubDisconnected, "Disconnected system {$application->name} from the IMIS hub", $application);
 
         $status = $this->hub->listedInConfig($application)
-            ? "{$application->name} is disconnected here, but SSO_HUB_HOSTS still lists its host, so launches still sign people in."
-            : "{$application->name} is disconnected. Launches no longer sign people in.";
+            ? "**{$application->name}** is disconnected here, but SSO_HUB_HOSTS still lists its host, so launches still sign people in."
+            : "**{$application->name}** is disconnected. Launches no longer sign people in.";
 
         return back()->with('status', $status);
     }

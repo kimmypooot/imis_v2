@@ -66,7 +66,7 @@ class WorkScheduleController extends Controller
         $schedule = WorkSchedule::query()->create($this->validated($request));
         $this->audit()->record(AuditEvent::WorkScheduleSaved, "Added the work schedule {$schedule->name}", null, ['schedule' => $schedule->name]);
 
-        return back()->with('status', "Added {$schedule->name}.");
+        return back()->with('status', "Added **{$schedule->name}**.");
     }
 
     public function update(Request $request, WorkSchedule $schedule): RedirectResponse
@@ -76,7 +76,7 @@ class WorkScheduleController extends Controller
         $schedule->update($this->validated($request, $schedule));
         $this->audit()->recordChanges(AuditEvent::WorkScheduleSaved, "Changed the work schedule {$schedule->name}", $schedule, ['schedule' => $schedule->name]);
 
-        return back()->with('status', "Saved {$schedule->name}.");
+        return back()->with('status', "Saved **{$schedule->name}**.");
     }
 
     public function assign(Request $request, WorkSchedules $schedules): RedirectResponse
@@ -100,7 +100,7 @@ class WorkScheduleController extends Controller
             'valid_to' => $assignment->valid_to?->toDateString(),
         ]);
 
-        return back()->with('status', "{$employee->user->name} now follows {$schedule->name}.");
+        return back()->with('status', "**{$employee->user->name}** now follows **{$schedule->name}**.");
     }
 
     /** Applies one schedule to many employees at once (an update, not a pile of overlap errors). */
@@ -131,16 +131,16 @@ class WorkScheduleController extends Controller
             'employees' => $employees->map(fn (Employee $employee) => $employee->user->name)->values()->all(),
         ]);
 
-        $message = "{$schedule->name} now applies to {$result['assigned']} ".($result['assigned'] === 1 ? 'employee' : 'employees')
-            .($result['replaced'] > 0 ? " ({$result['replaced']} earlier assignment(s) ended the day before)" : '').'.';
+        $message = "**{$schedule->name}** now applies to **{$result['assigned']}** ".($result['assigned'] === 1 ? 'employee' : 'employees')
+            .($result['replaced'] > 0 ? " (**{$result['replaced']}** earlier assignment(s) ended the day before)" : '').'.';
 
         if ($result['skipped'] === []) {
             return back()->with('status', $message);
         }
 
-        $names = collect($result['skipped'])->take(5)->map(fn (array $row) => "{$row['name']} {$row['reason']}")->implode('; ');
-        $more = count($result['skipped']) > 5 ? ' and '.(count($result['skipped']) - 5).' more' : '';
-        $skipped = 'Skipped '.count($result['skipped']).": {$names}{$more}.";
+        $names = collect($result['skipped'])->take(5)->map(fn (array $row) => "**{$row['name']}** {$row['reason']}")->implode('; ');
+        $more = count($result['skipped']) > 5 ? ' and **'.(count($result['skipped']) - 5).'** more' : '';
+        $skipped = 'Skipped **'.count($result['skipped'])."**: {$names}{$more}.";
 
         return $result['assigned'] > 0 ? back()->with('status', $message)->with('error', $skipped) : back()->with('error', $skipped);
     }
@@ -209,12 +209,12 @@ class WorkScheduleController extends Controller
             'skipped' => count($skipped),
         ]);
 
-        $message = "Ended {$done} ".($done === 1 ? 'assignment' : 'assignments')." on {$to->toFormattedDateString()}.";
+        $message = "Ended **{$done}** ".($done === 1 ? 'assignment' : 'assignments')." on **{$to->toFormattedDateString()}**.";
         if ($skipped === []) {
             return back()->with('status', $message);
         }
 
-        $note = 'Skipped '.count($skipped).': '.implode('; ', array_slice($skipped, 0, 5)).(count($skipped) > 5 ? ' and '.(count($skipped) - 5).' more' : '').'.';
+        $note = 'Skipped **'.count($skipped).'**: '.implode('; ', array_slice($skipped, 0, 5)).(count($skipped) > 5 ? ' and **'.(count($skipped) - 5).'** more' : '').'.';
 
         return $done > 0 ? back()->with('status', $message)->with('error', $note) : back()->with('error', $note);
     }
@@ -240,7 +240,7 @@ class WorkScheduleController extends Controller
             'assignments' => $assignments->map(fn (EmployeeWorkSchedule $assignment) => "{$assignment->employee->user->name}: {$assignment->schedule->name} from {$assignment->valid_from->toDateString()}")->values()->all(),
         ]);
 
-        return back()->with('status', "Removed {$assignments->count()} ".($assignments->count() === 1 ? 'assignment' : 'assignments').'.');
+        return back()->with('status', "Removed **{$assignments->count()}** ".($assignments->count() === 1 ? 'assignment' : 'assignments').'.');
     }
 
     /**

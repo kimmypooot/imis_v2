@@ -70,6 +70,6 @@ class FeedbackController extends Controller
 
         $notifier->received($feedback);
 
-        return back()->with('status', 'Thank you. Your '.$feedback->type->value.' was sent.');
+        return back()->with('status', 'Thank you. Your **'.$feedback->type->value.'** was sent.');
     }
 }

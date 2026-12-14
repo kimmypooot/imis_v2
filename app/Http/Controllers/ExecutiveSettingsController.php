@@ -65,7 +65,7 @@ class ExecutiveSettingsController extends Controller
             ['feed_url' => $url],
         );
 
-        return back()->with('status', $url ? "Summary feed saved for {$application->name}." : "{$application->name} disconnected.");
+        return back()->with('status', $url ? "Summary feed saved for **{$application->name}**." : "**{$application->name}** disconnected.");
     }
 
     /**
@@ -84,7 +84,7 @@ class ExecutiveSettingsController extends Controller
 
         return back()
             ->with('feed_key', ['application_id' => $application->id, 'name' => $application->name, 'key' => $key])
-            ->with('status', "New key for {$application->name}. Copy it now: it won't be shown again.");
+            ->with('status', "New key for **{$application->name}**. Copy it now: it won't be shown again.");
     }
 
     public function saveTarget(SaveTargetRequest $request): RedirectResponse
@@ -123,7 +123,7 @@ class ExecutiveSettingsController extends Controller
 
         return back()->with('status', $failed->isEmpty()
             ? 'Figures collected from every source.'
-            : "Figures collected; {$failed->count()} of {$snapshots->count()} sources failed (see their status).");
+            : "Figures collected; **{$failed->count()}** of **{$snapshots->count()}** sources failed (see their status).");
     }
 
     /**

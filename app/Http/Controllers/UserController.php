@@ -160,7 +160,7 @@ class UserController extends Controller
 
         $admin = $this->describeOfficeAdmin($office);
 
-        return back()->with('status', "{$user->name} was added. A link to set their password was emailed to {$user->email}.{$admin}");
+        return back()->with('status', "**{$user->name}** was added. A link to set their password was emailed to **{$user->email}**.{$admin}");
     }
 
     public function show(Request $request, User $user): Response
@@ -233,7 +233,7 @@ class UserController extends Controller
         $this->audit()->recordChanges(AuditEvent::UserUpdated, "Updated user {$user->name}", $user);
         $admin = $this->syncOfficeAdmin($user);
 
-        return back()->with('status', "{$user->name}'s account was saved.{$admin}");
+        return back()->with('status', "**{$user->name}**'s account was saved.{$admin}");
     }
 
     public function updatePhoto(UpdateUserPhotoRequest $request, User $user, ProfilePhotos $photos): RedirectResponse
@@ -272,12 +272,12 @@ class UserController extends Controller
         if ($user->status === UserStatus::Inactive) {
             $ended = app(AccountLifecycle::class)->ended($user);
 
-            return back()->with('status', "{$user->name} was deactivated".($ended ? " and signed out of {$ended} ".Str::plural('session', $ended) : '').'.');
+            return back()->with('status', "**{$user->name}** was deactivated".($ended ? " and signed out of **{$ended}** ".Str::plural('session', $ended) : '').'.');
         }
 
         $this->syncOfficeAdmin($user);
 
-        return back()->with('status', "{$user->name} was ".Str::lower($verb).'.');
+        return back()->with('status', "**{$user->name}** was ".Str::lower($verb).'.');
     }
 
     /**
@@ -318,7 +318,7 @@ class UserController extends Controller
             $changed++;
         }
 
-        $message = "{$changed} ".Str::plural('account', $changed).' '.Str::lower($this->activationVerb($status)).'.';
+        $message = "**{$changed}** ".Str::plural('account', $changed).' '.Str::lower($this->activationVerb($status)).'.';
 
         if ($skipped !== []) {
             return back()->with('error', $message.' Skipped: '.implode(', ', $skipped).'.');
@@ -342,7 +342,7 @@ class UserController extends Controller
         // Super Administrator is the legacy "superadmin" role; pivot changes fire no model event.
         app(LegacyBridge::class)->queue($user->id);
 
-        return back()->with('status', "{$user->name}'s IMIS roles were saved.");
+        return back()->with('status', "**{$user->name}**'s IMIS roles were saved.");
     }
 
     /**
@@ -374,7 +374,7 @@ class UserController extends Controller
 
         $this->audit()->record(AuditEvent::AuthPasskeyRemoved, "Removed {$removed} passkey(s) of {$user->name}", $user, ['removed' => $removed]);
 
-        return back()->with('status', $removed ? "Removed {$removed} sign-in device(s)." : 'This person has no fingerprint sign-in devices.');
+        return back()->with('status', $removed ? "Removed **{$removed}** sign-in device(s)." : 'This person has no fingerprint sign-in devices.');
     }
 
     /**
@@ -397,7 +397,7 @@ class UserController extends Controller
 
         $this->audit()->record(AuditEvent::UserPasswordSet, "Set the password of {$user->name}", $user, ['must_change_password' => $mustChange]);
 
-        return back()->with('status', "{$user->name}'s password was set."
+        return back()->with('status', "**{$user->name}**'s password was set."
             .($mustChange ? ' They must choose a new one when they sign in.' : ''));
     }
 
@@ -493,9 +493,9 @@ class UserController extends Controller
     private function describeOfficeAdmin(array $counts): string
     {
         $parts = array_filter([
-            $counts['granted'] ? "granted admin in {$counts['granted']} ".Str::plural('system', $counts['granted']) : null,
-            $counts['raised'] ? "raised to admin in {$counts['raised']} ".Str::plural('system', $counts['raised']) : null,
-            $counts['removed'] ? "designation access removed from {$counts['removed']} ".Str::plural('system', $counts['removed']) : null,
+            $counts['granted'] ? "granted admin in **{$counts['granted']}** ".Str::plural('system', $counts['granted']) : null,
+            $counts['raised'] ? "raised to admin in **{$counts['raised']}** ".Str::plural('system', $counts['raised']) : null,
+            $counts['removed'] ? "designation access removed from **{$counts['removed']}** ".Str::plural('system', $counts['removed']) : null,
         ]);
 
         return $parts ? ' Office systems: '.implode('; ', $parts).'.' : '';

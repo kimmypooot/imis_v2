@@ -92,7 +92,7 @@ class EmployeeDtrController extends Controller
             'remark' => $adjustment->remark,
         ]);
 
-        return back()->with('status', "Saved the adjustment for {$adjustment->date->format('M j')}.");
+        return back()->with('status', "Saved the adjustment for **{$adjustment->date->format('M j')}**.");
     }
 
     /**
@@ -125,7 +125,7 @@ class EmployeeDtrController extends Controller
             'reason' => rtrim($signature->unlock_reason, '.').'.',
         ]), url: '/my/dtr?month='.$from->format('Y-m')));
 
-        return back()->with('status', "Unlocked {$employee->user->name}'s DTR for {$period}. They can correct it and generate it again.");
+        return back()->with('status', "Unlocked **{$employee->user->name}**'s DTR for **{$period}**. They can correct it and generate it again.");
     }
 
     public function destroy(Employee $employee, DtrAdjustment $adjustment, DtrAdjustments $adjustments): RedirectResponse

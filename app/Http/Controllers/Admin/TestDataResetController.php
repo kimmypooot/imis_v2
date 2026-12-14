@@ -61,6 +61,6 @@ class TestDataResetController extends Controller
             'backup' => $backup['name'],
         ]);
 
-        return back()->with('status', "Test data deleted: {$total} rows and {$result['files']} files. A backup was taken first ({$backup['name']}).");
+        return back()->with('status', "Test data deleted: **{$total}** rows and **{$result['files']}** files. A backup was taken first (**{$backup['name']}**).");
     }
 }

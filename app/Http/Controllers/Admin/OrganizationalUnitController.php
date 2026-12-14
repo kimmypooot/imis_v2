@@ -65,7 +65,7 @@ class OrganizationalUnitController extends Controller
 
         $this->audit()->record(AuditEvent::OrganizationalUnitCreated, "Created organizational unit {$unit->name}", $unit);
 
-        return back()->with('status', "{$unit->name} was added.");
+        return back()->with('status', "**{$unit->name}** was added.");
     }
 
     public function update(UpdateOrganizationalUnitRequest $request, OrganizationalUnit $organizationalUnit): RedirectResponse
@@ -78,7 +78,7 @@ class OrganizationalUnitController extends Controller
             $organizationalUnit,
         );
 
-        return back()->with('status', "{$organizationalUnit->name} was saved.");
+        return back()->with('status', "**{$organizationalUnit->name}** was saved.");
     }
 
     public function updateStatus(
@@ -93,7 +93,7 @@ class OrganizationalUnitController extends Controller
             $organizationalUnit,
         );
 
-        return back()->with('status', "{$organizationalUnit->name} was ".strtolower($this->activationVerb($organizationalUnit->status)).'.');
+        return back()->with('status', "**{$organizationalUnit->name}** was ".strtolower($this->activationVerb($organizationalUnit->status)).'.');
     }
 
     /**

@@ -55,7 +55,7 @@ class SalaryScheduleController extends Controller
 
         $this->audit()->record(AuditEvent::SalaryScheduleSaved, "Created {$schedule->label}", $schedule, ['cells' => $cells]);
 
-        return to_route('admin.hr.salary-schedules.index', ['schedule' => $schedule->id])->with('status', "{$schedule->name} was added with {$cells} amounts.");
+        return to_route('admin.hr.salary-schedules.index', ['schedule' => $schedule->id])->with('status', "**{$schedule->name}** was added with **{$cells}** amounts.");
     }
 
     public function update(Request $request, SalarySchedule $schedule, SalarySchedules $schedules): RedirectResponse
@@ -66,7 +66,7 @@ class SalaryScheduleController extends Controller
 
         $this->audit()->record(AuditEvent::SalaryScheduleSaved, "Updated {$schedule->label}", $schedule, ['cells' => $cells]);
 
-        return back()->with('status', "{$schedule->name} was saved ({$cells} amounts).");
+        return back()->with('status', "**{$schedule->name}** was saved (**{$cells}** amounts).");
     }
 
     public function destroy(SalarySchedule $schedule): RedirectResponse
@@ -77,7 +77,7 @@ class SalaryScheduleController extends Controller
 
         $this->audit()->record(AuditEvent::SalaryScheduleDeleted, "Deleted {$schedule->label}", null, ['effective_date' => $schedule->effective_date->toDateString()]);
 
-        return to_route('admin.hr.salary-schedules.index')->with('status', "{$schedule->name} was deleted.");
+        return to_route('admin.hr.salary-schedules.index')->with('status', "**{$schedule->name}** was deleted.");
     }
 
     /**

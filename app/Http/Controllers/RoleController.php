@@ -40,7 +40,7 @@ class RoleController extends Controller
 
         $this->audit()->record(AuditEvent::RoleCreated, "Created role {$role->name}", $role);
 
-        return back()->with('status', "Role {$role->display_name} was added. Choose its permissions next.");
+        return back()->with('status', "Role **{$role->display_name}** was added. Choose its permissions next.");
     }
 
     public function update(UpdateRoleRequest $request, Role $role): RedirectResponse
@@ -49,7 +49,7 @@ class RoleController extends Controller
 
         $this->audit()->recordChanges(AuditEvent::RoleUpdated, "Updated role {$role->name}", $role);
 
-        return back()->with('status', "Role {$role->display_name} was saved.");
+        return back()->with('status', "Role **{$role->display_name}** was saved.");
     }
 
     public function assignPermissions(AssignPermissionsRequest $request, Role $role): RedirectResponse
@@ -64,6 +64,6 @@ class RoleController extends Controller
             $result,
         );
 
-        return back()->with('status', "Permissions of {$role->display_name} were saved.");
+        return back()->with('status', "Permissions of **{$role->display_name}** were saved.");
     }
 }

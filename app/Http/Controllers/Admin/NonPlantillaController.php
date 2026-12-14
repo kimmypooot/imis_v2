@@ -53,7 +53,7 @@ class NonPlantillaController extends Controller
 
         $nonPlantilla->record($employee, collect($data)->except('employee_id')->all());
 
-        return back()->with('status', "Contract of {$employee->user->name} recorded.");
+        return back()->with('status', "Contract of **{$employee->user->name}** recorded.");
     }
 
     public function update(Request $request, NonPlantillaContract $contract, NonPlantilla $nonPlantilla): RedirectResponse

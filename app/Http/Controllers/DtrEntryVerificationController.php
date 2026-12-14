@@ -41,6 +41,6 @@ class DtrEntryVerificationController extends Controller
 
         $count = $verification->verify($data['ids'], $request->user());
 
-        return back()->with('status', $count ? "Verified {$count} ".($count === 1 ? 'day' : 'days').'.' : 'Nothing to verify: those days are not yours to verify, or already verified.');
+        return back()->with('status', $count ? "Verified **{$count}** ".($count === 1 ? 'day' : 'days').'.' : 'Nothing to verify: those days are not yours to verify, or already verified.');
     }
 }

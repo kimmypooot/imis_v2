@@ -38,7 +38,7 @@ class ScheduledTaskController extends Controller
         $tasks->pause($this->known($tasks, $data['task']), $request->user(), $data['reason'] ?? null);
         $this->audit()->record(AuditEvent::ScheduledTaskPaused, "Paused the scheduled task {$data['task']}", null, ['task' => $data['task'], 'reason' => $data['reason'] ?? null]);
 
-        return back()->with('status', "Paused {$data['task']}. It won't run until you resume it.");
+        return back()->with('status', "Paused **{$data['task']}**. It won't run until you resume it.");
     }
 
     public function resume(Request $request, ScheduledTasks $tasks): RedirectResponse
@@ -49,7 +49,7 @@ class ScheduledTaskController extends Controller
         $tasks->resume($this->known($tasks, $data['task']));
         $this->audit()->record(AuditEvent::ScheduledTaskResumed, "Resumed the scheduled task {$data['task']}", null, ['task' => $data['task']]);
 
-        return back()->with('status', "Resumed {$data['task']}.");
+        return back()->with('status', "Resumed **{$data['task']}**.");
     }
 
     public function run(Request $request, ScheduledTasks $tasks): RedirectResponse

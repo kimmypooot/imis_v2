@@ -140,7 +140,7 @@ class HeadOfOfficeDesignationTest extends TestCase
         $inactive->user->forceFill(['status' => UserStatus::Inactive])->save();
         $leyte = $this->staffOf($this->leyte);
 
-        $this->designate()->assertSessionHas('status', 'Designation recorded. They are now the immediate supervisor of 2 staff of SFO.');
+        $this->designate()->assertSessionHas('status', '**Designation** recorded. They are now the immediate supervisor of **2** staff of **SFO**.');
 
         $this->assertSame($this->director->id, $staff->fresh()->immediate_supervisor_id);
         $this->assertSame($this->director->id, $other->fresh()->immediate_supervisor_id);
@@ -159,7 +159,7 @@ class HeadOfOfficeDesignationTest extends TestCase
     {
         $staff = $this->staffOf($this->samar);
 
-        $this->designate(['hand_over_supervision' => false])->assertSessionHas('status', 'Designation recorded.');
+        $this->designate(['hand_over_supervision' => false])->assertSessionHas('status', '**Designation** recorded.');
 
         $this->assertSame($this->previousSupervisor->id, $staff->fresh()->immediate_supervisor_id);
     }
@@ -195,7 +195,7 @@ class HeadOfOfficeDesignationTest extends TestCase
         $this->flushSession();
         $entry = EmployeeAssignment::query()->sole();
         $this->actingAs($this->hr())->put($this->url()."/{$entry->id}", $this->designation(['end_date' => '2027-02-28']))
-            ->assertSessionHas('status', 'Designation saved. Previous immediate supervisors given back to 1 staff member of SFO. 1 staff member kept the supervisor HR set since.');
+            ->assertSessionHas('status', '**Designation** saved. Previous immediate supervisors given back to **1** staff member of **SFO**. **1** staff member kept the supervisor HR set since.');
 
         $this->assertSame($this->previousSupervisor->id, $staff->fresh()->immediate_supervisor_id);
         $this->assertSame($newSupervisor->id, $changed->fresh()->immediate_supervisor_id);
@@ -232,7 +232,7 @@ class HeadOfOfficeDesignationTest extends TestCase
 
         $entry = EmployeeAssignment::query()->sole();
         $this->actingAs($this->hr())->delete($this->url()."/{$entry->id}")
-            ->assertSessionHas('status', 'Designation removed. Previous immediate supervisors given back to 1 staff member of SFO.');
+            ->assertSessionHas('status', '**Designation** removed. Previous immediate supervisors given back to **1** staff member of **SFO**.');
 
         $this->assertSame($this->previousSupervisor->id, $staff->fresh()->immediate_supervisor_id);
     }

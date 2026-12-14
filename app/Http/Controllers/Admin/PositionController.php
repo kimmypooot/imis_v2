@@ -51,7 +51,7 @@ class PositionController extends Controller
 
         $this->audit()->record(AuditEvent::PositionCreated, "Created {$position->label}", $position, ['items_adjusted' => $adjusted]);
 
-        return back()->with('status', "{$position->title} was added".$this->adjustedNote($adjusted).'.');
+        return back()->with('status', "**{$position->title}** was added".$this->adjustedNote($adjusted).'.');
     }
 
     public function update(Request $request, Position $position, Positions $positions): RedirectResponse
@@ -67,7 +67,7 @@ class PositionController extends Controller
             'items_adjusted' => $adjusted,
         ]);
 
-        return back()->with('status', "{$position->title} was saved".$this->adjustedNote($adjusted).'.');
+        return back()->with('status', "**{$position->title}** was saved".$this->adjustedNote($adjusted).'.');
     }
 
     public function destroy(Position $position, Positions $positions): RedirectResponse
@@ -75,13 +75,13 @@ class PositionController extends Controller
         $this->authorize('manage', PlantillaItem::class);
 
         if (! $positions->canDelete($position)) {
-            return back()->with('error', "{$position->title} is used by plantilla items, so it can't be deleted.");
+            return back()->with('error', "**{$position->title}** is used by plantilla items, so it can't be deleted.");
         }
 
         $position->delete();
         $this->audit()->record(AuditEvent::PositionDeleted, "Deleted {$position->label}", $position);
 
-        return back()->with('status', "{$position->title} was deleted.");
+        return back()->with('status', "**{$position->title}** was deleted.");
     }
 
     /**
@@ -99,13 +99,13 @@ class PositionController extends Controller
         }
 
         return back()->with('status', $added
-            ? 'Added '.count($added).' '.str('position')->plural(count($added)).'. Enter their salary grades.'
+            ? 'Added **'.count($added).'** '.str('position')->plural(count($added)).'. Enter their salary grades.'
             : 'Every title on staff accounts is already on the list.');
     }
 
     private function adjustedNote(int $adjusted): string
     {
-        return $adjusted ? "; {$adjusted} plantilla ".str('item')->plural($adjusted).' adjusted' : '';
+        return $adjusted ? "; **{$adjusted}** plantilla ".str('item')->plural($adjusted).' adjusted' : '';
     }
 
     /**

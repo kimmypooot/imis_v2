@@ -156,8 +156,8 @@ class MyDtrController extends Controller
         }
 
         return back()->with('status', trim(
-            ($count ? "Saved {$count} ".($count === 1 ? 'day' : 'days').' as certified true and correct. ' : '')
-            .($result['removed'] ? "Took back {$result['removed']} of your entries. " : '')
+            ($count ? "Saved **{$count}** ".($count === 1 ? 'day' : 'days').' as certified true and correct. ' : '')
+            .($result['removed'] ? "Took back **{$result['removed']}** of your entries. " : '')
             .'Generate the DTR once your entries are complete.'
         ));
     }
@@ -223,7 +223,7 @@ class MyDtrController extends Controller
             ['from' => $from->toDateString(), 'to' => $to->toDateString(), 'previous' => $result['from']?->name, 'signatory' => $result['to']?->name],
         );
 
-        return back()->with('status', ($result['to'] ? "{$result['to']->name} will verify your DTR for {$period}." : "The office head will verify your DTR for {$period}.")
+        return back()->with('status', ($result['to'] ? "**{$result['to']->name}** will verify your DTR for **{$period}**." : "The office head will verify your DTR for **{$period}**.")
             .' If you had already signed this sheet, sign it again.');
     }
 

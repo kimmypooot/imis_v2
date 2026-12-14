@@ -110,8 +110,8 @@ class MyLeaveApplicationController extends Controller
         ]);
 
         return to_route('leave.applications.show', $application)->with('status', $applications->onPaper()
-            ? "Application {$application->reference_number} is ready. Print CS Form No. 6, have it signed, and submit it to HRD."
-            : "Application {$application->reference_number} was submitted.");
+            ? "Application **{$application->reference_number}** is ready. Print CS Form No. 6, have it signed, and submit it to HRD."
+            : "Application **{$application->reference_number}** was submitted.");
     }
 
     /** Correcting and resubmitting a returned application (a new round). */
@@ -123,7 +123,7 @@ class MyLeaveApplicationController extends Controller
         $applications->file($application->employee, $this->validated($request, $applications), $request->user(), $application);
         $this->audit()->record(AuditEvent::LeaveApplicationResubmitted, "Resubmitted {$application->label}", $application);
 
-        return to_route('leave.applications.show', $application)->with('status', "Application {$application->reference_number} was resubmitted.");
+        return to_route('leave.applications.show', $application)->with('status', "Application **{$application->reference_number}** was resubmitted.");
     }
 
     /** Asking HRD to cancel an approved leave from a date, with the reason. */
@@ -139,7 +139,7 @@ class MyLeaveApplicationController extends Controller
         $cancellation = $applications->requestCancellation($application, $request->user(), $data);
         $this->audit()->record(AuditEvent::LeaveCancellationRequested, "Asked to cancel {$application->label} from {$cancellation->effective_date->toDateString()}", $application, ['from' => $cancellation->effective_date->toDateString()]);
 
-        return back()->with('status', 'Your request to cancel '.$application->reference_number.' was sent to HRD. The leave stands until they approve it.');
+        return back()->with('status', 'Your request to cancel **'.$application->reference_number.'** was sent to HRD. The leave stands until they approve it.');
     }
 
     /** Taking back a cancellation request HRD have not decided yet. */
@@ -159,7 +159,7 @@ class MyLeaveApplicationController extends Controller
         $applications->cancel($application);
         $this->audit()->record(AuditEvent::LeaveApplicationCancelled, "Cancelled {$application->label}", $application);
 
-        return back()->with('status', "Application {$application->reference_number} was cancelled.");
+        return back()->with('status', "Application **{$application->reference_number}** was cancelled.");
     }
 
     /**

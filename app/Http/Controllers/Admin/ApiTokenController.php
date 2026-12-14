@@ -91,6 +91,6 @@ class ApiTokenController extends Controller
             ['integration' => $apiToken->integration->value],
         );
 
-        return back()->with('status', "Token \"{$apiToken->name}\" was revoked.");
+        return back()->with('status', "Token \"**{$apiToken->name}**\" was revoked.");
     }
 }

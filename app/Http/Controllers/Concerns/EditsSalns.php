@@ -76,7 +76,7 @@ trait EditsSalns
             return back()->withErrors(['saln' => $e->getMessage()]);
         }
 
-        return redirect($redirectTo)->with('status', "Printout {$version->printedReference()} is ready. Print it, sign it, and hand the hard copy to HRD.");
+        return redirect($redirectTo)->with('status', "Printout **{$version->printedReference()}** is ready. Print it, sign it, and hand the hard copy to HRD.");
     }
 
     protected function fileScan(Request $request, Saln $saln, SalnFilings $filings): RedirectResponse
@@ -91,6 +91,6 @@ trait EditsSalns
             return back()->withErrors(['file' => $e->getMessage()]);
         }
 
-        return back()->with('status', "The signed SALN {$saln->reference()} is filed in the 201 File.");
+        return back()->with('status', "The signed SALN **{$saln->reference()}** is filed in the 201 File.");
     }
 }

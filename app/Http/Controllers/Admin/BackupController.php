@@ -90,7 +90,7 @@ class BackupController extends Controller
             'file' => $backup['name'], 'size' => $backup['size'], 'pruned' => $pruned,
         ]);
 
-        return back()->with('status', "Backup saved ({$backup['name']}).");
+        return back()->with('status', "Backup saved (**{$backup['name']}**).");
     }
 
     public function downloadStored(Request $request, BackupStore $store, string $backup): BinaryFileResponse

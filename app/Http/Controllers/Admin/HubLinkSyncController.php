@@ -51,9 +51,9 @@ class HubLinkSyncController extends Controller
         $result = $this->runCheck($request, $application, $sync);
 
         return back()->with('status', match ($result['status']) {
-            'unavailable' => "{$application->name}: {$result['error']}",
-            'up_to_date' => "{$application->name} is up to date.",
-            default => "{$application->name}: {$result['to_change']} to fix.",
+            'unavailable' => "**{$application->name}**: **{$result['error']}**",
+            'up_to_date' => "**{$application->name}** is up to date.",
+            default => "**{$application->name}**: **{$result['to_change']}** to fix.",
         });
     }
 
@@ -67,7 +67,7 @@ class HubLinkSyncController extends Controller
         $counts = $results->countBy();
 
         return back()->with('status', sprintf(
-            'Checked %d %s: %d up to date, %d to fix, %d could not be opened.',
+            'Checked **%d** %s: **%d** up to date, **%d** to fix, **%d** could not be opened.',
             $results->count(),
             str('system')->plural($results->count()),
             $counts['up_to_date'] ?? 0,
@@ -83,13 +83,13 @@ class HubLinkSyncController extends Controller
         try {
             $run = $sync->apply($application, $request->user());
         } catch (HubDatabaseUnavailable $e) {
-            return back()->with('error', "{$application->name}: {$e->getMessage()}");
+            return back()->with('error', "**{$application->name}**: {$e->getMessage()}");
         }
 
         // Show the state after the sync rather than the stale preview.
         $this->runCheck($request, $application, $sync);
 
-        $message = "{$application->name}: {$run->changed} changed, {$run->cleared} cleared, {$run->roles_changed} ".str('role')->plural($run->roles_changed).' changed.';
+        $message = "**{$application->name}**: **{$run->changed}** changed, **{$run->cleared}** cleared, **{$run->roles_changed}** ".str('role')->plural($run->roles_changed).' changed.';
 
         return $run->outcome === 'done'
             ? back()->with('status', $message)
@@ -107,8 +107,8 @@ class HubLinkSyncController extends Controller
         Cache::forget($this->cacheKey($request, $application));
 
         return back()->with('status', $application->database_name
-            ? "{$application->name} now uses {$application->database_name}. Check it to see its links."
-            : "{$application->name} no longer has a database set.");
+            ? "**{$application->name}** now uses **{$application->database_name}**. Check it to see its links."
+            : "**{$application->name}** no longer has a database set.");
     }
 
     /** The old and new values a sync wrote, to undo it by hand if needed. */
@@ -140,7 +140,7 @@ class HubLinkSyncController extends Controller
         $override = HubLinkNameOverride::create($data);
         $this->audit()->record(AuditEvent::HubLinkOverrideChanged, "Added hub link override {$override->name} → {$override->username}", $override);
 
-        return back()->with('status', "{$override->name} now links to {$override->username}.");
+        return back()->with('status', "**{$override->name}** now links to **{$override->username}**.");
     }
 
     public function destroyOverride(HubLinkNameOverride $override): RedirectResponse
@@ -150,7 +150,7 @@ class HubLinkSyncController extends Controller
         $override->delete();
         $this->audit()->record(AuditEvent::HubLinkOverrideChanged, "Removed hub link override {$override->name} → {$override->username}", $override);
 
-        return back()->with('status', "Removed the override for {$override->name}.");
+        return back()->with('status', "Removed the override for **{$override->name}**.");
     }
 
     /**

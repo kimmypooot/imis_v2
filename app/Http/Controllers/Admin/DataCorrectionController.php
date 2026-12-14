@@ -35,6 +35,6 @@ class DataCorrectionController extends Controller
         $corrections->decide($correction, $request->user(), $data['decision'] === 'approved', $data['remarks'] ?? null);
         $this->audit()->record(AuditEvent::DataCorrectionDecided, ucfirst($data['decision'])." {$correction->label}", $correction, ['decision' => $data['decision'], 'field' => $correction->field]);
 
-        return back()->with('status', ucfirst($data['decision'])." {$correction->reference_number}.");
+        return back()->with('status', ucfirst($data['decision'])." **{$correction->reference_number}**.");
     }
 }

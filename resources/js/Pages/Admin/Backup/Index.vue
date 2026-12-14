@@ -52,7 +52,7 @@ const fetchFile = async (url, password, fallbackName) => {
     const link = Object.assign(document.createElement('a'), { href: URL.createObjectURL(await response.blob()), download: name });
     link.click();
     URL.revokeObjectURL(link.href);
-    toast.success(`Backup downloaded (${name}). Store it somewhere safe — it contains every record in IMIS.`);
+    toast.success(`Backup downloaded (**${name}**). Store it somewhere safe — it contains every record in IMIS.`);
 
     return null;
 };

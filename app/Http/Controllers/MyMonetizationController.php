@@ -44,7 +44,7 @@ class MyMonetizationController extends Controller
         $item = $monetizations->requestPartial($employee, (float) $data['days'], $data['remarks'] ?? null, $request->user(), $data['reason'] ?? null);
         $this->audit()->record(AuditEvent::LeaveMonetizationRequested, "Requested {$item->label}", $item, ['days' => (float) $item->vl_days]);
 
-        return back()->with('status', "Request {$item->reference_number} was filed with HR.");
+        return back()->with('status', "Request **{$item->reference_number}** was filed with HR.");
     }
 
     public function cancel(Request $request, LeaveMonetization $monetization, LeaveMonetizations $monetizations): RedirectResponse
@@ -54,7 +54,7 @@ class MyMonetizationController extends Controller
         $monetizations->cancel($monetization);
         $this->audit()->record(AuditEvent::LeaveMonetizationCancelled, "Cancelled {$monetization->label}", $monetization);
 
-        return back()->with('status', "Request {$monetization->reference_number} was cancelled.");
+        return back()->with('status', "Request **{$monetization->reference_number}** was cancelled.");
     }
 
     private function employee(Request $request): Employee

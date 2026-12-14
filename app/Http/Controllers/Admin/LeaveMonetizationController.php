@@ -59,7 +59,7 @@ class LeaveMonetizationController extends Controller
         $item->forceFill(['clearance_on_file' => true])->save();
         $this->audit()->record(AuditEvent::LeaveMonetizationRequested, "Filed {$item->label}", $item, ['vl' => (float) $item->vl_days, 'sl' => (float) $item->sl_days]);
 
-        return back()->with('status', "Terminal leave {$item->reference_number} was filed.");
+        return back()->with('status', "Terminal leave **{$item->reference_number}** was filed.");
     }
 
     public function decide(Request $request, LeaveMonetization $monetization, LeaveMonetizations $monetizations): RedirectResponse
@@ -79,7 +79,7 @@ class LeaveMonetizationController extends Controller
             'remarks_note' => ! empty($data['remarks']) ? "Remarks: {$data['remarks']}" : '',
         ]), url: '/my/leave/monetization'));
 
-        return back()->with('status', "{$monetization->reference_number} was {$data['decision']}.");
+        return back()->with('status', "**{$monetization->reference_number}** was **{$data['decision']}**.");
     }
 
     public function release(Request $request, LeaveMonetization $monetization, LeaveMonetizations $monetizations): RedirectResponse
@@ -89,6 +89,6 @@ class LeaveMonetizationController extends Controller
         $monetizations->markReleased($monetization);
         $this->audit()->record(AuditEvent::LeaveMonetizationReleased, "Marked {$monetization->label} released", $monetization);
 
-        return back()->with('status', "{$monetization->reference_number} was marked released.");
+        return back()->with('status', "**{$monetization->reference_number}** was marked released.");
     }
 }

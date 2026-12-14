@@ -44,7 +44,7 @@ class LeaveTypeController extends Controller
         $type = LeaveType::query()->create($this->validated($request));
         $this->audit()->record(AuditEvent::LeaveTypeSaved, "Created {$type->label}", $type);
 
-        return back()->with('status', "{$type->name} was added.");
+        return back()->with('status', "**{$type->name}** was added.");
     }
 
     public function update(Request $request, LeaveType $type): RedirectResponse
@@ -54,7 +54,7 @@ class LeaveTypeController extends Controller
         $type->fill($this->validated($request, $type))->save();
         $this->audit()->recordChanges(AuditEvent::LeaveTypeSaved, "Updated {$type->label}", $type);
 
-        return back()->with('status', "{$type->name} was saved.");
+        return back()->with('status', "**{$type->name}** was saved.");
     }
 
     /**

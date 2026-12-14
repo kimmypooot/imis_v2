@@ -80,7 +80,7 @@ class EmployeeLeaveController extends Controller
             'kind' => $entry->kind->value, 'type' => $entry->leaveType->code, 'amount' => (float) $entry->amount,
         ]);
 
-        return back()->with('status', "{$entry->kind->label()} posted.");
+        return back()->with('status', "**{$entry->kind->label()}** posted.");
     }
 
     public function storeCto(Request $request, Employee $employee, CtoCertificates $certificates): RedirectResponse

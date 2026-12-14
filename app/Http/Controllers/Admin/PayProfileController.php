@@ -90,7 +90,7 @@ class PayProfileController extends Controller
         $item = $profiles->saveItem($employee, null, $request->validate($profiles->itemRules()));
         $this->audit()->record(AuditEvent::PayItemSaved, "Added {$item->label}", $employee, ['component' => $item->component->code]);
 
-        return back()->with('status', "{$item->component->name} added to the pay profile.");
+        return back()->with('status', "**{$item->component->name}** added to the pay profile.");
     }
 
     public function updateItem(Request $request, Employee $employee, EmployeePayItem $payItem, PayProfiles $profiles): RedirectResponse
@@ -100,7 +100,7 @@ class PayProfileController extends Controller
         $profiles->saveItem($employee, $payItem, $request->validate($profiles->itemRules()));
         $this->audit()->record(AuditEvent::PayItemSaved, "Updated {$payItem->label}", $employee, ['component' => $payItem->component->code]);
 
-        return back()->with('status', "{$payItem->component->name} updated.");
+        return back()->with('status', "**{$payItem->component->name}** updated.");
     }
 
     public function destroyItem(Employee $employee, EmployeePayItem $payItem): RedirectResponse
@@ -110,7 +110,7 @@ class PayProfileController extends Controller
         $this->audit()->record(AuditEvent::PayItemDeleted, "Removed {$payItem->label}", $employee, ['component' => $payItem->component->code]);
         $payItem->delete();
 
-        return back()->with('status', "{$payItem->component->name} removed from the pay profile.");
+        return back()->with('status', "**{$payItem->component->name}** removed from the pay profile.");
     }
 
     public function storeLoan(Request $request, Employee $employee, PayProfiles $profiles, DeductionNotices $notices): RedirectResponse
@@ -121,7 +121,7 @@ class PayProfileController extends Controller
         $this->audit()->record(AuditEvent::LoanSaved, "Added {$loan->label}", $loan);
         $notices->assigned($loan);
 
-        return back()->with('status', "{$loan->component->name} added.");
+        return back()->with('status', "**{$loan->component->name}** added.");
     }
 
     public function updateLoan(Request $request, Employee $employee, EmployeeLoan $loan, PayProfiles $profiles, DeductionNotices $notices): RedirectResponse
@@ -136,7 +136,7 @@ class PayProfileController extends Controller
             $notices->amountChanged($loan);
         }
 
-        return back()->with('status', "{$loan->component->name} updated.");
+        return back()->with('status', "**{$loan->component->name}** updated.");
     }
 
     public function stopLoan(Request $request, Employee $employee, EmployeeLoan $loan, PayProfiles $profiles, DeductionNotices $notices): RedirectResponse
@@ -148,7 +148,7 @@ class PayProfileController extends Controller
         $this->audit()->record(AuditEvent::LoanStopped, "Suspended {$loan->label}", $loan, ['reason' => $data['reason'] ?? null]);
         $notices->suspended($loan);
 
-        return back()->with('status', "{$loan->component->name} stopped: no more deductions after {$data['stopped_on']}.");
+        return back()->with('status', "**{$loan->component->name}** stopped: no more deductions after **{$data['stopped_on']}**.");
     }
 
     public function resumeLoan(Employee $employee, EmployeeLoan $loan, PayProfiles $profiles, DeductionNotices $notices): RedirectResponse
@@ -159,7 +159,7 @@ class PayProfileController extends Controller
         $this->audit()->record(AuditEvent::LoanResumed, "Resumed {$loan->label}", $loan);
         $notices->resumed($loan);
 
-        return back()->with('status', "{$loan->component->name} resumed.");
+        return back()->with('status', "**{$loan->component->name}** resumed.");
     }
 
     public function cancelLoan(Request $request, Employee $employee, EmployeeLoan $loan, PayProfiles $profiles, DeductionNotices $notices): RedirectResponse
@@ -171,7 +171,7 @@ class PayProfileController extends Controller
         $this->audit()->record(AuditEvent::LoanCancelled, "Cancelled {$loan->label}: {$data['reason']}", $loan, ['reason' => $data['reason']]);
         $notices->cancelled($loan);
 
-        return back()->with('status', "{$loan->component->name} cancelled: nothing more will be deducted.");
+        return back()->with('status', "**{$loan->component->name}** cancelled: nothing more will be deducted.");
     }
 
     /** Marks one installment as actually paid (or, with `paid` false, clears it). */

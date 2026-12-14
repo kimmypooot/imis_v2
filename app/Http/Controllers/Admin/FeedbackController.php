@@ -156,6 +156,6 @@ class FeedbackController extends Controller
             $notifier->resolved($feedback);
         }
 
-        return back()->with('status', "Marked as {$status->label()}.");
+        return back()->with('status', "Marked as **{$status->label()}**.");
     }
 }

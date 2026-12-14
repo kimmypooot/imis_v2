@@ -74,7 +74,7 @@ class PlantillaSheetTest extends TestCase
             ->where('rows.0.changes', fn ($changes) => collect($changes)->pluck('to')->all() === ['ATY5-1', '22', 'CSC Field Office - Samar', '2', 'Permanent', 'Original', '2019-03-01']));
 
         $this->actingAs($this->hr)->post('/admin/hr/plantilla-sheet/apply')
-            ->assertRedirect('/admin/hr/plantilla')->assertSessionHas('status', 'Updated 1 item from the spreadsheet.');
+            ->assertRedirect('/admin/hr/plantilla')->assertSessionHas('status', 'Updated **1** item from the spreadsheet.');
 
         $item->refresh();
         $this->assertSame('ATY5-1', $item->item_number);
@@ -126,7 +126,7 @@ class PlantillaSheetTest extends TestCase
                 && str_contains($errors[1], 'No office called "Nowhere"')
                 && str_contains($errors[2], 'between 1950 and today')));
 
-        $this->actingAs($this->hr)->post('/admin/hr/plantilla-sheet/apply')->assertSessionHas('status', 'Updated 1 item from the spreadsheet. 7 rows had errors and were skipped.');
+        $this->actingAs($this->hr)->post('/admin/hr/plantilla-sheet/apply')->assertSessionHas('status', 'Updated **1** item from the spreadsheet. **7** rows had errors and were skipped.');
         $this->assertSame('ATY5-1', $good->fresh()->item_number);
         // A blank cell leaves the value as it was.
         $this->assertSame($this->hrd->id, $good->fresh()->organizational_unit_id);

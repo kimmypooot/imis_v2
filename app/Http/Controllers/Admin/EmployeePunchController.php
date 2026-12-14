@@ -47,7 +47,7 @@ class EmployeePunchController extends Controller
             'punch_id' => $punch->id, 'punched_at' => $punch->punched_at->toDateTimeString(), 'reason' => $punch->reason,
         ]);
 
-        return back()->with('status', "Added the {$punch->punched_at->format('g:i A')} punch.");
+        return back()->with('status', "Added the **{$punch->punched_at->format('g:i A')}** punch.");
     }
 
     public function void(Request $request, Employee $employee, BiometricPunch $punch, PunchEditor $editor): RedirectResponse

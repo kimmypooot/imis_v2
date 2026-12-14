@@ -25,7 +25,7 @@ class CompensationItemController extends Controller
         $item = $items->save(null, $request->validate($items->rules()));
         $this->audit()->record(AuditEvent::CompensationItemSaved, "Added the compensation item {$item->name}", $item, $items->present($item));
 
-        return back()->with('status', "{$item->name} was added.");
+        return back()->with('status', "**{$item->name}** was added.");
     }
 
     public function update(Request $request, CompensationItem $item, CompensationItems $items): RedirectResponse
@@ -35,7 +35,7 @@ class CompensationItemController extends Controller
         $items->save($item, $request->validate($items->rules()));
         $this->audit()->record(AuditEvent::CompensationItemSaved, "Changed the compensation item {$item->name}", $item, $items->present($item));
 
-        return back()->with('status', "{$item->name} was saved.");
+        return back()->with('status', "**{$item->name}** was saved.");
     }
 
     public function move(Request $request, CompensationItem $item, CompensationItems $items): RedirectResponse
@@ -56,6 +56,6 @@ class CompensationItemController extends Controller
         $items->delete($item);
         $this->audit()->record(AuditEvent::CompensationItemDeleted, "Deleted the compensation item {$name}", null, ['compensation_item_id' => $item->id, 'name' => $name]);
 
-        return back()->with('status', "{$name} was deleted. Certificates already issued keep it.");
+        return back()->with('status', "**{$name}** was deleted. Certificates already issued keep it.");
     }
 }
