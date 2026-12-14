@@ -13,8 +13,8 @@ use App\Support\SystemAccess\OfficeAdminAccess;
 use Illuminate\Http\RedirectResponse;
 
 /**
- * Defines the roles that exist inside one system. No hard delete —
- * deactivation only, and only once nobody holds the role.
+ * Defines the roles that exist inside one system. A role is deactivated or,
+ * by a Super Administrator, deleted — either way only once nobody holds it.
  */
 class ApplicationRoleController extends Controller
 {
@@ -72,6 +72,28 @@ class ApplicationRoleController extends Controller
         app(OfficeAdminAccess::class)->syncApplication($application);
 
         return back()->with('status', "Role **{$applicationRole->name}** ".strtolower($this->activationVerb($applicationRole->status)).'.');
+    }
+
+    public function destroy(Application $application, ApplicationRole $applicationRole): RedirectResponse
+    {
+        $this->authorize('deleteRole', $application);
+        $this->abortUnlessBelongsToApplication($application, $applicationRole);
+
+        // Deleting would take these grants with it (the database cascades).
+        if ($holders = $applicationRole->accessGrants()->count()) {
+            return back()->with('error', trans_choice(':count person still holds this role.|:count people still hold this role.', $holders).' Move them to another role or revoke their access first.');
+        }
+
+        $applicationRole->delete();
+
+        $this->audit()->record(
+            AuditEvent::ApplicationRoleDeleted,
+            "Deleted role {$applicationRole->name} of system {$application->name}",
+            $application,
+            ['role_id' => $applicationRole->id, 'role' => $applicationRole->name],
+        );
+
+        return back()->with('status', "Role **{$applicationRole->name}** deleted.");
     }
 
     /**

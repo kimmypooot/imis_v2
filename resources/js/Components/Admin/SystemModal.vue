@@ -1,6 +1,6 @@
 <script setup>
 import { computed, ref, watch } from 'vue';
-import { router, useForm } from '@inertiajs/vue3';
+import { router, useForm, usePage } from '@inertiajs/vue3';
 import Modal from '@cscro8/ui/Components/Feedback/Modal.vue';
 import Alert from '@cscro8/ui/Components/Feedback/Alert.vue';
 import Button from '@cscro8/ui/Components/UI/Button.vue';
@@ -164,6 +164,33 @@ const toggleRole = async (role) => {
 
     if (confirmed) {
         router.patch(`/admin/applications/${props.system.id}/roles/${role.id}/status`, { status: deactivating ? 'inactive' : 'active' }, { preserveScroll: true });
+    }
+};
+
+// For good, unlike deactivating; only a Super Administrator is offered it.
+const isSuperAdmin = computed(() => usePage().props.auth.roles.includes('super-admin'));
+
+const deleteRole = async (role) => {
+    if (role.users_count > 0) {
+        await confirm({
+            title: 'Role still in use',
+            text: `${role.users_count} ${role.users_count === 1 ? 'person holds' : 'people hold'} "${role.name}". Move them to another role under System Access first.`,
+            icon: 'warning',
+            confirmText: 'OK',
+        });
+
+        return;
+    }
+
+    const confirmed = await confirm({
+        title: `Delete "${role.name}"?`,
+        text: 'This cannot be undone. To keep it for later, deactivate it instead.',
+        tone: 'danger',
+        confirmText: 'Delete',
+    });
+
+    if (confirmed) {
+        router.delete(`/admin/applications/${props.system.id}/roles/${role.id}`, { preserveScroll: true, onSuccess: cancelRoleEdit });
     }
 };
 
@@ -354,6 +381,7 @@ const canSaveDetails = computed(() => (isNew.value ? can('applications.create') 
                                     :label="`${row.status === 'active' ? 'Deactivate' : 'Activate'} role ${row.name}`"
                                     @click="toggleRole(row)"
                                 />
+                                <ActionButton v-if="isSuperAdmin" icon="trash" tone="danger" :label="`Delete role ${row.name}`" @click="deleteRole(row)" />
                             </div>
                         </template>
                     </DataTable>

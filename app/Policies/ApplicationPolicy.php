@@ -67,6 +67,15 @@ class ApplicationPolicy
     }
 
     /**
+     * Removing a role for good is for the Super Administrator alone, who
+     * passes every check in Gate::before; everyone else can only deactivate.
+     */
+    public function deleteRole(User $user, Application $application): bool
+    {
+        return false;
+    }
+
+    /**
      * Granting, changing, or revoking users' roles in this system. Which
      * *users* the actor may change is checked separately by
      * UserPolicy::manageSystemAccess.

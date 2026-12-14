@@ -235,6 +235,8 @@ Route::middleware('auth')->group(function () {
             ->name('admin.applications.roles.update');
         Route::patch('admin/applications/{application}/roles/{applicationRole}/status', [ApplicationRoleController::class, 'updateStatus'])
             ->name('admin.applications.roles.update-status');
+        Route::delete('admin/applications/{application}/roles/{applicationRole}', [ApplicationRoleController::class, 'destroy'])
+            ->name('admin.applications.roles.destroy');
 
         // Connecting a system to the IMIS hub (sign-in tokens, its .env settings).
         Route::post('admin/applications/{application}/hub', [HubConnectionController::class, 'store'])

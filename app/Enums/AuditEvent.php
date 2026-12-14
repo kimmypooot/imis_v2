@@ -76,6 +76,7 @@ enum AuditEvent: string
     case ApplicationRoleCreated = 'application.role_created';
     case ApplicationRoleUpdated = 'application.role_updated';
     case ApplicationRoleStatusChanged = 'application.role_status_changed';
+    case ApplicationRoleDeleted = 'application.role_deleted';
     case ApplicationAccessGranted = 'application.access_granted';
     case ApplicationAccessChanged = 'application.access_changed';
     case ApplicationAccessRevoked = 'application.access_revoked';

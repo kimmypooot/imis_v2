@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Admin;
 
+use App\Enums\RoleName;
 use App\Enums\Status;
 use App\Models\Application;
 use App\Models\ApplicationAccess;
@@ -62,6 +63,47 @@ class ApplicationDeleteTest extends TestCase
         $this->actingAs($actor)->delete("/admin/applications/{$application->id}")->assertSessionHas('error');
 
         $this->assertModelExists($application);
+    }
+
+    public function test_only_a_super_admin_can_delete_a_system_role(): void
+    {
+        $role = ApplicationRole::factory()->create();
+        $url = "/admin/applications/{$role->application_id}/roles/{$role->id}";
+
+        $this->actingAs($this->userWithPermissions('applications.update', 'applications.delete'))->delete($url)->assertForbidden();
+        $this->assertModelExists($role);
+
+        $this->actingAs($this->superAdmin())->delete($url)->assertSessionHas('status');
+        $this->assertModelMissing($role);
+        $this->assertSame(1, AuditLog::query()->where('event', 'application.role_deleted')->count());
+    }
+
+    public function test_a_role_someone_holds_is_not_deleted(): void
+    {
+        $access = ApplicationAccess::factory()->create();
+
+        $this->actingAs($this->superAdmin())
+            ->delete("/admin/applications/{$access->application_id}/roles/{$access->application_role_id}")
+            ->assertSessionHas('error');
+
+        $this->assertModelExists($access);
+    }
+
+    public function test_a_role_of_another_system_is_not_found(): void
+    {
+        $role = ApplicationRole::factory()->create();
+        $other = Application::factory()->create();
+
+        $this->actingAs($this->superAdmin())->delete("/admin/applications/{$other->id}/roles/{$role->id}")->assertNotFound();
+        $this->assertModelExists($role);
+    }
+
+    private function superAdmin(): User
+    {
+        $user = User::factory()->create();
+        $user->roles()->attach(Role::factory()->create(['name' => RoleName::SuperAdmin->value]));
+
+        return $user;
     }
 
     private function userWithPermissions(string ...$permissions): User
