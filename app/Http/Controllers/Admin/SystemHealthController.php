@@ -2,11 +2,17 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Enums\AuditEvent;
 use App\Http\Controllers\Controller;
+use App\Models\ScheduledTaskPause;
 use App\Models\Setting;
 use App\Support\System\HealthChecks;
+use App\Support\System\HealthFixes;
 use App\Support\System\PerformanceReport;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -19,7 +25,7 @@ use Inertia\Response;
  */
 class SystemHealthController extends Controller
 {
-    public function index(Request $request, HealthChecks $health, PerformanceReport $report): Response
+    public function index(Request $request, HealthChecks $health, PerformanceReport $report, HealthFixes $fixes): Response
     {
         $this->authorize('viewAny', Setting::class);
 
@@ -27,7 +33,7 @@ class SystemHealthController extends Controller
         $days = PerformanceReport::period($request->query('days'));
 
         return Inertia::render('Admin/SystemHealth', [
-            'checks' => $checks,
+            'checks' => $fixes->attach($checks, $request->user()),
             'overall' => HealthChecks::overall($checks),
             'checkedAt' => now()->toIso8601String(),
             'days' => $days,
@@ -43,5 +49,17 @@ class SystemHealthController extends Controller
                 'query_ms' => (int) config('performance.slow_query_ms'),
             ],
         ]);
+    }
+
+    /** Puts every failed background job back on the queue. */
+    public function retryFailedJobs(): RedirectResponse
+    {
+        $this->authorize('manage', ScheduledTaskPause::class);
+
+        $count = DB::table('failed_jobs')->count();
+        Artisan::call('queue:retry', ['id' => ['all']]);
+        $this->audit()->record(AuditEvent::FailedJobsRetried, "Retried {$count} failed background job(s)", null, ['count' => $count]);
+
+        return back()->with('status', "Put {$count} failed job(s) back on the queue.");
     }
 }

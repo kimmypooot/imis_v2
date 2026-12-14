@@ -7,6 +7,7 @@ use App\Models\Permission;
 use App\Models\Role;
 use App\Models\User;
 use App\Support\System\HealthChecks;
+use App\Support\System\HealthFixes;
 use Database\Seeders\HrRoleSeeder;
 use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Console\Events\ScheduledTaskFailed;
@@ -17,6 +18,7 @@ use Illuminate\Encryption\Encrypter;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
 use RuntimeException;
 use Tests\TestCase;
@@ -38,6 +40,28 @@ class SystemHealthTest extends TestCase
             ->where('checks', fn ($checks) => collect($checks)->firstWhere('label', 'Database connection')['status'] === 'ok'
                 && collect($checks)->firstWhere('label', 'Migrations')['status'] === 'ok')
             ->has('overall'));
+    }
+
+    public function test_checks_needing_attention_carry_a_fix_the_user_may_use(): void
+    {
+        config(['queue.default' => 'database']);
+        DB::table('failed_jobs')->insert([
+            'uuid' => (string) Str::uuid(), 'connection' => 'database', 'queue' => 'default',
+            'payload' => json_encode(['uuid' => 'x', 'displayName' => 'Job', 'attempts' => 1, 'data' => []]),
+            'exception' => 'boom', 'failed_at' => now(),
+        ]);
+        $fix = fn (User $user) => collect(app(HealthFixes::class)->attach(app(HealthChecks::class)->run(), $user))
+            ->firstWhere('label', 'Failed background jobs')['fix'];
+
+        $viewer = $this->userWith(['settings.view']);
+        $this->assertArrayNotHasKey('action', $fix($viewer));
+        $this->actingAs($viewer)->post('/admin/system-health/retry-failed-jobs')->assertForbidden();
+
+        $manager = $this->userWith(['settings.view', 'scheduled_tasks.manage']);
+        $this->assertSame('/admin/system-health/retry-failed-jobs', $fix($manager)['action']['url']);
+        $this->actingAs($manager)->post('/admin/system-health/retry-failed-jobs')->assertRedirect();
+        $this->assertDatabaseCount('failed_jobs', 0);
+        $this->assertDatabaseCount('jobs', 1);
     }
 
     public function test_the_scheduler_check_follows_recorded_runs(): void

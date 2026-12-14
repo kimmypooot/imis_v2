@@ -33,6 +33,7 @@ enum AuditEvent: string
     case ScheduledTaskPaused = 'system.task_paused';
     case ScheduledTaskResumed = 'system.task_resumed';
     case ScheduledTaskRun = 'system.task_run';
+    case FailedJobsRetried = 'system.failed_jobs_retried';
 
     case UserCreated = 'user.created';
     case UsersImported = 'user.imported';

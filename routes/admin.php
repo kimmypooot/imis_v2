@@ -824,6 +824,7 @@ Route::middleware('auth')->group(function () {
 
     // Admin-3: pause, resume and run scheduled tasks.
     Route::middleware('permission:scheduled_tasks.manage')->group(function () {
+        Route::post('admin/system-health/retry-failed-jobs', [SystemHealthController::class, 'retryFailedJobs'])->middleware('throttle:5,1')->name('admin.system-health.retry-failed-jobs');
         Route::post('admin/scheduled-tasks/pause', [ScheduledTaskController::class, 'pause'])->name('admin.scheduled-tasks.pause');
         Route::post('admin/scheduled-tasks/resume', [ScheduledTaskController::class, 'resume'])->name('admin.scheduled-tasks.resume');
         Route::post('admin/scheduled-tasks/run', [ScheduledTaskController::class, 'run'])->middleware('throttle:10,1')->name('admin.scheduled-tasks.run');

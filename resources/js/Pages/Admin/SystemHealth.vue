@@ -1,5 +1,5 @@
 <script setup>
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import { Head, router } from '@inertiajs/vue3';
 import AdminLayout from '../../Layouts/AdminLayout.vue';
 import PageHeader from '@cscro8/ui/Components/UI/PageHeader.vue';
@@ -9,6 +9,7 @@ import StatTile from '@cscro8/ui/Components/UI/StatTile.vue';
 import Button from '@cscro8/ui/Components/UI/Button.vue';
 import DataTable from '@cscro8/ui/Components/UI/DataTable.vue';
 import FilterButtons from '@cscro8/ui/Components/UI/FilterButtons.vue';
+import Modal from '@cscro8/ui/Components/Feedback/Modal.vue';
 import { formatDateTime } from '../../Utils/datetime';
 
 defineOptions({ layout: AdminLayout });
@@ -44,6 +45,16 @@ const periodText = computed(() => (props.days === 1 ? 'the last day' : `the last
 
 const seconds = (ms) => `${(ms / 1000).toFixed(1)} s`;
 const milliseconds = (ms) => (ms >= 1000 ? seconds(ms) : `${ms} ms`);
+
+// Failing first; each carries its `fix` from HealthFixes.
+const attention = computed(() => props.checks.filter((check) => check.status !== 'ok').sort((a, b) => (a.status === 'fail' ? 0 : 1) - (b.status === 'fail' ? 0 : 1)));
+const showAttention = ref(false);
+const fixing = ref(null);
+const fix = (check) => router.post(check.fix.action.url, check.fix.action.data, {
+    preserveScroll: true,
+    onStart: () => (fixing.value = check.label),
+    onFinish: () => (fixing.value = null),
+});
 
 const slowColumns = [
     { key: 'route', label: 'Page', value: (row) => `${row.method} ${row.route}` },
@@ -108,6 +119,9 @@ const summary = {
                     <span v-if="tally.warn" class="font-semibold text-warning-fg">{{ tally.warn }} to check</span>
                 </template>
                 <template v-else>all OK</template>
+                <div v-if="attention.length">
+                    <Button variant="link" size="sm" icon-right="arrowRight" aria-haspopup="dialog" @click="showAttention = true">See what to check</Button>
+                </div>
             </StatTile>
             <StatTile label="Slow pages" :value="slowCounts.pages" icon="clock" :tone="slowCounts.pages ? 'warning' : 'success'">in {{ periodText }}</StatTile>
             <StatTile label="Slow queries" :value="slowCounts.queries" icon="database" :tone="slowCounts.queries ? 'warning' : 'success'">in {{ periodText }}</StatTile>
@@ -221,4 +235,26 @@ const summary = {
             </dl>
         </Card>
     </div>
+
+    <Modal :open="showAttention" title="Needs attention" icon="exclamation" size="lg" @close="showAttention = false">
+        <p v-if="!attention.length" class="text-sm text-text">Everything is in place and working.</p>
+        <ul v-else class="divide-y divide-border">
+            <li v-for="check in attention" :key="check.label" class="flex flex-wrap items-start justify-between gap-3 py-3 first:pt-0 last:pb-0">
+                <div class="min-w-0 flex-1 space-y-1">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <StatusBadge :status="badge[check.status].status" :label="badge[check.status].label" />
+                        <p class="break-all text-sm font-medium text-text">{{ check.label }}</p>
+                    </div>
+                    <p class="text-sm text-text-muted">{{ check.detail }}</p>
+                    <p v-if="check.fix.hint" class="text-sm text-text">{{ check.fix.hint }}</p>
+                </div>
+                <Button v-if="check.fix.action" size="sm" :loading="fixing === check.label" :disabled="fixing !== null" @click="fix(check)">{{ check.fix.action.label }}</Button>
+                <Button v-else-if="check.fix.link" variant="secondary" size="sm" :href="check.fix.link.url">{{ check.fix.link.label }}</Button>
+            </li>
+        </ul>
+        <template #footer>
+            <Button variant="secondary" @click="checkAgain">Check again</Button>
+            <Button variant="secondary" @click="showAttention = false">Close</Button>
+        </template>
+    </Modal>
 </template>
