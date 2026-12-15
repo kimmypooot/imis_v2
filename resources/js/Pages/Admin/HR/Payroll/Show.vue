@@ -43,6 +43,7 @@ const props = defineProps({
     canViewAll: { type: Boolean, default: true },
     reviewers: { type: Array, default: () => [] },
     previousTax: { type: Object, default: () => ({}) },
+    suggestedTax: { type: Object, default: () => ({}) },
     components: { type: Array, required: true },
     minimumNet: { type: Number, required: true },
 });
@@ -117,11 +118,13 @@ const taxRows = computed(() => props.entries.filter((item) => !item.cancelled));
 const taxForm = useForm({ taxes: Object.fromEntries(taxRows.value.map((item) => [item.id, item.withholding_tax || ''])) });
 const taxNet = (row) => row.net_pay + row.withholding_tax - Number(taxForm.taxes[row.id] || 0);
 const taxTotal = computed(() => taxRows.value.reduce((total, row) => total + Number(taxForm.taxes[row.id] || 0), 0));
+// Fills every box with the suggested tax; Accounting then reviews and changes any, and saves.
+const useSuggestedTax = () => taxRows.value.forEach((row) => { if (props.suggestedTax[row.id] !== undefined) taxForm.taxes[row.id] = props.suggestedTax[row.id] || ''; });
 const saveTaxes = () => taxForm.put(`${base}/withholding-tax`, { preserveScroll: true, onSuccess: () => taxForm.defaults() });
 useUnsavedChanges(taxForm, { message: 'The withholding taxes you entered are not saved yet. If you leave now, they will be lost.' });
 const returnDialog = ref(false);
 const returnForm = useForm({ note: '' });
-const missingTax = computed(() => taxRows.value.filter((row) => !row.own && !Number(taxForm.taxes[row.id] || 0)).length);
+const missingTax = computed(() => taxRows.value.filter((row) => !Number(taxForm.taxes[row.id] || 0)).length);
 const sendBack = () => returnForm.post(`${base}/return`, { preserveScroll: true, onSuccess: () => (returnDialog.value = false) });
 
 const destroy = async () => {
@@ -256,7 +259,13 @@ const taxColumns = [
         The withholding tax is in. Check the payroll, then finalize it, or send it to Accounting again if the tax needs another look.
     </Alert>
 
-    <Card v-if="canEnterTax && withAccounting" title="Withholding tax" icon="clipboard" class="mb-3" description="Leave blank or 0 for no tax. Last month’s tax is shown as a guide.">
+    <Card v-if="canEnterTax && withAccounting" title="Withholding tax" icon="clipboard" class="mb-3" description="Leave blank or 0 for no tax. Last month’s tax and a suggested amount are shown as a guide.">
+        <template v-if="Object.keys(suggestedTax).length" #actions>
+            <Button variant="secondary" size="sm" @click="useSuggestedTax"><Icon name="check" size="sm" />Use suggested amounts</Button>
+        </template>
+        <Alert v-if="Object.keys(suggestedTax).length" tone="info" class="mb-3">
+            Suggested: the BIR monthly table on gross pay less PERA, GSIS, PhilHealth and Pag-IBIG. It does not include year-end adjustments, the 13th month or other exempt items. Change any amount, then save.
+        </Alert>
         <form id="tax-form" @submit.prevent="saveTaxes">
             <DataTable :columns="taxColumns" :rows="taxRows" :caption="`Withholding tax for ${run.period}`" :export-name="`imis-withholding-tax-${run.month}`" :numbered="false" :default-page-size="100">
                 <template #cell-name="{ row }">
@@ -269,6 +278,7 @@ const taxColumns = [
                             { label: 'Gross', value: formatPeso(row.gross_pay) },
                             { label: 'Other deductions', value: formatPeso(row.total_deductions - row.withholding_tax) },
                             { label: 'Last month’s tax', value: previousTax[row.employee_id] != null ? formatPeso(previousTax[row.employee_id]) : '—' },
+                            { label: 'Suggested', value: suggestedTax[row.id] !== undefined ? formatPeso(suggestedTax[row.id]) : '—' },
                         ]"
                     />
                 </template>
@@ -280,8 +290,6 @@ const taxColumns = [
                         type="number"
                         step="0.01"
                         min="0"
-                        :disabled="row.own"
-                        :title="row.own ? 'Your own: someone else enters it' : null"
                         class="form-control w-32 px-2 py-1 text-right"
                     />
                     <InputError :message="taxForm.errors[`taxes.${row.id}`]" />

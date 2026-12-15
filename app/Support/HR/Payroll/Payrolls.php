@@ -45,7 +45,8 @@ use Illuminate\Validation\ValidationException;
  * remove lines (marked "adjusted") or rebuild entries from the profile;
  * rebuilding keeps the tax Accounting entered. Finalizing locks it (loans
  * count its lines as paid, payslips can be requested); reopening returns
- * it to HRD. Nobody adjusts their own pay or enters their own tax.
+ * it to HRD. Nobody adjusts their own pay; the accountant may enter their own
+ * withholding tax.
  */
 class Payrolls
 {
@@ -260,8 +261,8 @@ class Payrolls
 
     /**
      * Accounting enters withholding tax, by entry id; a blank or zero
-     * removes it. Cancelled payslips and the accountant's own pay are left
-     * alone. Returns how many entries changed.
+     * removes it. Cancelled payslips are left alone. Returns how many entries
+     * changed.
      *
      * @param  array<int|string, float|int|string|null>  $taxes
      */
@@ -277,10 +278,6 @@ class Payrolls
             $changed = 0;
             $entries = $run->entries()->with(['employee', 'lines'])->whereNull('cancelled_at')->whereIn('id', array_keys($taxes))->get();
             foreach ($entries as $entry) {
-                if ($entry->employee->user_id === $actor->id) {
-                    continue;
-                }
-
                 $amount = round((float) ($taxes[$entry->id] ?? 0), 2);
                 $current = $entry->lines->where('pay_component_id', $component->id);
                 if ($current->count() <= 1 && round((float) $current->sum('amount'), 2) === $amount) {

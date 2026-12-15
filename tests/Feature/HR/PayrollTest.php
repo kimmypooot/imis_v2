@@ -22,6 +22,7 @@ use App\Notifications\HrUpdate;
 use App\Support\HR\Payroll\Loans;
 use App\Support\HR\Payroll\Payrolls;
 use App\Support\HR\Payroll\PayrollWorkbook;
+use App\Support\HR\Payroll\WithholdingTaxGuide;
 use Database\Seeders\PayComponentSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
@@ -77,6 +78,20 @@ class PayrollTest extends TestCase
         $this->assertSame(27350.0, (float) $entry->net_pay);
         $this->assertSame('2026-10-31', $entry->run->release_on->toDateString(), 'one release, at the end of the month');
         $this->assertSame(1500.0, app(Loans::class)->balance($loan), 'a draft pays nothing yet');
+    }
+
+    public function test_the_suggested_withholding_tax_leaves_out_pera_and_the_contributions_and_is_never_saved(): void
+    {
+        $this->staff('Administrative Officer IV', 15);
+        $this->staff('Director IV', 24);
+        $run = $this->payroll('2026-10');
+
+        $suggested = app(WithholdingTaxGuide::class)->forRun($run);
+
+        // 32,000 gross less 2,000 PERA, 2,700 GSIS, 750 PhilHealth and 200 Pag-IBIG leaves 26,350 taxable.
+        $this->assertContains(827.55, $suggested);
+        $this->assertCount(2, $suggested);
+        $this->assertSame(0.0, (float) $run->entries()->first()->lines()->whereHas('component', fn ($query) => $query->where('code', 'WTAX'))->sum('amount'));
     }
 
     public function test_percent_items_respect_the_floor_and_ceiling(): void
@@ -219,7 +234,7 @@ class PayrollTest extends TestCase
             ->assertRedirect();
         $this->assertSame(26849.5, (float) $entry->fresh()->net_pay);
         $this->assertSame([1500.5], $entry->fresh()->lines->where('label', 'Withholding Tax')->pluck('amount')->map(fn ($amount) => (float) $amount)->values()->all());
-        $this->assertNull($own->fresh()->lines->firstWhere('label', 'Withholding Tax'), 'never their own');
+        $this->assertSame(1.0, (float) $own->fresh()->lines->firstWhere('label', 'Withholding Tax')->amount, 'the accountant enters their own tax');
 
         $this->actingAs($accountant)->post("/admin/hr/payroll/runs/{$run->id}/return", ['note' => 'Tax per BIR 2316'])->assertRedirect();
         $run->refresh();

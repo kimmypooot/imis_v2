@@ -20,6 +20,7 @@ use App\Support\HR\Payroll\PayrollAccounting;
 use App\Support\HR\Payroll\Payrolls;
 use App\Support\HR\Payroll\PayslipApprovers;
 use App\Support\HR\Payroll\Remittances;
+use App\Support\HR\Payroll\WithholdingTaxGuide;
 use App\Support\Settings\Settings;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -68,7 +69,7 @@ class PayrollController extends Controller
         return to_route('admin.hr.payroll.show', $run)->with('status', "Payroll for **{$run->period}** drafted: review it, then finalize.");
     }
 
-    public function show(Request $request, PayrollRun $run, Payrolls $payrolls): Response
+    public function show(Request $request, PayrollRun $run, Payrolls $payrolls, WithholdingTaxGuide $guide): Response
     {
         $this->authorize('view', $run);
         $run->load(['creator', 'finalizer', 'submitter', 'returner']);
@@ -92,6 +93,7 @@ class PayrollController extends Controller
             'reviewers' => app(PayrollAccounting::class)->reviewers()->pluck('name'),
             // Last month's withholding tax per employee, as a guide for Accounting.
             'previousTax' => $canEnterTax ? $payrolls->previousWithholdingTax($run) : (object) [],
+            'suggestedTax' => $canEnterTax ? $guide->forRun($run) : (object) [],
             'components' => $canManage ? PayComponent::query()->active()->ordered()->where('kind', '!=', PayComponentKind::Loan->value)->get()
                 ->map(fn (PayComponent $component) => ['value' => $component->id, 'label' => $component->name, 'kind' => $component->kind->isDeduction() ? 'deduction' : 'earning'])
                 : [],
