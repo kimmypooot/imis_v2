@@ -32,12 +32,6 @@ class MetricAlerts
 
         $alerts = [];
 
-        if (! $current->succeeded() && ($previous === null || $previous->succeeded())) {
-            $alerts[] = NotificationTemplates::render('executive_not_updating', ['system' => $source->label(), 'error' => $current->error]);
-        } elseif ($current->succeeded() && $previous && ! $previous->succeeded()) {
-            $alerts[] = NotificationTemplates::render('executive_updating_again', ['system' => $source->label()]);
-        }
-
         if ($current->succeeded()) {
             $before = collect($previous?->succeeded() ? $previous->metrics : [])->keyBy('key');
 
@@ -57,14 +51,11 @@ class MetricAlerts
             }
         }
 
-        if ($alerts === []) {
-            return;
-        }
-
-        $audience = ExecutiveDashboard::isTechnical($source->key()) ? ExecutiveAudience::managers() : ExecutiveAudience::members();
+        // Whether figures are arriving is shown on the dashboard and System Health, never as a notification: it would flood the bell.
+        $members = ExecutiveDashboard::isTechnical($source->key()) ? ExecutiveAudience::managers() : ExecutiveAudience::members();
 
         foreach ($alerts as $alert) {
-            Notification::send($audience, new ExecutiveAlert(...$alert));
+            Notification::send($members, new ExecutiveAlert(...$alert));
         }
     }
 }

@@ -6,7 +6,7 @@ import StatusBadge from '@cscro8/ui/Components/UI/StatusBadge.vue';
 import ProgressBar from '@cscro8/ui/Components/UI/ProgressBar.vue';
 import Skeleton from '@cscro8/ui/Components/UI/Skeleton.vue';
 import Icon from '@cscro8/ui/Components/UI/Icon.vue';
-import { formatCalendarDate, formatDateTime } from '../../Utils/datetime';
+import { formatCalendarDate, formatDate, formatDateTime } from '../../Utils/datetime';
 import { leaveActionTones, leaveDates, leaveStatusTones } from './leaveStatus';
 
 /**
@@ -112,7 +112,7 @@ const days = (value) => Number(value ?? 0).toLocaleString(undefined, { maximumFr
                 <div v-if="application.late_reason" class="sm:col-span-2"><dt class="text-text-muted">Why it was filed late</dt><dd class="mt-0.5 whitespace-pre-line text-text">{{ application.late_reason }}</dd></div>
                 <div v-if="application.remarks" class="sm:col-span-2"><dt class="text-text-muted">Remarks</dt><dd class="mt-0.5 whitespace-pre-line text-text">{{ application.remarks }}</dd></div>
                 <div v-if="!application.limited"><dt class="text-text-muted">Submitted</dt><dd class="mt-0.5 text-text">{{ application.submitted_at ? formatDateTime(application.submitted_at) : '—' }}<span v-if="application.signed_at" class="mt-1 flex items-center gap-1 text-xs font-medium text-success-fg"><Icon name="pencil" size="sm" />Signed by the applicant</span></dd></div>
-                <div v-if="application.decided_at"><dt class="text-text-muted">Decided</dt><dd class="mt-0.5 text-text">{{ formatDateTime(application.decided_at) }}</dd></div>
+                <div v-if="application.decided_at"><dt class="text-text-muted">Decided</dt><dd class="mt-0.5 text-text">{{ formatDate(application.decided_at) }}</dd></div>
             </dl>
 
             <div v-if="steps.length">
@@ -142,7 +142,7 @@ const days = (value) => Number(value ?? 0).toLocaleString(undefined, { maximumFr
                                     <StatusBadge :status="leaveActionTones[step.action]" :label="step.action_label" />
                                 </div>
                                 <div class="mt-0.5 text-xs text-text-muted">
-                                    {{ step.acted_by || step.assigned_to || 'Awaiting assignment' }}<template v-if="step.acted_by_position"> · {{ step.acted_by_position }}</template><template v-if="step.acted_for"> (for {{ step.acted_for }})</template><template v-if="step.acted_at"> · {{ formatDateTime(step.acted_at) }}</template>
+                                    {{ step.acted_by || step.assigned_to || 'Awaiting assignment' }}<template v-if="step.acted_by_position"> · {{ step.acted_by_position }}</template><template v-if="step.acted_for"> (for {{ step.acted_for }})</template><template v-if="step.acted_at"> · {{ formatDateTime(step.acted_at) }}</template><template v-if="step.recorded_by"> · recorded by {{ step.recorded_by }}</template>
                                 </div>
                                 <p v-if="step.signed_at" class="mt-1 inline-flex items-center gap-1 text-xs font-medium text-success-fg"><Icon name="pencil" size="sm" />Signed electronically · {{ formatDateTime(step.signed_at) }}</p>
                                 <p v-if="step.remarks" class="mt-1.5 rounded-md bg-surface-muted px-2.5 py-1.5 text-xs text-text">{{ step.remarks }}</p>

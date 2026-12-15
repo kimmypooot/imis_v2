@@ -231,9 +231,11 @@ class AdminDashboardTest extends TestCase
             ->where('dashboard.security.signedIn', null)
             ->where('dashboard.loginTrend.values', fn ($values) => count($values) === 14 && collect($values)->last() === 1)
             ->loadDeferredProps(fn (Assert $reload) => $reload
-                // No settings.view: only the systems tile.
-                ->has('status', 1)
-                ->where('status.0.status', 'warn')));
+                // No settings.view: no server checks, only who signed in today and the systems tile.
+                ->has('status', 2)
+                ->where('status.0.label', 'Signed in today')
+                ->where('status.0.detail', fn ($detail) => str_contains($detail, 'of 2 active accounts'))
+                ->where('status.1.status', 'warn')));
     }
 
     public function test_a_run_of_the_same_change_is_one_entry(): void

@@ -99,10 +99,14 @@ const changedCount = computed(() => picked.value.filter((row) => row.deduction?.
 const syncCount = computed(() => readyCount.value + changedCount.value);
 // What the sync would take from leave: nobody's own row, and only as far as credits go.
 const syncRows = computed(() => picked.value.filter((row) => (!row.deduction || row.deduction.dtr_changed) && row.minutes && !row.card_managed && !row.unverified_days && !isOwn(row)));
-const syncDays = computed(() => syncRows.value.reduce((sum, row) => sum + (row.deduction ? row.days : row.days - row.without_pay), 0));
+// The Vacation Leave balance before this month's charge (a re-charge first gives back the old one), what comes off it, and what is left.
+const balanceBefore = (row) => row.available + (row.deduction ? row.deduction.days : 0);
+const deducted = (row) => Math.min(row.days, balanceBefore(row));
+const balanceAfter = (row) => balanceBefore(row) - deducted(row);
+const syncDays = computed(() => syncRows.value.reduce((sum, row) => sum + deducted(row), 0));
+const syncWithoutPay = computed(() => syncRows.value.reduce((sum, row) => sum + (row.days - deducted(row)), 0));
 // Reviewed in a table before anything is posted.
 const syncing = ref(false);
-const deducted = (row) => (row.deduction ? row.days : row.days - row.without_pay);
 const syncWithDtr = () =>
     router.post('/admin/hr/leave/tardiness/sync', { month: props.month, employee_ids: selected.value }, {
         preserveScroll: true,
@@ -289,7 +293,10 @@ const columns = computed(() => [
         </Card>
     </div>
 
-    <Modal :open="syncing" :title="`Sync ${label} with the DTR?`" icon="check" tone="primary" size="lg" @close="syncing = false">
+    <Modal :open="syncing" :title="`Sync ${label} with the DTR?`" icon="check" tone="primary" size="xl" @close="syncing = false">
+        <p class="mb-3 text-sm text-text">
+            Review before syncing: <strong>{{ days(syncDays) }} day(s)</strong> of Vacation Leave will be deducted from <strong>{{ plural(syncRows.length, 'employee') }}</strong><template v-if="syncWithoutPay > 0">, and <strong>{{ days(syncWithoutPay) }} day(s)</strong> that credits can't cover will be recorded as without pay</template>.
+        </p>
         <div class="max-h-[55vh] overflow-auto">
             <table class="data-table" data-sticky>
                 <caption class="sr-only">Leave to be deducted for {{ label }}</caption>
@@ -297,7 +304,9 @@ const columns = computed(() => [
                     <tr>
                         <th scope="col">Employee</th>
                         <th scope="col" class="text-right">Late / undertime</th>
+                        <th scope="col" class="text-right">Balance now</th>
                         <th scope="col" class="text-right">Days to deduct</th>
+                        <th scope="col" class="text-right">New balance</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -307,13 +316,19 @@ const columns = computed(() => [
                             <div v-if="row.deduction" class="text-xs text-warning-fg">Re-charge: replaces {{ days(row.deduction.days) }} to {{ row.deduction.type }}</div>
                         </td>
                         <td class="text-right whitespace-nowrap tabular-nums">{{ hm(row.minutes) }}</td>
-                        <td class="text-right tabular-nums">{{ days(deducted(row)) }}</td>
+                        <td class="text-right tabular-nums">{{ days(balanceBefore(row)) }}</td>
+                        <td class="text-right tabular-nums">
+                            {{ days(deducted(row)) }}
+                            <div v-if="row.days > deducted(row)" class="text-xs text-warning-fg">+ {{ days(row.days - deducted(row)) }} without pay</div>
+                        </td>
+                        <td class="text-right font-medium tabular-nums">{{ days(balanceAfter(row)) }}</td>
                     </tr>
                 </tbody>
                 <tfoot>
                     <tr class="font-semibold">
-                        <td colspan="2">Total, {{ plural(syncRows.length, 'employee') }}</td>
+                        <td colspan="3">Total, {{ plural(syncRows.length, 'employee') }}</td>
                         <td class="text-right tabular-nums">{{ days(syncDays) }}</td>
+                        <td />
                     </tr>
                 </tfoot>
             </table>

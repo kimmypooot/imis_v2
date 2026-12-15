@@ -52,7 +52,7 @@ final class NotificationPreferences
         ],
         'executive' => [
             'label' => 'Executive Dashboard alerts',
-            'description' => 'A figure falling behind its target, or a system\'s figures no longer updating.',
+            'description' => 'A figure falling behind its target.',
             'email' => false,
             'permission' => 'executive.view',
         ],

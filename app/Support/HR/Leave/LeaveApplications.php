@@ -821,25 +821,33 @@ class LeaveApplications
      */
     public function presentSteps(LeaveApplication $application): Collection
     {
+        // On paper, the actor of the head step is the HRD staff who recorded the decision; the decider is the authorized official named on the form.
+        $official = $application->signatories['approver'] ?? null;
+
         return $application->steps()->with(['assignee:id,name', 'actor:id,name,position', 'actingFor:id,name'])->get()
-            ->map(fn (LeaveApplicationStep $step) => [
-                'id' => $step->id,
-                'round' => $step->round,
-                'step' => $step->step,
-                'part' => $step->part,
-                'role' => $step->role,
-                'role_label' => $step->roleLabel(),
-                'assigned_to' => $step->assignee?->name,
-                'action' => $step->action->value,
-                'action_label' => $step->action->label(),
-                'remarks' => $step->remarks,
-                'acted_by' => $step->actor?->name,
-                'acted_by_position' => PositionTitles::withoutFormer($step->actor?->position),
-                'acted_for' => $step->actingFor?->name,
-                'acted_at' => $step->acted_at?->toIso8601String(),
-                'signed_at' => $step->signed_at?->toIso8601String(),
-                'certified_credits' => $step->certified_credits,
-            ]);
+            ->map(function (LeaveApplicationStep $step) use ($official) {
+                $byOfficial = $official && $step->role === 'head' && $step->actor;
+
+                return [
+                    'id' => $step->id,
+                    'round' => $step->round,
+                    'step' => $step->step,
+                    'part' => $step->part,
+                    'role' => $step->role,
+                    'role_label' => $step->roleLabel(),
+                    'assigned_to' => $step->assignee?->name,
+                    'action' => $step->action->value,
+                    'action_label' => $step->action->label(),
+                    'remarks' => $step->remarks,
+                    'acted_by' => $byOfficial ? $official['name'] : $step->actor?->name,
+                    'acted_by_position' => $byOfficial ? $official['position'] : PositionTitles::withoutFormer($step->actor?->position),
+                    'acted_for' => $byOfficial ? ($official['acting_for'] ?: null) : $step->actingFor?->name,
+                    'recorded_by' => $byOfficial ? $step->actor->name : null,
+                    'acted_at' => $step->acted_at?->toIso8601String(),
+                    'signed_at' => $step->signed_at?->toIso8601String(),
+                    'certified_credits' => $step->certified_credits,
+                ];
+            });
     }
 
     /**

@@ -38,7 +38,7 @@ class AdminAttention
     private const KIND_ORDER = ['problem' => 0, 'warning' => 1, 'security' => 2, 'review' => 3, 'notice' => 4];
 
     /** Health checks shown as status tiles, whether or not they are OK. */
-    private const TILES = ['Automatic backups' => 'Backups', self::CRON_CHECK => 'Scheduler', 'Outgoing mail' => 'Email', 'Free disk space' => 'Disk space'];
+    private const TILES = ['Automatic backups' => 'Backups', self::CRON_CHECK => 'Scheduler', 'Outgoing mail' => 'Email'];
 
     /** @var array<int, array<string, string>>|null */
     private ?array $checks = null;
@@ -85,6 +85,18 @@ class AdminAttention
                     $tiles->push(['label' => $label, 'status' => $checks[$check]['status'], 'detail' => $checks[$check]['detail'], 'href' => '/admin/system-health']);
                 }
             }
+        }
+
+        if ($viewer->hasPermission(PermissionName::UsersView->value)) {
+            $active = User::query()->where('status', UserStatus::Active)->count();
+            $today = User::query()->where('status', UserStatus::Active)->where('last_login_at', '>=', now()->startOfDay())->count();
+
+            $tiles->push([
+                'label' => 'Signed in today',
+                'status' => 'ok',
+                'detail' => "{$today} of {$active} active accounts",
+                'href' => '/users',
+            ]);
         }
 
         if ($viewer->hasPermission(PermissionName::ApplicationsView->value)) {

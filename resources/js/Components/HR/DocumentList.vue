@@ -5,6 +5,8 @@ import FilterButtons from '@cscro8/ui/Components/UI/FilterButtons.vue';
 import ActionButton from '@cscro8/ui/Components/UI/ActionButton.vue';
 import StatusBadge from '@cscro8/ui/Components/UI/StatusBadge.vue';
 import Icon from '@cscro8/ui/Components/UI/Icon.vue';
+import Button from '@cscro8/ui/Components/UI/Button.vue';
+import Modal from '@cscro8/ui/Components/Feedback/Modal.vue';
 import { formatCalendarDate, formatDateTime } from '../../Utils/datetime';
 
 /**
@@ -12,7 +14,8 @@ import { formatCalendarDate, formatDateTime } from '../../Utils/datetime';
  * stacked as cards on phones, with pills to show one part of the file
  * (appointment, personal records, …; the document type's `group`, set on
  * the server). Open and Download go through the authorized, audited file
- * routes. HR's archive/restore buttons come in through the `actions` slot.
+ * routes; Open shows the document in a modal (same-origin, so the audited
+ * file route is the only source). HR's archive/restore buttons come in through the `actions` slot.
  */
 const props = defineProps({
     documents: { type: Array, required: true },
@@ -21,6 +24,15 @@ const props = defineProps({
 });
 
 const size = (bytes) => (bytes >= 1048576 ? `${(bytes / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`);
+// The document open in the viewer modal.
+const viewing = ref(null);
+const loaded = ref(false);
+const failed = ref(false);
+const view = (row) => {
+    loaded.value = false;
+    failed.value = false;
+    viewing.value = row;
+};
 const kind = (mime) => (mime === 'application/pdf' ? 'PDF' : 'Image');
 
 // The parts of the file that have documents, each with its count.
@@ -96,11 +108,38 @@ const columns = [
             </template>
             <template #cell-actions="{ row }">
                 <div class="flex justify-end gap-1">
-                    <ActionButton icon="eye" tone="neutral" :label="`Open ${row.type_label}`" :href="`/hr/documents/${row.id}`" external />
+                    <ActionButton icon="eye" tone="neutral" :label="`Open ${row.type_label}`" @click="view(row)" />
                     <ActionButton icon="download" tone="primary" :label="`Download ${row.type_label}`" :href="`/hr/documents/${row.id}/download`" external />
                     <slot name="actions" :document="row" />
                 </div>
             </template>
         </DataTable>
+
+        <Modal :open="viewing !== null" :title="viewing ? [viewing.type_label, viewing.title].filter(Boolean).join(' — ') : 'Document'" tone="primary" icon="clipboard" size="xl" @close="viewing = null">
+            <div v-if="viewing" class="space-y-3">
+                <div v-if="!loaded" role="status" aria-live="polite" class="space-y-3">
+                    <!-- The IMIS boot preloader (boot.css), held inside the modal instead of covering the page. -->
+                    <div class="relative h-[60vh] overflow-hidden rounded-md">
+                        <div class="imis-preloader !absolute !z-0 !min-h-0" aria-hidden="true">
+                            <span class="imis-preloader__agency-main">Loading {{ viewing.type_label }}…</span>
+                            <div class="imis-preloader__divider" />
+                            <span class="imis-preloader__agency-sub">Large files can take a few seconds.</span>
+                            <div class="imis-preloader__bar-wrap"><div class="imis-preloader__bar" /></div>
+                        </div>
+                        <span class="sr-only">Loading {{ viewing.type_label }}…</span>
+                    </div>
+                </div>
+                <p v-if="failed" class="rounded-md bg-danger-bg px-3 py-2 text-sm text-danger-fg" role="alert">This document could not be loaded. Try downloading it instead.</p>
+                <div class="transition-opacity duration-300 motion-reduce:transition-none" :class="loaded && !failed ? 'opacity-100' : 'h-0 overflow-hidden opacity-0'">
+                    <iframe v-if="viewing.mime_type === 'application/pdf'" :src="`/hr/documents/${viewing.id}`" :title="viewing.type_label" class="h-[70vh] w-full rounded-md border border-border" @load="loaded = true" />
+                    <img v-else :src="`/hr/documents/${viewing.id}`" :alt="viewing.type_label" class="mx-auto max-h-[70vh] max-w-full rounded-md" @load="loaded = true" @error="loaded = true; failed = true">
+                </div>
+            </div>
+            <template #footer>
+                <Button variant="secondary" icon="close" @click="viewing = null">Close</Button>
+                <Button v-if="viewing" variant="secondary" :href="`/hr/documents/${viewing.id}`" external>Open in new tab</Button>
+                <Button v-if="viewing" variant="secondary" icon="download" :href="`/hr/documents/${viewing.id}/download`" external>Download</Button>
+            </template>
+        </Modal>
     </div>
 </template>

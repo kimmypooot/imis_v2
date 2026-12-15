@@ -11,6 +11,8 @@ import Icon from '@cscro8/ui/Components/UI/Icon.vue';
 import Tooltip from '@cscro8/ui/Components/UI/Tooltip.vue';
 import StatusBadge from '@cscro8/ui/Components/UI/StatusBadge.vue';
 import Checkbox from '@cscro8/ui/Components/Forms/Checkbox.vue';
+import Select from '@cscro8/ui/Components/Forms/Select.vue';
+import TextInput from '@cscro8/ui/Components/Forms/TextInput.vue';
 import LeaveDetailsModal from '../../Components/HR/LeaveDetailsModal.vue';
 import { formatCalendarDate } from '../../Utils/datetime';
 import { leaveDates, leaveStatusTones } from '../../Components/HR/leaveStatus';
@@ -62,9 +64,21 @@ const showDivision = ref(true);
 
 const leaveOn = (date) => props.leave.filter((item) => (item.dates?.length ? item.dates.includes(iso(date)) : item.date_from <= iso(date) && item.date_to >= iso(date)));
 // Co-workers' days already skip weekends and non-working holidays (server side).
+// Filters for those who see every office: office, name, and approved-or-all.
+const view = ref('month');
+const officeFilter = ref('');
+const search = ref('');
+const pendingOnly = ref(false);
+const offices = computed(() => [...new Set(props.colleagues.map((item) => item.office).filter(Boolean))].sort((a, b) => a.localeCompare(b)));
+const filtered = computed(() => {
+    const term = search.value.trim().toLowerCase();
+    return props.colleagues.filter((item) => (!officeFilter.value || item.office === officeFilter.value)
+        && (!term || item.name.toLowerCase().includes(term))
+        && (!pendingOnly.value || item.status !== 'approved'));
+});
 const colleaguesByDate = computed(() => {
     const map = {};
-    for (const item of props.colleagues) {
+    for (const item of filtered.value) {
         for (const date of item.dates) (map[date] ??= []).push(item);
     }
     for (const list of Object.values(map)) list.sort((a, b) => a.name.localeCompare(b.name));
@@ -73,6 +87,23 @@ const colleaguesByDate = computed(() => {
 const colleaguesOn = (date) => (showDivision.value ? colleaguesByDate.value[iso(date)] ?? [] : []);
 const holidayOn = (date) => props.holidays.find((holiday) => holiday.date === iso(date));
 const today = iso(new Date());
+
+// Month days as ISO strings, and the timeline: one row per person under their office.
+const monthDays = computed(() => Array.from({ length: new Date(year, monthNumber, 0).getDate() }, (_, index) => iso(new Date(year, monthNumber - 1, index + 1))));
+const isWeekend = (day) => [0, 6].includes(new Date(`${day}T00:00:00`).getDay());
+const timeline = computed(() => {
+    const people = new Map();
+    for (const item of filtered.value) {
+        const key = item.employee_id ?? item.name;
+        if (!people.has(key)) people.set(key, { key, name: item.name, surname: item.surname, office: item.office || 'No office', byDate: {} });
+        for (const date of item.dates) people.get(key).byDate[date] = item;
+    }
+    const groups = {};
+    for (const person of [...people.values()].sort((a, b) => a.surname.localeCompare(b.surname))) (groups[person.office] ??= []).push(person);
+    return Object.entries(groups).sort(([a], [b]) => a.localeCompare(b)).map(([office, rows]) => ({ office, rows }));
+});
+const outOn = (day) => colleaguesByDate.value[day]?.length ?? 0;
+const heat = (count) => (count >= 6 ? 'bg-primary/40' : count >= 3 ? 'bg-primary/25' : count > 0 ? 'bg-primary/10' : '');
 
 const selected = ref(props.month === today.slice(0, 7) ? today : null);
 const selectedColleagues = computed(() => (selected.value ? colleaguesByDate.value[selected.value] ?? [] : []));
@@ -90,6 +121,10 @@ const details = ref(null);
     <PageHeader title="Leave Calendar" :breadcrumbs="[{ label: 'Home', href: '/dashboard' }, { label: 'My Leave', href: '/my/leave' }, { label: 'Leave Calendar' }]">
         <template #actions>
             <Checkbox v-if="division || seesEveryone" id="cal-division" v-model="showDivision" :label="seesEveryone ? 'Show everyone' : 'Show my division'" />
+            <div v-if="seesEveryone" class="inline-flex overflow-hidden rounded-md border border-border text-sm" role="group" aria-label="Calendar view">
+                <button type="button" class="px-3 py-1.5" :class="view === 'month' ? 'bg-primary text-white' : 'bg-surface text-text'" :aria-pressed="view === 'month'" @click="view = 'month'">Month</button>
+                <button type="button" class="px-3 py-1.5" :class="view === 'timeline' ? 'bg-primary text-white' : 'bg-surface text-text'" :aria-pressed="view === 'timeline'" @click="view = 'timeline'">By office</button>
+            </div>
             <Button variant="secondary" @click="shift(-1)" aria-label="Previous month">‹</Button>
             <Button variant="secondary" @click="shift(1)" aria-label="Next month">›</Button>
             <Link href="/my/leave/apply" class="inline-flex items-center gap-2 rounded-md bg-success px-4 py-2 text-sm font-medium text-white hover:brightness-95">
@@ -99,7 +134,57 @@ const details = ref(null);
     </PageHeader>
 
     <BusyRegion :busy="busy">
-        <Card :title="title" icon="calendar">
+        <Card v-if="seesEveryone" class="mb-3">
+            <div class="flex flex-wrap items-end gap-3">
+                <div class="w-56">
+                    <label for="cal-office" class="mb-1 block text-xs font-medium text-text-muted">Office</label>
+                    <Select id="cal-office" v-model="officeFilter" :options="[{ value: '', label: 'All offices' }, ...offices.map((name) => ({ value: name, label: name }))]" />
+                </div>
+                <div class="w-56">
+                    <label for="cal-search" class="mb-1 block text-xs font-medium text-text-muted">Employee</label>
+                    <TextInput id="cal-search" v-model="search" type="search" placeholder="Search by name" />
+                </div>
+                <Checkbox id="cal-pending" v-model="pendingOnly" label="Awaiting decision only" />
+                <p class="ml-auto text-xs text-text-muted" role="status">{{ filtered.length }} leave application(s) this month</p>
+            </div>
+        </Card>
+        <Card v-if="seesEveryone && view === 'timeline'" :title="title" icon="calendar">
+            <p v-if="!timeline.length" class="text-sm text-text-muted">No one matches these filters this month.</p>
+            <div v-else class="overflow-x-auto">
+                <table class="border-collapse text-xs">
+                    <caption class="sr-only">Who is on leave each day of {{ title }}, by office</caption>
+                    <thead>
+                        <tr>
+                            <th scope="col" class="sticky left-0 z-10 min-w-44 bg-surface px-2 py-1 text-left font-medium text-text-muted">Employee</th>
+                            <th v-for="day in monthDays" :key="day" scope="col" class="w-6 min-w-6 px-0 py-1 text-center font-medium" :class="[isWeekend(day) ? 'bg-surface-muted text-text-muted' : 'text-text', day === today ? 'text-link' : '']">{{ Number(day.slice(8)) }}</th>
+                        </tr>
+                        <tr>
+                            <th scope="row" class="sticky left-0 z-10 bg-surface px-2 py-1 text-left font-medium text-text-muted">Out</th>
+                            <td v-for="day in monthDays" :key="day" class="px-0 py-1 text-center font-medium text-text" :class="heat(outOn(day))">{{ outOn(day) || '' }}</td>
+                        </tr>
+                    </thead>
+                    <tbody v-for="group in timeline" :key="group.office">
+                        <tr><th :colspan="monthDays.length + 1" scope="colgroup" class="sticky left-0 bg-surface-muted px-2 py-1 text-left font-semibold text-text">{{ group.office }} <span class="font-normal text-text-muted">({{ group.rows.length }})</span></th></tr>
+                        <tr v-for="person in group.rows" :key="person.key">
+                            <th scope="row" class="sticky left-0 z-10 truncate bg-surface px-2 py-1 text-left font-normal text-text">{{ person.name }}</th>
+                            <td v-for="day in monthDays" :key="day" class="h-6 border border-border p-0" :class="isWeekend(day) ? 'bg-surface-muted' : ''">
+                                <button
+                                    v-if="person.byDate[day]"
+                                    type="button"
+                                    class="block h-full w-full text-2xs"
+                                    :class="person.byDate[day].status === 'approved' ? 'bg-primary text-white' : 'border border-primary bg-surface text-link'"
+                                    :aria-label="colleagueLabel({ ...person.byDate[day], name: `${person.name}, ${formatCalendarDate(day)}` })"
+                                    :title="colleagueLabel(person.byDate[day])"
+                                    @click="details = person.byDate[day].id"
+                                >{{ person.byDate[day].type_code }}</button>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            <p class="mt-3 text-xs text-text-muted">Solid: approved. Outlined: awaiting decision. Click a cell for the application.</p>
+        </Card>
+        <Card v-else :title="title" icon="calendar">
         <div class="overflow-x-auto">
             <table class="w-full min-w-[42rem] table-fixed border-collapse text-sm">
                 <caption class="sr-only">Your leave, your division's leave and holidays, {{ title }}</caption>
