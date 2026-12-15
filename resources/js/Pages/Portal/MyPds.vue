@@ -18,6 +18,7 @@ defineProps({
     schema: { type: Object, default: null },
     pds: { type: Object, default: null },
     photoUrl: { type: String, default: null },
+    ld: { type: Object, default: null },
 });
 </script>
 
@@ -42,7 +43,7 @@ defineProps({
     </PageHeader>
 
     <div v-if="pds" class="space-y-3">
-        <PdsEditor :schema="schema" :pds="pds" url="/my/pds" manage-links>
+        <PdsEditor :schema="schema" :pds="pds" url="/my/pds" manage-links :ld="ld">
             <template #photo>
                 <PdsPhotoCard :photo-url="photoUrl" url="/my/pds/photo" />
             </template>

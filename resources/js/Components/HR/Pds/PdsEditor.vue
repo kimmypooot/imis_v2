@@ -27,6 +27,8 @@ const props = defineProps({
     readonly: { type: Boolean, default: false },
     // Show "Manage in …" links on sections kept elsewhere (own PDS only).
     manageLinks: { type: Boolean, default: false },
+    // Options for adding a training straight from Section VI (own PDS only).
+    ld: { type: Object, default: null },
 });
 
 const tab = ref(props.schema.tabs[0].key);
@@ -187,6 +189,7 @@ useUnsavedChanges(anyDirty, { message: 'You have unsaved PDS changes. If you lea
                                 :section="schema.sections[sectionKey]"
                                 :rows="pds.sections[sectionKey]"
                                 :manage-link="manageLinks"
+                                :ld="ld"
                             />
                             <PdsRowsForm
                                 v-else-if="schema.sections[sectionKey].kind === 'list'"

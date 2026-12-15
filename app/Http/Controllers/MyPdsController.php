@@ -2,8 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\LdModality;
+use App\Enums\LdType;
 use App\Http\Controllers\Concerns\SavesPdsSections;
 use App\Models\Employee;
+use App\Support\HR\LearningDevelopment\LdRecords;
 use App\Support\HR\Pds\PdsPrintout;
 use App\Support\HR\Pds\PdsReader;
 use App\Support\HR\Pds\PdsSchema;
@@ -31,6 +34,12 @@ class MyPdsController extends Controller
             'schema' => $employee ? PdsSchema::forEditor() : null,
             'pds' => $employee ? $reader->read($employee) : null,
             'photoUrl' => $employee ? $this->photoUrl($employee) : null,
+            // For adding a training from Section VI: the same entry form as My Learning & Development.
+            'ld' => $employee ? [
+                'typeOptions' => LdType::options(),
+                'modalityOptions' => LdModality::options(),
+                'certificateKilobytes' => LdRecords::CERTIFICATE_KILOBYTES,
+            ] : null,
         ]);
     }
 

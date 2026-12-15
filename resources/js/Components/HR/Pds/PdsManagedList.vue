@@ -1,6 +1,8 @@
 <script setup>
 import EmptyState from '@cscro8/ui/Components/UI/EmptyState.vue';
-import { useId } from 'vue';
+import { ref, useId } from 'vue';
+import Button from '@cscro8/ui/Components/UI/Button.vue';
+import LdRecordModal from '../LdRecordModal.vue';
 import { Link } from '@inertiajs/vue3';
 import { formatCalendarDate } from '../../../Utils/datetime';
 
@@ -13,7 +15,11 @@ defineProps({
     section: { type: Object, required: true },
     rows: { type: Array, required: true },
     manageLink: { type: Boolean, default: false },
+    // Entry form options: with them, the employee can add a training right here (it goes to the L&D log for HRD review).
+    ld: { type: Object, default: null },
 });
+
+const adding = ref(false);
 
 const id = useId();
 </script>
@@ -27,9 +33,12 @@ const id = useId();
                     Kept in {{ section.managed_by.label }}: your approved and pending trainings appear here automatically.
                 </p>
             </div>
-            <Link v-if="manageLink" :href="section.managed_by.url" class="text-sm font-medium text-link hover:underline">
-                Manage in {{ section.managed_by.label }} →
-            </Link>
+            <div v-if="manageLink" class="flex flex-wrap items-center gap-3">
+                <Button v-if="ld" size="sm" icon="plus" @click="adding = true">Add training</Button>
+                <Link :href="section.managed_by.url" class="text-sm font-medium text-link hover:underline">
+                    Manage in {{ section.managed_by.label }} →
+                </Link>
+            </div>
         </div>
 
         <EmptyState v-if="rows.length === 0" inline icon="documentText" title="None yet" class="mt-4" />
@@ -58,5 +67,15 @@ const id = useId();
                 </tbody>
             </table>
         </div>
+        <LdRecordModal
+            v-if="ld"
+            :open="adding"
+            :record="null"
+            url="/my/learning-development"
+            :type-options="ld.typeOptions"
+            :modality-options="ld.modalityOptions"
+            :certificate-kilobytes="ld.certificateKilobytes"
+            @close="adding = false"
+        />
     </section>
 </template>

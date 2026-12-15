@@ -77,9 +77,11 @@ const focusRow = async (index) => {
 };
 
 const add = () => {
-    form.rows.push(blankRow());
-    if (!inline.value) open.value = form.rows.length - 1;
-    focusRow(form.rows.length - 1);
+    // Newest-first sections (work experience) take the new entry on top; the rest at the end.
+    const at = recent.value ? 0 : form.rows.length;
+    form.rows.splice(at, 0, blankRow());
+    if (!inline.value) open.value = at;
+    focusRow(at);
 };
 
 const remove = (index) => {
@@ -187,9 +189,12 @@ const inlineGrid = computed(() => (fields.value.length === 1 ? 'grid-cols-[minma
                 <p v-if="inline && fields.length === 1 && fields[0].help" class="mt-0.5 text-xs text-text-muted">{{ fields[0].help }}</p>
                 <p v-if="recent" class="mt-0.5 text-xs text-text-muted">Listed newest first, as on the form.</p>
             </div>
-            <span class="text-xs text-text-muted">
-                {{ form.rows.length }} {{ form.rows.length === 1 ? 'entry' : 'entries' }}<template v-if="section.max_rows"> of {{ section.max_rows }}</template>
-            </span>
+            <div class="flex flex-col items-end gap-1.5">
+                <Button v-if="!readonly" variant="secondary" size="sm" icon="plus" :disabled="full" @click="add">Add {{ section.noun }}</Button>
+                <span class="text-xs text-text-muted">
+                    {{ form.rows.length }} {{ form.rows.length === 1 ? 'entry' : 'entries' }}<template v-if="section.max_rows"> of {{ section.max_rows }}</template>
+                </span>
+            </div>
         </div>
 
         <form class="mt-4 space-y-3" @submit.prevent="emit('submit')">
@@ -270,10 +275,6 @@ const inlineGrid = computed(() => (fields.value.length === 1 ? 'grid-cols-[minma
             </ul>
 
             <p v-if="form.errors.rows" class="text-xs text-danger-fg">{{ form.errors.rows }}</p>
-
-            <div v-if="!readonly">
-                <Button variant="secondary" size="sm" icon="plus" :disabled="full" @click="add">Add {{ section.noun }}</Button>
-            </div>
         </form>
     </section>
 </template>
