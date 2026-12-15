@@ -30,6 +30,9 @@ const props = defineProps({
     types: { type: Array, required: true },
     detailOptions: { type: Object, required: true },
     balances: { type: Array, required: true },
+    // Leave with a yearly limit but no credits of its own, and what is left of the Family Visit Privilege this month.
+    allowances: { type: Array, default: () => [] },
+    familyVisit: { type: Object, default: null },
     supervisor: { type: String, default: null },
     hasSignature: { type: Boolean, default: false },
     resubmitting: { type: Object, default: null },
@@ -418,6 +421,19 @@ const field = 'mt-1 block w-full';
                         <span class="tabular-nums font-medium text-text">{{ days(balance.balance) }}</span>
                     </li>
                 </ul>
+                <template v-if="allowances.length || familyVisit">
+                    <p class="mt-4 text-xs font-medium uppercase tracking-wide text-text-muted">Other leave you can still file</p>
+                    <ul class="mt-1 divide-y divide-border text-sm">
+                        <li v-for="allowance in allowances" :key="allowance.type_id" class="flex justify-between gap-3 py-1.5">
+                            <span class="text-text">{{ allowance.code }} · {{ allowance.name }}</span>
+                            <span class="whitespace-nowrap tabular-nums font-medium text-text">{{ days(allowance.left) }}<span class="font-normal text-text-muted"> of {{ days(allowance.limit) }} this year</span></span>
+                        </li>
+                        <li v-if="familyVisit" class="flex justify-between gap-3 py-1.5">
+                            <span class="text-text">{{ familyVisit.name }}</span>
+                            <span class="whitespace-nowrap tabular-nums font-medium text-text">{{ days(familyVisit.left) }}<span class="font-normal text-text-muted"> of {{ days(familyVisit.limit) }} this month</span></span>
+                        </li>
+                    </ul>
+                </template>
             </Card>
         </div>
     </div>

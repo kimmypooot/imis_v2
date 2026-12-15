@@ -84,6 +84,8 @@ class MyLeaveApplicationController extends Controller
             'detailOptions' => LeaveDetail::optionsByCode(),
             'maxChosenDates' => LeaveApplications::MAX_CHOSEN_DATES,
             'balances' => $credits->visibleBalances($employee),
+            'allowances' => $credits->yearlyAllowances($employee, $shown),
+            'familyVisit' => $credits->familyVisit($employee),
             'supervisor' => app(Supervisors::class)->for($employee)['name'],
             // Whether a saved signature image will go on the form when they sign.
             'hasSignature' => $request->user()->signature_path !== null,

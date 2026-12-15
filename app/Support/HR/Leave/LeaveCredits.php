@@ -105,6 +105,39 @@ class LeaveCredits
     }
 
     /**
+     * Leave with a yearly limit but no credits of its own (Forced Leave,
+     * which comes off Vacation Leave, and the like): how many of this year's
+     * days are left, counting what is filed, under review or taken. Only
+     * leave anyone eligible can file as they please: one that needs an event
+     * or supporting documents (calamity, VAWC) is left out.
+     *
+     * @param  array<int, int>  $typeIds  the types this person may file
+     * @return BaseCollection<int, array{type_id: int, code: string, name: string, limit: float, left: float}>
+     */
+    public function yearlyAllowances(Employee $employee, array $typeIds): BaseCollection
+    {
+        $types = LeaveType::query()->active()->ordered()->whereIn('id', $typeIds)->whereNotNull('max_days_per_year')
+            ->get()
+            // Leave that is only there on a condition (a calamity, a protection order, who the employee is) is not an allowance to count on.
+            ->reject(fn (LeaveType $type) => ($type->requires_balance && $type->creditType()->id === $type->id)
+                || $type->event_label !== null || $type->requires_attachment || $this->shortReason($employee, $type) !== null);
+
+        return $types->map(function (LeaveType $type) use ($employee) {
+            $taken = (float) LeaveApplication::query()->holdingDays()
+                ->where('employee_id', $employee->id)->where('leave_type_id', $type->id)
+                ->whereYear('date_from', today()->year)->sum('days');
+
+            return [
+                'type_id' => $type->id,
+                'code' => $type->code,
+                'name' => $type->name,
+                'limit' => (float) $type->max_days_per_year,
+                'left' => round(max(0.0, (float) $type->max_days_per_year - $taken), 3),
+            ];
+        })->values();
+    }
+
+    /**
      * Whether a leave type concerns this person at all. Solo Parent Leave
      * does when they're marked a solo parent — even with an expired ID, so
      * they're told to renew it — or when they have entries of it already
