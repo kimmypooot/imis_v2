@@ -116,6 +116,23 @@ class WorkArrangementCalendarTest extends TestCase
                     && collect(collect($weeks)->firstWhere('week_start', '2026-06-08')['days'])->pluck('kind')->all() === ['regular', 'regular', 'regular', 'regular', 'holiday']));
     }
 
+    public function test_any_employee_can_view_the_calendar_but_not_change_it(): void
+    {
+        Holiday::query()->create(['date' => '2026-06-12', 'name' => 'Independence Day', 'type' => 'regular']);
+        $staff = $this->userWith([]);
+
+        $this->actingAs($staff)->get('/my/work-calendar?year=2026')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Portal/WorkCalendar')
+                ->where('year', 2026)
+                ->missing('canManage')
+                ->where('weeks', fn ($weeks) => collect($weeks)->firstWhere('week_start', '2026-06-08')['arrangement'] === 'regular'));
+
+        $this->actingAs($staff)->put('/admin/hr/dtr/work-calendar', ['week_start' => '2027-03-01', 'arrangement' => 'regular'])->assertForbidden();
+        $this->actingAs($staff)->get('/my/work-calendar?year=1999')->assertNotFound();
+    }
+
     /**
      * @param  array<int, string>  $permissions
      */

@@ -68,6 +68,7 @@ use App\Http\Controllers\Admin\PlantillaController;
 use App\Http\Controllers\Admin\PlantillaSheetController;
 use App\Http\Controllers\Admin\PositionController;
 use App\Http\Controllers\Admin\ReassignmentReportController;
+use App\Http\Controllers\Admin\SalaryDifferentialController;
 use App\Http\Controllers\Admin\SalaryNoticeController;
 use App\Http\Controllers\Admin\SalaryScheduleController;
 use App\Http\Controllers\Admin\SalnController;
@@ -504,6 +505,8 @@ Route::middleware('auth')->group(function () {
 
     Route::middleware('permission:payroll.manage')->scopeBindings()->group(function () {
         Route::post('admin/hr/payroll/runs', [PayrollController::class, 'store'])->name('admin.hr.payroll.store');
+        Route::get('admin/hr/payroll/differentials/create', [SalaryDifferentialController::class, 'create'])->name('admin.hr.payroll.differentials.create');
+        Route::post('admin/hr/payroll/differentials', [SalaryDifferentialController::class, 'store'])->name('admin.hr.payroll.differentials.store');
         Route::post('admin/hr/payroll/runs/{run}/regenerate', [PayrollController::class, 'regenerate'])->name('admin.hr.payroll.regenerate');
         Route::post('admin/hr/payroll/runs/{run}/submit', [PayrollController::class, 'submit'])->name('admin.hr.payroll.submit');
         Route::post('admin/hr/payroll/runs/{run}/finalize', [PayrollController::class, 'finalize'])->name('admin.hr.payroll.finalize');

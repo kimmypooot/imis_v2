@@ -300,7 +300,7 @@ class PayrollWorkbook
 
         DB::beginTransaction();
         try {
-            PayrollRun::query()->where('year', $start->year)->where('month', $start->month)->get()->each->delete();
+            PayrollRun::query()->where('kind', 'regular')->where('year', $start->year)->where('month', $start->month)->get()->each->delete();
             $ids = $matches->map(fn (array $match) => $match[0]?->employee->id)->filter()->all();
             EmployeePayItem::query()->whereIn('employee_id', $ids)->delete();
             // Earlier payrolls refer to the existing loans, so they are stopped rather than removed.
@@ -468,7 +468,7 @@ class PayrollWorkbook
     private function entriesFor(string $month, User $actor): array
     {
         [$year, $number] = array_map('intval', explode('-', $month));
-        $run = PayrollRun::query()->where('year', $year)->where('month', $number)->first();
+        $run = PayrollRun::query()->where('kind', 'regular')->where('year', $year)->where('month', $number)->first();
         if ($run) {
             return [$run->entries()->with('lines')->get()->keyBy('employee_id'), false];
         }

@@ -275,7 +275,7 @@ class PayrollController extends Controller
     /** The month after the latest payroll, or this month if there's none. */
     private function nextMonth(): string
     {
-        $latest = PayrollRun::query()->orderByDesc('year')->orderByDesc('month')->first();
+        $latest = PayrollRun::query()->where('kind', 'regular')->orderByDesc('year')->orderByDesc('month')->first();
 
         return $latest ? $latest->month()->addMonthNoOverflow()->format('Y-m') : today()->format('Y-m');
     }

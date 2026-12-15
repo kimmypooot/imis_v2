@@ -97,6 +97,7 @@ export const portalNavItems = [
                     { label: 'My SALN', href: '/my/saln', icon: 'chartBar', keywords: 'assets liabilities net worth' },
                     { label: 'My Service Record', href: '/my/service-record', icon: 'printer' },
                     { label: 'My DTR', href: '/my/dtr', icon: 'clock', keywords: 'daily time record attendance biometric' },
+                    { label: 'Work Calendar', href: '/my/work-calendar', icon: 'calendar', keywords: 'cww compressed workweek 10 hour 8 hour schedule' },
                     { label: 'My OB & Pass Slips', href: '/my/slips', icon: 'documentText', keywords: 'obas official business pass slip dtra' },
                     { label: 'DTR Entries to Verify', href: '/dtr/entries', icon: 'checkCircle', flag: 'dtrVerifier' },
                     { label: 'My Learning & Development', href: '/my/learning-development', icon: 'activity' },

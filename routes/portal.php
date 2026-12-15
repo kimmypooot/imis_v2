@@ -41,6 +41,7 @@ use App\Http\Controllers\MyRecordAccessController;
 use App\Http\Controllers\MySalnController;
 use App\Http\Controllers\MyServiceRecordController;
 use App\Http\Controllers\MySignatureController;
+use App\Http\Controllers\MyWorkCalendarController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\OrganizationalUnitController;
 use App\Http\Controllers\PayrollTaxReviewController;
@@ -221,6 +222,8 @@ Route::middleware('auth')->group(function () {
 
     // DTR: your own monthly Daily Time Record (read-only).
     Route::get('my/dtr', [MyDtrController::class, 'show'])->name('my.dtr');
+    // Which weeks are 10-hour (CWW) or 8-hour days: read-only; HRD keep it.
+    Route::get('my/work-calendar', [MyWorkCalendarController::class, 'show'])->name('my.work-calendar');
     Route::get('my/slips', [MyDtrSlipController::class, 'index'])->name('my.slips');
     Route::post('my/slips', [MyDtrSlipController::class, 'store'])->middleware('throttle:30,1')->name('my.slips.store');
     Route::post('my/slips/{slip}/cancel', [MyDtrSlipController::class, 'cancel'])->name('my.slips.cancel');

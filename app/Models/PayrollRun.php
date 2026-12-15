@@ -23,6 +23,7 @@ class PayrollRun extends Model
         return [
             'year' => 'integer',
             'month' => 'integer',
+            'sequence' => 'integer',
             'status' => PayrollRunStatus::class,
             'release_on' => 'date:Y-m-d',
             'submitted_at' => 'datetime',
@@ -61,6 +62,12 @@ class PayrollRun extends Model
         return $this->belongsTo(User::class, 'returned_by');
     }
 
+    /** A salary differential payroll, apart from the month's regular one. */
+    public function isDifferential(): bool
+    {
+        return $this->kind === 'differential';
+    }
+
     public function isFinalized(): bool
     {
         return $this->status === PayrollRunStatus::Finalized;
@@ -79,7 +86,8 @@ class PayrollRun extends Model
      */
     protected function period(): Attribute
     {
-        return Attribute::get(fn (): string => $this->month()->format('F Y'));
+        return Attribute::get(fn (): string => $this->month()->format('F Y')
+            .($this->isDifferential() ? ' salary differential'.($this->sequence > 1 ? " no. {$this->sequence}" : '') : ''));
     }
 
     /** @return Attribute<string, never> */

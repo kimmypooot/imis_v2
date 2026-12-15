@@ -23,6 +23,7 @@ class PayrollReconciliationController extends Controller
     public function show(PayrollRun $run, Payrolls $payrolls): Response
     {
         $this->authorize('view', $run);
+        abort_if($run->isDifferential(), 404);
 
         return Inertia::render('Admin/HR/Payroll/Reconciliation', [
             'run' => $payrolls->presentRun($run),
@@ -33,6 +34,7 @@ class PayrollReconciliationController extends Controller
     public function store(Request $request, PayrollRun $run, PayrollWorkbook $workbook): RedirectResponse
     {
         $this->authorize('view', $run);
+        abort_if($run->isDifferential(), 404);
         $request->validate(['file' => ['required', 'file', 'mimes:xlsx', 'max:30720']], [], ['file' => 'payroll workbook']);
 
         set_time_limit(300);

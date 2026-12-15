@@ -39,7 +39,8 @@ class MyEarningsController extends Controller
         $requests = PayslipRequest::query()->where('employee_id', $employee->id)
             ->whereIn('payroll_entry_id', $entries->pluck('id'))->latest('id')->get()->groupBy('payroll_entry_id');
 
-        $latest = $entries->first();
+        // The month's regular payroll, not a salary differential released with it.
+        $latest = $entries->first(fn (PayrollEntry $entry) => ! $entry->run->isDifferential());
 
         return Inertia::render('Portal/MyEarnings', [
             'latest' => $latest ? $this->presentLatest($latest) : null,

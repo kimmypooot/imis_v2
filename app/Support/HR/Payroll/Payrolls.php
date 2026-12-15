@@ -77,7 +77,7 @@ class Payrolls
     {
         $start = Carbon::createFromFormat('!Y-m', $month)->startOfMonth();
 
-        if (PayrollRun::query()->where('year', $start->year)->where('month', $start->month)->exists()) {
+        if (PayrollRun::query()->where('kind', 'regular')->where('year', $start->year)->where('month', $start->month)->exists()) {
             throw ValidationException::withMessages(['month' => "There is already a payroll for {$start->format('F Y')}."]);
         }
 
@@ -85,6 +85,7 @@ class Payrolls
             $run = PayrollRun::query()->create([
                 'year' => $start->year,
                 'month' => $start->month,
+                'kind' => 'regular',
                 'status' => PayrollRunStatus::Draft,
                 'release_on' => $start->copy()->endOfMonth()->startOfDay(),
                 'created_by' => $actor->id,
@@ -104,6 +105,7 @@ class Payrolls
      */
     public function generate(PayrollRun $run): void
     {
+        $this->ensureRegular($run);
         $this->ensureWithHrd($run);
 
         DB::transaction(function () use ($run) {
@@ -122,6 +124,7 @@ class Payrolls
     /** Rebuilds one entry from the pay profile, discarding its adjustments. */
     public function regenerateEntry(PayrollEntry $entry): void
     {
+        $this->ensureRegular($entry->run);
         $this->ensureWithHrd($entry->run);
         $this->ensureNotCancelled($entry);
 
@@ -140,6 +143,10 @@ class Payrolls
      */
     public function leftOut(PayrollRun $run): Collection
     {
+        if ($run->isDifferential()) {
+            return collect();
+        }
+
         $month = $run->month();
         $on = $run->entries()->pluck('employee_id')->all();
         $eligible = $this->eligible($month);
@@ -308,7 +315,7 @@ class Payrolls
      */
     public function previousWithholdingTax(PayrollRun $run): array
     {
-        $previous = PayrollRun::query()->where('status', PayrollRunStatus::Finalized)
+        $previous = PayrollRun::query()->where('kind', 'regular')->where('status', PayrollRunStatus::Finalized)
             ->where(fn ($query) => $query->where('year', '<', $run->year)->orWhere(fn ($query) => $query->where('year', $run->year)->where('month', '<', $run->month)))
             ->orderByDesc('year')->orderByDesc('month')->first();
         if (! $previous || ! $this->taxComponentId()) {
@@ -390,20 +397,24 @@ class Payrolls
     }
 
     /**
-     * Totals for the payroll page and register.
+     * Totals for the payroll page and register. `deductions` includes the
+     * withholding tax once Accounting has entered it.
      *
-     * @return array<string, float|int>
+     * @return array<string, mixed>
      */
     public function totals(PayrollRun $run): array
     {
         $entries = $run->entries()->whereNull('cancelled_at');
+        $taxTotal = PayrollLine::query()->where('pay_component_id', $this->taxComponentId())->whereIn('payroll_entry_id', (clone $entries)->select('id'))->sum('amount');
 
         return [
             'people' => (clone $entries)->count(),
             'basic' => round((float) (clone $entries)->sum('basic_salary'), 2),
             'gross' => round((float) (clone $entries)->sum('gross_pay'), 2),
             'deductions' => round((float) (clone $entries)->sum('total_deductions'), 2),
-            'net' => round((float) (clone $entries)->sum('net_pay'), 2),        ];
+            'net' => round((float) (clone $entries)->sum('net_pay'), 2),
+            'withholding_tax' => round((float) $taxTotal, 2),
+        ];
     }
 
     /**
@@ -415,6 +426,8 @@ class Payrolls
             'id' => $run->id,
             'period' => $run->period,
             'month' => $run->month()->format('Y-m'),
+            'kind' => $run->kind,
+            'is_differential' => $run->isDifferential(),
             'status' => $run->status->value,
             'status_label' => $run->status->label(),
             'release_on' => $run->release_on?->toDateString(),
@@ -458,11 +471,13 @@ class Payrolls
             'cancel_reason' => $entry->cancel_reason,
             'cancelled_at' => $entry->cancelled_at?->toIso8601String(),
             'adjusted' => $entry->relationLoaded('lines') ? $entry->lines->contains('adjusted', true) : $entry->lines()->where('adjusted', true)->exists(),
+            'differential' => $entry->differential,
             'lines' => $withLines ? $entry->lines->map(fn (PayrollLine $line) => [
                 'id' => $line->id,
                 'kind' => $line->kind,
                 'label' => $line->label,
                 'amount' => (float) $line->amount,
+                'is_withholding_tax' => $line->pay_component_id !== null && $line->pay_component_id === $this->taxComponentId(),
                 'adjusted' => $line->adjusted,
                 'original_amount' => $line->original_amount !== null ? (float) $line->original_amount : null,
                 'adjust_reason' => $line->adjust_reason,
@@ -483,9 +498,9 @@ class Payrolls
      *
      * @return Collection<int, PlantillaAppointment> keyed by employee id; each carries `basic_for_month`
      */
-    private function eligible(Carbon $month): Collection
+    private function eligible(Carbon $month, ?int $employeeId = null): Collection
     {
-        $staff = $this->inService($month)->keyBy('id');
+        $staff = $this->inService($month, $employeeId)->keyBy('id');
         $start = $month->copy()->startOfMonth();
         $end = $month->copy()->endOfMonth();
 
@@ -524,9 +539,9 @@ class Payrolls
     /**
      * @return Collection<int, Employee>
      */
-    private function inService(Carbon $month): Collection
+    private function inService(Carbon $month, ?int $employeeId = null): Collection
     {
-        return Employee::query()->with('user')
+        return Employee::query()->with('user')->when($employeeId, fn ($query) => $query->whereKey($employeeId))
             ->whereHas('plantillaAppointments', fn ($query) => $query->where(fn ($query) => $query->where('status', EmploymentStatus::Permanent->value)->orWhereNull('status'))
                 ->where(fn ($query) => $query->whereNull('date_from')->orWhereDate('date_from', '<=', $month->copy()->endOfMonth()))
                 ->where(fn ($query) => $query->whereNull('date_to')->orWhereDate('date_to', '>=', $month->copy()->startOfMonth())))
@@ -627,7 +642,7 @@ class Payrolls
         };
     }
 
-    private function total(PayrollEntry $entry): void
+    public function total(PayrollEntry $entry): void
     {
         $lines = $entry->lines()->get();
         $earnings = round($lines->where('kind', 'earning')->sum(fn ($line) => (float) $line->amount), 2);
@@ -640,6 +655,45 @@ class Payrolls
             'total_deductions' => $deductions,
             'net_pay' => $net,
         ])->save();
+    }
+
+    /** What a salary differential is worked from: the plantilla period that paid the person that month, and their basic then. */
+    public function periodFor(Employee $employee, Carbon $month): ?PlantillaAppointment
+    {
+        return $this->eligible($month, $employee->id)->get($employee->id);
+    }
+
+    /**
+     * What each percent deduction (GSIS, PhilHealth and the like) changes by
+     * when the basic salary of a month goes from what was paid to what was
+     * due. Fixed amounts, PERA and loans stay as paid.
+     *
+     * @return array<int, array{component_id: int, label: string, amount: float}>
+     */
+    public function contributionShifts(Employee $employee, float $paid, float $due, Carbon $month): array
+    {
+        $items = EmployeePayItem::query()->where('employee_id', $employee->id)->inEffectDuring($month)->orderBy('effective_from')->get()->keyBy('pay_component_id');
+        $components = PayComponent::query()->active()->ordered()
+            ->where('kind', '!=', PayComponentKind::Loan->value)->where('code', '!=', self::TAX_CODE)
+            ->where(fn ($query) => $query->where('automatic', true)->orWhereIn('id', $items->keys()))
+            ->get()->filter(fn (PayComponent $component) => $component->kind->isDeduction());
+
+        $shifts = [];
+        foreach ($components as $component) {
+            $shift = round($this->amount($component, $items->get($component->id), $due) - $this->amount($component, $items->get($component->id), $paid), 2);
+            if ($shift > 0) {
+                $shifts[] = ['component_id' => $component->id, 'label' => $component->name, 'amount' => $shift];
+            }
+        }
+
+        return $shifts;
+    }
+
+    private function ensureRegular(PayrollRun $run): void
+    {
+        if ($run->isDifferential()) {
+            throw ValidationException::withMessages(['run' => 'A salary differential payroll is made from its computation and cannot be regenerated; delete the draft and create it again.']);
+        }
     }
 
     private function ensureNotCancelled(PayrollEntry $entry): void

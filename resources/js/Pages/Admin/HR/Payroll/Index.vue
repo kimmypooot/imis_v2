@@ -70,6 +70,7 @@ const columns = [
         :breadcrumbs="[{ label: 'Human Resources', href: '/admin/hr' }, { label: 'Payroll' }]"
     >
         <template v-if="canManage" #actions>
+            <Button variant="secondary" href="/admin/hr/payroll/differentials/create"><Icon name="plus" size="sm" />Salary differential</Button>
             <Button variant="success" @click="openCreate"><Icon name="plus" size="sm" />New payroll</Button>
         </template>
     </PageHeader>

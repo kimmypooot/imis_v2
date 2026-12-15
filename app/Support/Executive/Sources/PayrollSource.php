@@ -33,7 +33,7 @@ class PayrollSource implements MetricSource
     public function collect(): array
     {
         $today = today();
-        $run = PayrollRun::query()->where('year', $today->year)->where('month', $today->month)->first();
+        $run = PayrollRun::query()->where('kind', 'regular')->where('year', $today->year)->where('month', $today->month)->first();
         $state = match (true) {
             $run === null => 'Not yet drafted',
             $run->status === PayrollRunStatus::Finalized => 'Finalized',

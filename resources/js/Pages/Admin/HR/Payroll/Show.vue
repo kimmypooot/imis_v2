@@ -59,6 +59,8 @@ const belowMinimum = computed(() => props.entries.filter((entry) => entry.below_
 const base = `/admin/hr/payroll/runs/${props.run.id}`;
 const post = (path, options = {}) => router.post(`${base}${path}`, {}, { preserveScroll: true, ...options });
 
+const formatMonth = (month) => new Date(`${month}-01T00:00:00`).toLocaleDateString('en-PH', { month: 'long', year: 'numeric' });
+
 const regenerate = async () => {
     if (await confirm({ title: 'Regenerate the whole payroll?', text: 'Everyone is rebuilt from the plantilla, pay profiles and loans. Adjustments made here are discarded.', tone: 'danger', confirmText: 'Regenerate' })) {
         post('/regenerate');
@@ -82,7 +84,26 @@ const submitReason = () => {
     const url = reasonDialog.value === 'reopen' ? `${base}/reopen` : `${base}/entries/${entry.value.id}/cancel`;
     reasonForm.post(url, { preserveScroll: true, onSuccess: () => (reasonDialog.value = null) });
 };
+// What is about to go to Accounting, shown first; "Continue" then asks the usual question.
+const summaryOpen = ref(false);
+// Each employee's deductions open under their row; one button opens them all.
+const openBreakdowns = ref([]);
+const summaryRows = computed(() => props.entries.filter((item) => !item.cancelled).map((item) => ({
+    ...item,
+    deductions_before_tax: item.total_deductions - item.withholding_tax,
+    deduction_lines: item.lines.filter((line) => line.kind === 'deduction' && !line.is_withholding_tax),
+})));
+const isBreakdownOpen = (id) => openBreakdowns.value.includes(id);
+const toggleBreakdown = (id) => (openBreakdowns.value = isBreakdownOpen(id) ? openBreakdowns.value.filter((item) => item !== id) : [...openBreakdowns.value, id]);
+const breakdownAll = computed(() => summaryRows.value.length > 0 && openBreakdowns.value.length === summaryRows.value.length);
+const toggleAllBreakdowns = () => (openBreakdowns.value = breakdownAll.value ? [] : summaryRows.value.map((row) => row.id));
+const reviewBeforeSubmitting = () => {
+    openBreakdowns.value = [];
+    summaryOpen.value = true;
+};
+const deductionsBeforeTax = computed(() => props.run.totals.deductions - props.run.totals.withholding_tax);
 const submitToAccounting = async () => {
+    summaryOpen.value = false;
     const text = isReturned.value
         ? 'It goes back to Accounting to check the withholding tax again; HRD can’t change it until it is returned.'
         : 'The Accountant III reviews it and enters the withholding tax, then returns it to HRD to finalize. HRD can’t change it meanwhile.';
@@ -181,13 +202,13 @@ const taxColumns = [
     <div class="mb-3 flex flex-wrap items-center gap-2">
         <Button variant="secondary" :href="`/admin/hr/payroll/runs/${run.id}/general-payroll`" external><Icon name="printer" size="sm" />General Payroll</Button>
         <Button variant="secondary" :href="`/admin/hr/payroll/runs/${run.id}/remittances`"><Icon name="database" size="sm" />Remittances</Button>
-        <Button v-if="canViewAll" variant="secondary" :href="`/admin/hr/payroll/runs/${run.id}/reconciliation`"><Icon name="clipboard" size="sm" />Compare with workbook</Button>
+        <Button v-if="canViewAll && !run.is_differential" variant="secondary" :href="`/admin/hr/payroll/runs/${run.id}/reconciliation`"><Icon name="clipboard" size="sm" />Compare with workbook</Button>
         <div class="ml-auto flex flex-wrap items-center gap-2">
             <template v-if="canManage">
                 <template v-if="withHrd">
-                    <Button variant="secondary" @click="regenerate"><Icon name="refresh" size="sm" />Regenerate</Button>
+                    <Button v-if="!run.is_differential" variant="secondary" @click="regenerate"><Icon name="refresh" size="sm" />Regenerate</Button>
                     <Button v-if="isDraft" variant="secondary" @click="destroy" icon="trash">Delete draft</Button>
-                    <Button :variant="isDraft ? 'primary' : 'secondary'" @click="submitToAccounting"><Icon name="arrowRight" size="sm" />{{ isDraft ? 'Submit to Accounting' : 'Send to Accounting again' }}</Button>
+                    <Button :variant="isDraft ? 'primary' : 'secondary'" @click="reviewBeforeSubmitting"><Icon name="arrowRight" size="sm" />{{ isDraft ? 'Submit to Accounting' : 'Send to Accounting again' }}</Button>
                     <Button v-if="isReturned" variant="success" @click="finalize"><Icon name="checkCircle" size="sm" />Finalize</Button>
                 </template>
                 <Button v-else-if="isFinalized" variant="secondary" @click="askReason('reopen')">Reopen to correct</Button>
@@ -342,6 +363,23 @@ const taxColumns = [
                 {{ entry.cancel_reason }}<template v-if="entry.cancelled_at"> ({{ formatDateTime(entry.cancelled_at) }})</template>. It counts toward no total or loan balance and stays here for the record.
             </Alert>
 
+            <div v-if="entry.differential" class="mb-4 overflow-x-auto rounded-lg border border-border">
+                <table class="w-full text-sm">
+                    <caption class="sr-only">Salary differential by month</caption>
+                    <thead class="bg-surface-muted text-left text-xs text-text-muted uppercase">
+                        <tr><th scope="col" class="px-3 py-2">Month</th><th scope="col" class="px-3 py-2 text-right">Paid</th><th scope="col" class="px-3 py-2 text-right">Due</th><th scope="col" class="px-3 py-2 text-right">Difference</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr v-for="month in entry.differential.months" :key="month.month" class="border-t border-border">
+                            <th scope="row" class="px-3 py-1.5 text-left font-medium text-text">{{ formatMonth(month.month) }}</th>
+                            <td class="px-3 py-1.5 text-right tabular-nums">{{ formatPeso(month.paid) }}</td>
+                            <td class="px-3 py-1.5 text-right tabular-nums">{{ formatPeso(month.due) }}</td>
+                            <td class="px-3 py-1.5 text-right font-medium tabular-nums">{{ formatPeso(month.difference) }}</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
             <table class="w-full text-sm">
                 <caption class="sr-only">Earnings and deductions</caption>
                 <tbody>
@@ -423,6 +461,65 @@ const taxColumns = [
             <Button v-if="entry && isFinalized" variant="secondary" :href="`/payslips/${entry.id}`" external><Icon name="printer" size="sm" />Payslip</Button>
             <Button v-if="entry" variant="secondary" :href="`/admin/hr/payroll/profiles/${entry.employee_id}`">Pay profile</Button>
             <Button @click="openId = null" icon="close">Close</Button>
+        </template>
+    </Modal>
+
+    <Modal :open="summaryOpen" :title="`Review the payroll for ${run.period}`" icon="clipboard" tone="primary" size="xl" @close="summaryOpen = false">
+        <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <p class="text-sm text-text-muted">What goes to Accounting, for {{ run.totals.people }} {{ run.totals.people === 1 ? 'person' : 'people' }}.</p>
+            <Button size="sm" variant="secondary" :icon="breakdownAll ? 'chevronDown' : 'chevronRight'" :aria-expanded="breakdownAll" @click="toggleAllBreakdowns">{{ breakdownAll ? 'Hide breakdowns' : 'Show breakdowns' }}</Button>
+        </div>
+        <div class="max-h-[55vh] overflow-auto">
+            <table class="data-table" data-sticky>
+                <caption class="sr-only">Pay of every employee in {{ run.period }}</caption>
+                <thead>
+                    <tr>
+                        <th scope="col">Employee</th>
+                        <th scope="col" class="text-right">Basic</th>
+                        <th scope="col" class="text-right">Gross</th>
+                        <th scope="col" class="text-right">Total deductions</th>
+                        <th scope="col" class="text-right">W/ tax</th>
+                        <th scope="col" class="text-right">Total</th>
+                    </tr>
+                </thead>
+                <tbody v-for="row in summaryRows" :key="row.id">
+                    <tr>
+                        <td>
+                            <button type="button" class="inline-flex items-center gap-1 text-left font-medium text-text hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring" :aria-expanded="isBreakdownOpen(row.id)" @click="toggleBreakdown(row.id)">
+                                <Icon :name="isBreakdownOpen(row.id) ? 'chevronDown' : 'chevronRight'" size="xs" class="shrink-0 text-text-muted" />{{ row.name }}
+                            </button>
+                        </td>
+                        <td class="text-right whitespace-nowrap tabular-nums">{{ formatPeso(row.basic_salary) }}</td>
+                        <td class="text-right whitespace-nowrap tabular-nums">{{ formatPeso(row.gross_pay) }}</td>
+                        <td class="text-right whitespace-nowrap tabular-nums">{{ formatPeso(row.deductions_before_tax) }}</td>
+                        <td class="text-right whitespace-nowrap tabular-nums">{{ row.withholding_tax > 0 ? formatPeso(row.withholding_tax) : '—' }}</td>
+                        <td class="text-right whitespace-nowrap font-medium tabular-nums">{{ formatPeso(row.net_pay) }}</td>
+                    </tr>
+                    <tr v-if="isBreakdownOpen(row.id)">
+                        <td colspan="6" class="bg-surface-muted">
+                            <ul class="space-y-1 py-1 pl-5 text-xs">
+                                <li v-for="line in row.deduction_lines" :key="line.id" class="flex justify-between gap-3"><span class="text-text-muted">{{ line.label }}</span><span class="tabular-nums text-text">{{ formatPeso(line.amount) }}</span></li>
+                                <li v-if="!row.deduction_lines.length" class="text-text-muted">No deductions.</li>
+                            </ul>
+                        </td>
+                    </tr>
+                </tbody>
+                <tfoot class="[&_td]:sticky [&_td]:bottom-0 [&_td]:border-t [&_td]:border-border-strong [&_td]:bg-surface-muted">
+                    <tr class="font-semibold">
+                        <td>Total, {{ summaryRows.length }} {{ summaryRows.length === 1 ? 'employee' : 'employees' }}</td>
+                        <td class="text-right whitespace-nowrap tabular-nums">{{ formatPeso(run.totals.basic) }}</td>
+                        <td class="text-right whitespace-nowrap tabular-nums">{{ formatPeso(run.totals.gross) }}</td>
+                        <td class="text-right whitespace-nowrap tabular-nums">{{ formatPeso(deductionsBeforeTax) }}</td>
+                        <td class="text-right whitespace-nowrap tabular-nums">{{ run.totals.withholding_tax > 0 ? formatPeso(run.totals.withholding_tax) : '—' }}</td>
+                        <td class="text-right whitespace-nowrap tabular-nums">{{ formatPeso(run.totals.net) }}</td>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+        <p v-if="!run.totals.withholding_tax" class="mt-3 text-xs text-text-muted">Withholding tax is not entered yet: the Accountant III enters it, then returns the payroll to HRD.</p>
+        <template #footer>
+            <Button variant="secondary" icon="close" @click="summaryOpen = false">Cancel</Button>
+            <Button icon="arrowRight" @click="submitToAccounting">Continue</Button>
         </template>
     </Modal>
 

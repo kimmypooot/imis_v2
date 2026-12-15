@@ -27,6 +27,7 @@ class PayrollEntry extends Model
             'total_deductions' => 'decimal:2',
             'net_pay' => 'decimal:2',
             'cancelled_at' => 'datetime',
+            'differential' => 'array',
         ];
     }
 

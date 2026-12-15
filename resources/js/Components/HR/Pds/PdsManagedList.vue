@@ -26,14 +26,14 @@ const id = useId();
 
 <template>
     <section :aria-labelledby="`${id}-title`" class="rounded-lg border border-border p-4">
-        <div class="flex flex-wrap items-start justify-between gap-3">
-            <div>
+        <div class="flex items-start justify-between gap-3">
+            <div class="min-w-0 flex-1">
                 <h3 :id="`${id}-title`" class="text-sm font-semibold text-text">{{ section.label }}</h3>
                 <p class="mt-0.5 text-xs text-text-muted">
                     Kept in {{ section.managed_by.label }}: your approved and pending trainings appear here automatically.
                 </p>
             </div>
-            <div v-if="manageLink" class="flex flex-wrap items-center gap-3">
+            <div v-if="manageLink" class="flex shrink-0 flex-col items-end gap-1.5">
                 <Button v-if="ld" size="sm" icon="plus" @click="adding = true">Add training</Button>
                 <Link :href="section.managed_by.url" class="text-sm font-medium text-link hover:underline">
                     Manage in {{ section.managed_by.label }} →
