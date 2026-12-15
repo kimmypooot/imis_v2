@@ -77,12 +77,13 @@ class PayrollController extends Controller
 
         return Inertia::render('Admin/HR/Payroll/Show', [
             'run' => $payrolls->presentRun($run),
-            'entries' => $run->entries()->with('lines.adjuster', 'employee.user')->orderBy('name')->get()
+            'entries' => $run->entries()->with('lines.adjuster', 'employee.user')->get()
                 ->map(fn (PayrollEntry $entry) => [
                     ...$payrolls->presentEntry($entry, withLines: true),
+                    'list_name' => $entry->employee->user?->list_name ?? $entry->name,
                     'own' => $entry->employee->user_id === $request->user()->id,
                     'photo_url' => $entry->employee->user?->profile_photo_url,
-                ]),
+                ])->sortBy('list_name', SORT_NATURAL | SORT_FLAG_CASE)->values(),
             'leftOut' => $payrolls->leftOut($run),
             'canManage' => $canManage,
             'canEnterTax' => $canEnterTax,

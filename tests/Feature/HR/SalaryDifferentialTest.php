@@ -65,6 +65,17 @@ class SalaryDifferentialTest extends TestCase
         $this->assertSame(106450.0, (float) $entry->net_pay);
     }
 
+    public function test_the_form_knows_when_each_employee_was_promoted_and_ignores_the_unpromoted(): void
+    {
+        [$promoted] = $this->promotedOn('2026-09-16');
+        $steady = Employee::factory()->create();
+        $this->appoint($steady, 15, '2025-01-01');
+
+        $this->actingAs($this->hr)->get('/admin/hr/payroll/differentials/create')->assertOk()
+            ->assertInertia(fn ($page) => $page->where('promotions', [$promoted->id => ['date' => '2026-09-16', 'month' => '2026-09']])
+                ->where('lastPaidMonth', '2026-10'));
+    }
+
     public function test_the_same_months_cannot_be_paid_twice_and_months_never_paid_are_refused(): void
     {
         [$employee] = $this->promotedOn('2026-09-16');

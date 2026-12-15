@@ -6,7 +6,9 @@ use App\Enums\PayrollRunStatus;
 use App\Models\Employee;
 use App\Models\PayrollEntry;
 use App\Models\PayrollRun;
+use App\Models\PlantillaAppointment;
 use App\Models\User;
+use App\Support\HR\Plantilla\SalarySchedules;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -25,7 +27,37 @@ class SalaryDifferentials
     /** The most months one differential may cover. */
     public const MAX_MONTHS = 36;
 
-    public function __construct(private readonly Payrolls $payrolls) {}
+    public function __construct(private readonly Payrolls $payrolls, private readonly SalarySchedules $schedules) {}
+
+    /**
+     * Who was promoted (or stepped up) in the last three years, by employee id,
+     * and on what date: the latest plantilla period that pays more than the one
+     * before it. The differential starts in that month, and the days from the
+     * date on are paid at the new rate.
+     *
+     * @return array<int, array{date: string, month: string}>
+     */
+    public function promotions(): array
+    {
+        $since = today()->subYears(3)->startOfMonth();
+
+        return PlantillaAppointment::query()->with('item')->whereNotNull('date_from')
+            ->whereIn('employee_id', PlantillaAppointment::query()->whereDate('date_from', '>=', $since)->select('employee_id'))
+            ->orderBy('date_from')->get()->groupBy('employee_id')
+            ->map(function ($periods) use ($since) {
+                $last = $periods->last();
+                $before = $periods->count() > 1 ? $periods[$periods->count() - 2] : null;
+                if (! $before || $last->date_from->lt($since)) {
+                    return null;
+                }
+                $new = $this->schedules->salaryOf($last, $last->date_from);
+                $old = $this->schedules->salaryOf($before, $last->date_from);
+
+                return $new !== null && $old !== null && $new > $old
+                    ? ['date' => $last->date_from->toDateString(), 'month' => $last->date_from->format('Y-m')]
+                    : null;
+            })->filter()->all();
+    }
 
     /**
      * @return array<string, array<int, mixed>>

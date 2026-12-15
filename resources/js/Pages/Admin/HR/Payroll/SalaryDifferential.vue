@@ -1,4 +1,5 @@
 <script setup>
+import { watch } from 'vue';
 import { Head, useForm } from '@inertiajs/vue3';
 import AdminLayout from '../../../../Layouts/AdminLayout.vue';
 import PageHeader from '@cscro8/ui/Components/UI/PageHeader.vue';
@@ -20,12 +21,27 @@ defineOptions({ layout: AdminLayout });
  */
 const props = defineProps({
     employees: { type: Array, required: true },
+    promotions: { type: Object, default: () => ({}) },
     releaseMonth: { type: String, required: true },
     lastPaidMonth: { type: String, default: null },
 });
 
 const blank = () => ({ employee_id: '', from: props.lastPaidMonth ?? '', to: props.lastPaidMonth ?? '' });
 const form = useForm({ release_month: props.releaseMonth, remarks: '', rows: [blank()] });
+
+const promotionOf = (row) => props.promotions[row.employee_id] ?? null;
+const formatDay = (date) => new Date(`${date}T00:00:00`).toLocaleDateString('en-PH', { day: 'numeric', month: 'long', year: 'numeric' });
+
+// The differential starts in the month of the promotion and runs to the last month paid.
+watch(() => form.rows.map((row) => row.employee_id), (ids, before) => {
+    ids.forEach((id, index) => {
+        const promotion = id !== before?.[index] ? props.promotions[id] : null;
+        if (promotion) {
+            form.rows[index].from = promotion.month;
+            form.rows[index].to = props.lastPaidMonth ?? promotion.month;
+        }
+    });
+});
 
 const add = () => form.rows.push(blank());
 const remove = (index) => form.rows.splice(index, 1);
@@ -51,7 +67,7 @@ const submit = () => form.post('/admin/hr/payroll/differentials');
                 <div v-for="(row, index) in form.rows" :key="index" class="flex flex-wrap items-end gap-3">
                     <div class="w-72">
                         <label :for="`diff-employee-${index}`" class="mb-1 block text-xs font-medium text-text-muted">Employee</label>
-                        <Select :id="`diff-employee-${index}`" v-model="row.employee_id" :options="[{ value: '', label: 'Choose…' }, ...employees]" />
+                        <Select :id="`diff-employee-${index}`" v-model="row.employee_id" :options="[{ value: '', label: 'Choose…' }, ...employees.map((employee) => ({ ...employee, label: promotions[employee.value] ? `${employee.label} (promoted ${promotions[employee.value].date})` : employee.label }))]" />
                     </div>
                     <div class="w-44">
                         <label :for="`diff-from-${index}`" class="mb-1 block text-xs font-medium text-text-muted">From</label>
@@ -61,6 +77,9 @@ const submit = () => form.post('/admin/hr/payroll/differentials');
                         <label :for="`diff-to-${index}`" class="mb-1 block text-xs font-medium text-text-muted">To</label>
                         <TextInput :id="`diff-to-${index}`" v-model="row.to" type="month" />
                     </div>
+                    <p v-if="promotionOf(row)" class="basis-full text-xs text-text-muted">
+                        Promoted on {{ formatDay(promotionOf(row).date) }}: the days from that date are paid at the new rate, so the first month holds only the remaining days.
+                    </p>
                     <Button v-if="form.rows.length > 1" variant="secondary" size="sm" icon="trash" @click="remove(index)">Remove<span class="sr-only"> row {{ index + 1 }}</span></Button>
                 </div>
                 <InputError :message="form.errors.rows ?? form.errors['rows.0.employee_id'] ?? form.errors['rows.0.to']" />

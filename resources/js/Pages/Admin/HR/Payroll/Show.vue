@@ -92,7 +92,7 @@ const summaryRows = computed(() => props.entries.filter((item) => !item.cancelle
     ...item,
     deductions_before_tax: item.total_deductions - item.withholding_tax,
     deduction_lines: item.lines.filter((line) => line.kind === 'deduction' && !line.is_withholding_tax),
-})));
+})).sort((a, b) => a.list_name.localeCompare(b.list_name)));
 const isBreakdownOpen = (id) => openBreakdowns.value.includes(id);
 const toggleBreakdown = (id) => (openBreakdowns.value = isBreakdownOpen(id) ? openBreakdowns.value.filter((item) => item !== id) : [...openBreakdowns.value, id]);
 const breakdownAll = computed(() => summaryRows.value.length > 0 && openBreakdowns.value.length === summaryRows.value.length);
@@ -169,7 +169,7 @@ const rebuild = async () => {
 
 // Figures fold into a cell or two so the register fits; hidden columns keep each one in the CSV.
 const columns = [
-    { key: 'name', label: 'Name' },
+    { key: 'name', label: 'Name', value: (row) => row.list_name },
     { key: 'earnings', label: 'Pay', sortable: false, export: false },
     { key: 'deductions', label: 'Deductions', sortable: false, export: false },
     { key: 'net_pay', label: 'Net pay', align: 'right' },
@@ -183,7 +183,7 @@ const columns = [
     { key: 'total_deductions', label: 'Deductions', hidden: true },
 ];
 const taxColumns = [
-    { key: 'name', label: 'Name' },
+    { key: 'name', label: 'Name', value: (row) => row.list_name },
     { key: 'pay', label: 'Pay', sortable: false, export: false },
     { key: 'tax', label: 'Withholding tax', sortable: false, export: false, align: 'right' },
     { key: 'net', label: 'Net pay', align: 'right', value: (row) => String(taxNet(row)) },
@@ -260,7 +260,7 @@ const taxColumns = [
         <form id="tax-form" @submit.prevent="saveTaxes">
             <DataTable :columns="taxColumns" :rows="taxRows" :caption="`Withholding tax for ${run.period}`" :export-name="`imis-withholding-tax-${run.month}`" :numbered="false" :default-page-size="100">
                 <template #cell-name="{ row }">
-                    <PersonCell :name="row.name" :photo-url="row.photo_url" :subtitle="[row.position, row.office].filter(Boolean).join(' · ')" />
+                    <PersonCell :name="row.list_name" :photo-url="row.photo_url" :subtitle="[row.position, row.office].filter(Boolean).join(' · ')" />
                 </template>
                 <template #cell-pay="{ row }">
                     <CellFacts
@@ -304,7 +304,7 @@ const taxColumns = [
     <Card title="Payroll register" icon="users" :description="editable ? 'Open a row to see and adjust that person’s pay.' : isFinalized ? 'Open a row to see that person’s pay, or their payslip.' : 'Open a row to see that person’s pay.'">
         <DataTable :columns="columns" :rows="entries" :caption="`Payroll register, ${run.period}`" :export-name="`imis-payroll-${run.month}`" numbered>
             <template #cell-name="{ row }">
-                <PersonCell :name="row.name" :photo-url="row.photo_url" :subtitle="[row.position, row.item_number, row.office].filter(Boolean).join(' · ')">
+                <PersonCell :name="row.list_name" :photo-url="row.photo_url" :subtitle="[row.position, row.item_number, row.office].filter(Boolean).join(' · ')">
                     <div class="mt-0.5 flex flex-wrap gap-1">
                         <Badge v-if="row.cancelled" tone="danger">Cancelled</Badge>
                         <Badge v-if="row.adjusted" tone="info">Adjusted</Badge>
@@ -486,7 +486,7 @@ const taxColumns = [
                     <tr>
                         <td>
                             <button type="button" class="inline-flex items-center gap-1 text-left font-medium text-text hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring" :aria-expanded="isBreakdownOpen(row.id)" @click="toggleBreakdown(row.id)">
-                                <Icon :name="isBreakdownOpen(row.id) ? 'chevronDown' : 'chevronRight'" size="xs" class="shrink-0 text-text-muted" />{{ row.name }}
+                                <Icon :name="isBreakdownOpen(row.id) ? 'chevronDown' : 'chevronRight'" size="xs" class="shrink-0 text-text-muted" />{{ row.list_name }}
                             </button>
                         </td>
                         <td class="text-right whitespace-nowrap tabular-nums">{{ formatPeso(row.basic_salary) }}</td>
