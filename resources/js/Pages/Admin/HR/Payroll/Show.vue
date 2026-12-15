@@ -192,6 +192,7 @@ const taxColumns = [
     { key: 'pay', label: 'Pay', sortable: false, export: false },
     { key: 'tax', label: 'Withholding tax', sortable: false, export: false, align: 'right' },
     { key: 'net', label: 'Net pay', align: 'right', value: (row) => String(taxNet(row)) },
+    { key: 'actions', label: '', sortable: false, export: false },
 ];
 </script>
 
@@ -271,7 +272,12 @@ const taxColumns = [
         <form id="tax-form" @submit.prevent="saveTaxes">
             <DataTable :columns="taxColumns" :rows="taxRows" :caption="`Withholding tax for ${run.period}`" :export-name="`imis-withholding-tax-${run.month}`" :numbered="false" :default-page-size="100">
                 <template #cell-name="{ row }">
-                    <PersonCell :name="row.list_name" :photo-url="row.photo_url" :subtitle="row.item_number" />
+                    <PersonCell :name="row.list_name" :photo-url="row.photo_url" :subtitle="row.item_number">
+                        <div v-if="row.adjusted || row.below_minimum" class="mt-0.5 flex flex-wrap gap-1">
+                            <Badge v-if="row.adjusted" tone="info">Adjusted</Badge>
+                            <Badge v-if="row.below_minimum" tone="warning">Below {{ formatPeso(minimumNet) }}</Badge>
+                        </div>
+                    </PersonCell>
                 </template>
                 <template #cell-position="{ row }"><span class="block max-w-56 min-w-36 whitespace-normal">{{ row.position || '—' }}</span></template>
                 <template #cell-office="{ row }"><span class="block max-w-44 min-w-24 whitespace-normal">{{ row.office || '—' }}</span></template>
@@ -279,6 +285,8 @@ const taxColumns = [
                     <CellFacts
                         class="tabular-nums"
                         :facts="[
+                            { label: 'SG/Step', value: row.salary_grade ? `${row.salary_grade}-${row.step}` : null },
+                            { label: 'Basic', value: formatPeso(row.basic_salary) },
                             { label: 'Gross', value: formatPeso(row.gross_pay) },
                             { label: 'Other deductions', value: formatPeso(row.total_deductions - row.withholding_tax) },
                             { label: 'Last month’s tax', value: previousTax[row.employee_id] != null ? formatPeso(previousTax[row.employee_id]) : '—' },
@@ -299,6 +307,11 @@ const taxColumns = [
                     <InputError :message="taxForm.errors[`taxes.${row.id}`]" />
                 </template>
                 <template #cell-net="{ row }"><span class="font-medium tabular-nums">{{ formatPeso(taxNet(row)) }}</span></template>
+                <template #cell-actions="{ row }">
+                    <div class="flex justify-end">
+                        <ActionButton icon="eye" tone="neutral" :label="`Details of ${row.name}`" @click="openId = row.id" />
+                    </div>
+                </template>
             </DataTable>
             <p class="mt-3 text-right text-sm font-semibold text-text">Total withholding tax: <span class="tabular-nums">{{ formatPeso(taxTotal) }}</span></p>
             <InputError :message="taxForm.errors.taxes || taxForm.errors.run" />
@@ -313,7 +326,7 @@ const taxColumns = [
         Check their deductions before finalizing.
     </Alert>
 
-    <Card title="Payroll register" icon="users" :description="editable ? 'Open a row to see and adjust that person’s pay.' : isFinalized ? 'Open a row to see that person’s pay, or their payslip.' : 'Open a row to see that person’s pay.'">
+    <Card v-if="!(canEnterTax && withAccounting)" title="Payroll register" icon="users" :description="editable ? 'Open a row to see and adjust that person’s pay.' : isFinalized ? 'Open a row to see that person’s pay, or their payslip.' : 'Open a row to see that person’s pay.'">
         <DataTable :columns="columns" :rows="entries" :caption="`Payroll register, ${run.period}`" :export-name="`imis-payroll-${run.month}`" numbered>
             <template #cell-name="{ row }">
                 <PersonCell :name="row.list_name" :photo-url="row.photo_url" :subtitle="row.item_number">
