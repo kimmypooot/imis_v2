@@ -173,13 +173,13 @@ const rebuild = async () => {
 // Figures fold into a cell or two so the register fits; hidden columns keep each one in the CSV.
 const columns = [
     { key: 'name', label: 'Name', value: (row) => row.list_name },
+    { key: 'position', label: 'Position', value: (row) => row.position ?? '' },
+    { key: 'office', label: 'Assignment', value: (row) => row.office ?? '' },
     { key: 'earnings', label: 'Pay', sortable: false, export: false },
     { key: 'deductions', label: 'Deductions', sortable: false, export: false },
     { key: 'net_pay', label: 'Net pay', align: 'right' },
     { key: 'actions', label: '', sortable: false, export: false },
-    { key: 'position', label: 'Position', hidden: true, value: (row) => row.position ?? '' },
     { key: 'grade', label: 'SG/Step', hidden: true, value: (row) => (row.salary_grade ? `${row.salary_grade}-${row.step}` : '') },
-    { key: 'office', label: 'Office', hidden: true, value: (row) => row.office ?? '' },
     { key: 'basic_salary', label: 'Basic', hidden: true },
     { key: 'gross_pay', label: 'Gross', hidden: true },
     { key: 'withholding_tax', label: 'W/Tax', hidden: true },
@@ -187,6 +187,8 @@ const columns = [
 ];
 const taxColumns = [
     { key: 'name', label: 'Name', value: (row) => row.list_name },
+    { key: 'position', label: 'Position', value: (row) => row.position ?? '' },
+    { key: 'office', label: 'Assignment', value: (row) => row.office ?? '' },
     { key: 'pay', label: 'Pay', sortable: false, export: false },
     { key: 'tax', label: 'Withholding tax', sortable: false, export: false, align: 'right' },
     { key: 'net', label: 'Net pay', align: 'right', value: (row) => String(taxNet(row)) },
@@ -269,8 +271,10 @@ const taxColumns = [
         <form id="tax-form" @submit.prevent="saveTaxes">
             <DataTable :columns="taxColumns" :rows="taxRows" :caption="`Withholding tax for ${run.period}`" :export-name="`imis-withholding-tax-${run.month}`" :numbered="false" :default-page-size="100">
                 <template #cell-name="{ row }">
-                    <PersonCell :name="row.list_name" :photo-url="row.photo_url" :subtitle="[row.position, row.office].filter(Boolean).join(' · ')" />
+                    <PersonCell :name="row.list_name" :photo-url="row.photo_url" :subtitle="row.item_number" />
                 </template>
+                <template #cell-position="{ row }"><span class="block max-w-56 min-w-36 whitespace-normal">{{ row.position || '—' }}</span></template>
+                <template #cell-office="{ row }"><span class="block max-w-44 min-w-24 whitespace-normal">{{ row.office || '—' }}</span></template>
                 <template #cell-pay="{ row }">
                     <CellFacts
                         class="tabular-nums"
@@ -312,7 +316,7 @@ const taxColumns = [
     <Card title="Payroll register" icon="users" :description="editable ? 'Open a row to see and adjust that person’s pay.' : isFinalized ? 'Open a row to see that person’s pay, or their payslip.' : 'Open a row to see that person’s pay.'">
         <DataTable :columns="columns" :rows="entries" :caption="`Payroll register, ${run.period}`" :export-name="`imis-payroll-${run.month}`" numbered>
             <template #cell-name="{ row }">
-                <PersonCell :name="row.list_name" :photo-url="row.photo_url" :subtitle="[row.position, row.item_number, row.office].filter(Boolean).join(' · ')">
+                <PersonCell :name="row.list_name" :photo-url="row.photo_url" :subtitle="row.item_number">
                     <div class="mt-0.5 flex flex-wrap gap-1">
                         <Badge v-if="row.cancelled" tone="danger">Cancelled</Badge>
                         <Badge v-if="row.adjusted" tone="info">Adjusted</Badge>
@@ -320,6 +324,8 @@ const taxColumns = [
                     </div>
                 </PersonCell>
             </template>
+            <template #cell-position="{ row }"><span class="block max-w-56 min-w-36 whitespace-normal">{{ row.position || '—' }}</span></template>
+            <template #cell-office="{ row }"><span class="block max-w-44 min-w-24 whitespace-normal">{{ row.office || '—' }}</span></template>
             <template #cell-earnings="{ row }">
                 <CellFacts
                     class="tabular-nums"
