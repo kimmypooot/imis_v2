@@ -46,6 +46,14 @@ class HrRoleSeeder extends Seeder
                     P::ApplicationsManageOfficeAccess,
                 ],
             ],
+            // For the HRD chief and the leave focal person: the only role
+            // that may edit a leave card (`leave.card_edit`), on top of
+            // the leave pages. Assign it in Manage Users.
+            'leave-card-editor' => [
+                'display_name' => 'Leave Card Editor',
+                'description' => 'HRD chief and the leave focal person: edit employees\' leave cards (entries, corrections, CTO, leave settings). Other HR staff can only read cards.',
+                'permissions' => [P::LeaveView, P::LeaveManage, P::LeaveCardEdit],
+            ],
             // Director IV and III: read-only oversight for management
             // decisions. Never the PDS or 201 files (RA 10173 data
             // minimization; `pds.view` and `employee_documents.view` are

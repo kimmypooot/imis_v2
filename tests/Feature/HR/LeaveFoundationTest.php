@@ -138,6 +138,16 @@ class LeaveFoundationTest extends TestCase
         $this->assertSame(3.0, $credits->balance($employee, $this->type('SPL')));
     }
 
+    public function test_leave_manage_alone_cannot_edit_a_leave_card(): void
+    {
+        $employee = $this->employee();
+        $url = "/admin/hr/employees/{$employee->id}/leave";
+        $viewer = $this->userWith(['leave.manage']);
+
+        $this->actingAs($viewer)->get($url)->assertOk();
+        $this->actingAs($viewer)->post("{$url}/entries", $this->opening('VL', 5))->assertForbidden();
+    }
+
     public function test_hr_posts_opening_balances_and_reverses_entries_but_never_on_their_own_card(): void
     {
         $employee = $this->employee();
@@ -331,7 +341,7 @@ class LeaveFoundationTest extends TestCase
 
     private function hr(): User
     {
-        return $this->userWith(['leave.manage']);
+        return $this->userWith(['leave.manage', 'leave.card_edit']);
     }
 
     /**

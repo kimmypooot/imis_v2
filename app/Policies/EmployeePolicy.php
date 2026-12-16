@@ -172,6 +172,16 @@ class EmployeePolicy
         return $employee->user_id !== $user->id && $user->hasPermission(PermissionName::LeaveManage->value);
     }
 
+    /**
+     * Editing the leave card itself (entries, corrections, CTO, month
+     * rows, leave settings): only roles given `leave.card_edit` (the HRD
+     * chief and the leave focal person), never on their own card.
+     */
+    public function editLeaveCard(User $user, Employee $employee): bool
+    {
+        return $employee->user_id !== $user->id && $user->hasPermission(PermissionName::LeaveCardEdit->value);
+    }
+
     public function create(User $user): bool
     {
         return $user->hasPermission(PermissionName::EmployeesCreate->value);

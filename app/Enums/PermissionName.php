@@ -179,6 +179,9 @@ enum PermissionName: string
     // Everyone reads their own leave with no permission.
     case LeaveView = 'leave.view';
     case LeaveManage = 'leave.manage';
+    // Editing an employee's leave card: given only to the HRD chief's and
+    // the leave focal person's roles.
+    case LeaveCardEdit = 'leave.card_edit';
     // HR-6b, CS Form No. 6 Section 7: `certify` is HR's Part A
     // (certification of leave credits); `approve` is the Head of Agency's
     // Parts C/D. Immediate supervisors need no permission (Part B goes to

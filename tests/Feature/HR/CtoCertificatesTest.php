@@ -136,6 +136,7 @@ class CtoCertificatesTest extends TestCase
         $user = User::factory()->create();
         $role = Role::factory()->create();
         $role->permissions()->attach(Permission::query()->firstOrCreate(['name' => 'leave.manage'], ['display_name' => 'leave.manage']));
+        $role->permissions()->attach(Permission::query()->firstOrCreate(['name' => 'leave.card_edit'], ['display_name' => 'leave.card_edit']));
         $user->roles()->attach($role);
 
         return $user;

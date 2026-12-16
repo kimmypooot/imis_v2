@@ -41,7 +41,7 @@ class EmployeeLeaveController extends Controller
             $this->audit()->record(AuditEvent::LeaveCardViewed, "Viewed the leave card of {$employee->user->name}", $employee, ['year' => $year]);
         }
 
-        $canManage = $request->user()->can('manageLeave', $employee);
+        $canManage = $request->user()->can('editLeaveCard', $employee);
 
         return Inertia::render('Admin/HR/Employees/Leave', [
             'employee' => ['id' => $employee->id, 'name' => $employee->user->name, 'status' => $employee->employment_status?->label() ?? 'Not Set'],
@@ -72,7 +72,7 @@ class EmployeeLeaveController extends Controller
 
     public function store(Request $request, Employee $employee, LeaveCredits $credits): RedirectResponse
     {
-        $this->authorize('manageLeave', $employee);
+        $this->authorize('editLeaveCard', $employee);
 
         $entry = $credits->postManual($employee, $request->validate($credits->manualRules(), [], ['leave_type_id' => 'leave type', 'entry_date' => 'date']), $request->user());
 
@@ -85,7 +85,7 @@ class EmployeeLeaveController extends Controller
 
     public function storeCto(Request $request, Employee $employee, CtoCertificates $certificates): RedirectResponse
     {
-        $this->authorize('manageLeave', $employee);
+        $this->authorize('editLeaveCard', $employee);
 
         $certificate = $certificates->record($employee, $request->validate($certificates->rules(), [], ['issued_on' => 'date issued', 'valid_until' => 'valid until']), $request->user());
 
@@ -98,7 +98,7 @@ class EmployeeLeaveController extends Controller
 
     public function voidCto(Request $request, Employee $employee, CtoCertificate $certificate, CtoCertificates $certificates): RedirectResponse
     {
-        $this->authorize('manageLeave', $employee);
+        $this->authorize('editLeaveCard', $employee);
         abort_unless($certificate->employee_id === $employee->id, 404);
 
         $data = $request->validate(['reason' => ['required', 'string', 'max:300']]);
@@ -111,7 +111,7 @@ class EmployeeLeaveController extends Controller
 
     public function reverse(Request $request, Employee $employee, LeaveLedgerEntry $entry, LeaveCredits $credits): RedirectResponse
     {
-        $this->authorize('manageLeave', $employee);
+        $this->authorize('editLeaveCard', $employee);
 
         $data = $request->validate(['reason' => ['required', 'string', 'max:300']]);
         $reversal = $credits->reverse($entry, $data['reason'], $request->user());
@@ -123,7 +123,7 @@ class EmployeeLeaveController extends Controller
 
     public function correct(Request $request, Employee $employee, LeaveLedgerEntry $entry, LeaveCredits $credits): RedirectResponse
     {
-        $this->authorize('manageLeave', $employee);
+        $this->authorize('editLeaveCard', $employee);
 
         $data = $request->validate([
             'amount' => ['required', 'numeric', 'between:-999,999'],
@@ -140,7 +140,7 @@ class EmployeeLeaveController extends Controller
 
     public function correctMonth(Request $request, Employee $employee, LeaveCardMonth $cardMonth, LeaveCredits $credits): RedirectResponse
     {
-        $this->authorize('manageLeave', $employee);
+        $this->authorize('editLeaveCard', $employee);
 
         $changed = $credits->correctMonth($cardMonth, $request->validate($credits->monthCorrectionRules()), $request->user());
 
@@ -154,7 +154,7 @@ class EmployeeLeaveController extends Controller
 
     public function storeMonth(Request $request, Employee $employee, LeaveCredits $credits): RedirectResponse
     {
-        $this->authorize('manageLeave', $employee);
+        $this->authorize('editLeaveCard', $employee);
 
         $data = $request->validate([
             'year' => ['required', 'integer', 'between:1990,'.today()->year],
@@ -173,7 +173,7 @@ class EmployeeLeaveController extends Controller
 
     public function updateSettings(Request $request, Employee $employee, LeaveCredits $credits): RedirectResponse
     {
-        $this->authorize('manageLeave', $employee);
+        $this->authorize('editLeaveCard', $employee);
 
         $changed = $credits->updateSettings($employee, $request->validate($credits->settingsRules(), [], [
             'immediate_supervisor_id' => 'immediate supervisor', 'solo_parent_id_number' => 'Solo Parent ID number', 'solo_parent_id_expiry' => 'ID expiry',
