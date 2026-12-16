@@ -2026,7 +2026,7 @@ Carries over `imis_changelog` / `imis_changelog_items` as `changelogs` /
   (skipped if 3.0.0 exists; rollback removes it only while still a
   draft). Publishing it in Admin → Changelogs shows it to everyone and
   makes 3.0.0 the shown version.
-- **v3.1.0** (feedback, deduction notices, single sign-out, TIMS in the
+- **v3.1.0** (feedback, deduction notices, single sign-out, TRAINS in the
   directory, and the legacy Leave and L&D directory entries removed from
   the Human Resource Division) ships the same way, through migration
   `2027_01_27_090000_add_v3_1_release_note`. Publish it after 3.0.0.
@@ -2719,7 +2719,7 @@ a second SQLite connection).
 ### System setup transfer (`imis:export-systems`, `imis:import-systems`)
 
 The legacy import only knows the legacy systems. What was set up in IMIS 3
-itself (TIMS, CARES, HGE, the rebuilt systems' roles and codes, SSO and feed
+itself (TRAINS, CARES, HGE, the rebuilt systems' roles and codes, SSO and feed
 addresses, the retired legacy systems, who holds which role) is not in the
 legacy data, and the migrations that add some of it run before the import
 on a fresh install, so they do nothing there. These two commands carry it
@@ -3002,9 +3002,9 @@ of other systems. The contract for system owners is
   also deletes `sso_sessions` ended over a day ago or opened over 30 days
   ago (IMIS stops tracking a session after 30 days).
 - **In the systems** (each commits its own migration; run `migrate`):
-  - **JPortal, PROCTAD and TIMS:** `imis_sessions` maps `sha256(sid)` to the
+  - **JPortal, PROCTAD and TRAINS:** `imis_sessions` maps `sha256(sid)` to the
     Laravel session id, written after `Auth::login`. `POST /sso/logout`
-    (CSRF-exempt; PROCTAD and TIMS also exempt it from maintenance mode)
+    (CSRF-exempt; PROCTAD and TRAINS also exempt it from maintenance mode)
     destroys that session through the session handler. A daily task
     deletes mappings over 30 days old.
   - **Recruitment Portal:** it has Sanctum tokens, not sessions, so
@@ -5296,7 +5296,7 @@ only, so viewing the dashboard isn't audited.
 - The contract and each system's starter figures are in
   [`executive-feed.md`](executive-feed.md). The endpoints belong in each
   system's own repository. **PROCTAD**, **JPortal**, **GAD Corner** and
-  **TIMS** serve one (`/api/imis/summary`, tested locally, not yet connected in
+  **TRAINS** serve one (`/api/imis/summary`, tested locally, not yet connected in
   production); the others don't yet.
 - System tiles: *Running*, *Maintenance* (IMIS maintenance mode),
   *Not answering*, *Not current*, *Waiting*, *Not connected*. The IMIS

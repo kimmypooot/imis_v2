@@ -31,7 +31,7 @@ enum ApiIntegration: string
             self::Bmis => 'BMIS',
             self::Proctad => 'PROCTAD',
             self::Cares => 'CARES',
-            self::Tims => 'TIMS',
+            self::Tims => 'TRAINS',
         };
     }
 

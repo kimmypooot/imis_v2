@@ -21,7 +21,7 @@ use RuntimeException;
  * them) from one database to another, for a fresh install.
  *
  * A fresh install only gets the 24 systems the legacy import brings over;
- * systems and roles set up in IMIS 3 itself (TIMS, CARES, HGE, the rebuilt
+ * systems and roles set up in IMIS 3 itself (TRAINS, CARES, HGE, the rebuilt
  * systems' roles, addresses, retired legacy systems) would otherwise be lost,
  * because the migrations that add some of them run before the import.
  *

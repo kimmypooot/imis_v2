@@ -58,12 +58,12 @@ each with What's New notes: 3.0.0-beta.1 (October 2026), 3.0.0-beta.2
 - **Notifications**: in-app bell, queued email and optional Web Push
 
 ### Hub systems
-JPortal, GAD Corner, IPCRS, ICT SRTS, HUMANS, TIMS, PROCTAD, ETTS, CARES,
+JPortal, GAD Corner, IPCRS, ICT SRTS, HUMANS, TRAINS, PROCTAD, ETTS, CARES,
 Recruitment and ERIS are registered under the hub. The Laravel systems sign
 in through IMIS and keep each person's IMIS user id. Bearer-token APIs under
 `/api/v1/*` serve directories and employee feeds to Recruitment, JPortal,
 ICT SRTS, ETTS, IPCRS, BMIS ([`docs/bmis-feed.md`](docs/bmis-feed.md)),
-PROCTAD, CARES and TIMS. Integration tokens are managed in Admin, and tokens
+PROCTAD, CARES and TRAINS. Integration tokens are managed in Admin, and tokens
 expiring within 14 days are flagged.
 
 ### Human Resources
@@ -92,7 +92,7 @@ access by someone other than the employee is audited.
 ### Executive Dashboard
 Scheduled snapshots of every module, summary feeds from connected systems
 (contract in [`docs/executive-feed.md`](docs/executive-feed.md)), targets,
-alerts and a weekly summary. JPortal, GAD Corner, TIMS and PROCTAD serve a
+alerts and a weekly summary. JPortal, GAD Corner, TRAINS and PROCTAD serve a
 feed so far.
 
 ### Administration

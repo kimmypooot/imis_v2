@@ -8,7 +8,7 @@ numbers everything in order by itself. Updating a server that already runs
 IMIS is covered in `docs/hr-checkpoint.md` §5.
 
 The order matters: **IMIS first, then the connected systems.** Nine hub
-systems (JPortal, PROCTAD, TIMS, GAD Corner, ICT SRTS, IPCRS, HUMANS, ERIS,
+systems (JPortal, PROCTAD, TRAINS, GAD Corner, ICT SRTS, IPCRS, HUMANS, ERIS,
 Recruitment) keep each person's IMIS user id as `imis_user_id`, and
 Recruitment also keeps plantilla item ids. After they connect, IMIS ids
 must never change: no renumbering and no re-importing accounts.
@@ -44,7 +44,7 @@ output looks right.
    `--database=` for a schema that already holds the legacy tables). This
    keeps each account's `legacy_id`, which the legacy PHP systems sign in with.
 2. Create the accounts that exist only in IMIS 3 under **Users** (or Bulk import).
-   Then bring over the system setup the legacy data doesn't have (TIMS,
+   Then bring over the system setup the legacy data doesn't have (TRAINS,
    CARES, HGE, the rebuilt systems' roles, addresses, who holds which role,
    and the removal of retired legacy systems). On the machine with the
    finished setup run `php artisan imis:export-systems`, copy

@@ -13,15 +13,15 @@ use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\JsonResponse;
 
 /**
- * The employees TIMS may add as staff, for its "Add Staff Account" form:
+ * The employees TRAINS may add as staff, for its "Add Staff Account" form:
  * active accounts whose office (their unit, or the nearest ancestor that is a
  * regional unit, field office or satellite office) is a field or satellite
  * office, or one of the regional units in `tims.regional_units` — the ORD and
- * the Human Resource Division. Nobody else works in TIMS.
+ * the Human Resource Division. Nobody else works in TRAINS.
  *
  * Each row carries the same name and office fields the sign-in hand-off sends
- * (LegacySso::redeemHub), so the account TIMS creates from it is the account
- * that person's first sign-in would make, plus the TIMS role IMIS already
+ * (LegacySso::redeemHub), so the account TRAINS creates from it is the account
+ * that person's first sign-in would make, plus the TRAINS role IMIS already
  * grants them, if any. Called server-to-server (AuthenticateTims).
  */
 class TimsController extends Controller

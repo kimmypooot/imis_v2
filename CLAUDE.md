@@ -114,7 +114,7 @@ particular:
   (contract in `docs/executive-feed.md`), targets, alerts and a weekly
   summary. Which figures and targets top management tracks is not agreed
   yet: the built-in figures are starters and targets are data. JPortal
-  (`../jportal`), GAD Corner, TIMS (`../csc-tims`) and PROCTAD
+  (`../jportal`), GAD Corner, TRAINS (`../csc-tims`, formerly TIMS) and PROCTAD
   (`../proctad`; both connected locally 2026-11-21) serve a feed; no other system does yet. Exec-4 (feeds from the legacy PHP systems and CTS) was dropped (user, 2026-11-29).
 - The Calendar of Activities (`/activities`) is done: PALD is the process
   owner (`activities.manage`, `/activities/manage`), each office posts its
@@ -136,7 +136,7 @@ particular:
   to the current month's draft; don't create a new version per feature. The
   former 3.0.0–3.7.1 development notes were folded into these betas. After
   launch: one MINOR per month, PATCH for fixes only.
-- Hub systems: ETTS (ESD Transactions Tracking System), TIMS (signs out
+- Hub systems: ETTS (ESD Transactions Tracking System), TRAINS (signs out
   with IMIS, see `docs/sso-logout.md`), CARES (directory API and roles) and
   HUMANS are registered alongside JPortal, GAD Corner, IPCRS and ICT SRTS.
   Feeds to other systems (Recruitment, PROCTAD, ETTS, CARES, ICT SRTS) are

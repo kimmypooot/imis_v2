@@ -9,7 +9,7 @@ use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Server-to-server guard for TIMS's employee list: the bearer token must be
+ * Server-to-server guard for TRAINS's employee list: the bearer token must be
  * a live token from the Integration Tokens page or the legacy TIMS_API_TOKEN.
  */
 class AuthenticateTims

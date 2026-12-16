@@ -86,7 +86,7 @@ Route::middleware([AuthenticateCares::class, 'throttle:60,1'])->prefix('api/v1/c
     Route::get('employees', [CaresController::class, 'employees'])->name('cares.employees');
 });
 
-// TIMS: the employees it may add as staff (field and satellite offices, ORD, HRD).
+// TRAINS: the employees it may add as staff (field and satellite offices, ORD, HRD).
 Route::middleware([AuthenticateTims::class, 'throttle:60,1'])->prefix('api/v1/tims')->group(function () {
     Route::get('employees', [TimsController::class, 'employees'])->name('tims.employees');
 });
