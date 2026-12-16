@@ -261,6 +261,10 @@ class LegacyImporter
     {
         $legacyUsers = $this->legacy->table('users_cscro8')->orderBy('id')->get();
         $units = OrganizationalUnit::query()->pluck('id', 'name');
+        // The legacy IMIS still calls these two offices by their old names.
+        foreach (['LFO-I' => 'CSC Field Office - Leyte I', 'LFO-II' => 'CSC Field Office - Leyte II'] as $code => $legacyName) {
+            $units[$legacyName] ??= OrganizationalUnit::query()->where('code', $code)->value('id');
+        }
         $superAdmin = Role::query()->where('name', RoleName::SuperAdmin->value)->value('id');
         [$keptAs, $this->folded] = $this->mergedAccounts($legacyUsers);
         $emails = $this->ownedEmails($legacyUsers);

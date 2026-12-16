@@ -132,7 +132,7 @@ const field = 'mt-1 block w-full';
                     :invalid="!!form.errors.head_capacity"
                 />
                 <p id="assignment-capacity-hint" class="text-xs text-text-muted">
-                    As the order says. Officer-in-Charge and Caretaker head a second office in a concurrent capacity; Head is for an office that is part of the person's one place of assignment (e.g. Leyte I and II).
+                    As the order says. Officer-in-Charge and Caretaker head a second office in a concurrent capacity; Head is for an office that is part of the person's one place of assignment (e.g. the Tacloban and Palo field offices in Leyte).
                 </p>
                 <InputError :message="form.errors.head_capacity" />
                 <template v-if="asHead">
