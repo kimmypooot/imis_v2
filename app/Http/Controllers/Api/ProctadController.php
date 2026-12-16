@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\Api;
 
-use App\Enums\UnitType;
 use App\Enums\UserStatus;
 use App\Http\Controllers\Controller;
 use App\Models\Application;
@@ -113,12 +112,6 @@ class ProctadController extends Controller
     {
         $this->units ??= OrganizationalUnit::query()->get(['id', 'parent_id', 'code', 'name', 'unit_type'])->keyBy('id');
 
-        for ($unit = $this->units->get($unitId); $unit !== null; $unit = $this->units->get($unit->parent_id)) {
-            if ($unit->unit_type !== UnitType::Other) {
-                return $unit;
-            }
-        }
-
-        return null;
+        return OrganizationalUnit::officeIn($this->units, $unitId);
     }
 }

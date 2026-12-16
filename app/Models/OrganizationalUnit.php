@@ -95,6 +95,25 @@ class OrganizationalUnit extends Model
     }
 
     /**
+     * The office a unit's people belong to, for connected systems: the unit
+     * itself, or its nearest ancestor that is a regional unit, field office or
+     * satellite office (so a section under a field office counts as that
+     * field office).
+     *
+     * @param  Collection<int, self>  $units  every unit, keyed by id
+     */
+    public static function officeIn(Collection $units, ?int $unitId): ?self
+    {
+        for ($unit = $units->get($unitId); $unit !== null; $unit = $units->get($unit->parent_id)) {
+            if ($unit->unit_type !== UnitType::Other) {
+                return $unit;
+            }
+        }
+
+        return null;
+    }
+
+    /**
      * This unit's ancestor chain, nearest first.
      *
      * @return Collection<int, self>

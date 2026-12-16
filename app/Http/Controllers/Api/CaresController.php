@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\Api;
 
-use App\Enums\UnitType;
 use App\Enums\UserStatus;
 use App\Http\Controllers\Controller;
 use App\Models\OrganizationalUnit;
@@ -33,16 +32,6 @@ class CaresController extends Controller
     {
         $units = OrganizationalUnit::query()->get(['id', 'parent_id', 'code', 'name', 'unit_type'])->keyBy('id');
 
-        $officeOf = function (?int $unitId) use ($units): ?OrganizationalUnit {
-            for ($unit = $units->get($unitId); $unit !== null; $unit = $units->get($unit->parent_id)) {
-                if ($unit->unit_type !== UnitType::Other) {
-                    return $unit;
-                }
-            }
-
-            return null;
-        };
-
         // Salary grade by position title, from the positions catalog (HR-4). Null for a title not in it.
         $grades = Position::query()->get(['title', 'salary_grade'])->mapWithKeys(fn (Position $position) => [mb_strtolower(trim($position->title)) => $position->salary_grade]);
 
@@ -50,8 +39,8 @@ class CaresController extends Controller
             ->where('status', UserStatus::Active)
             ->orderBy('last_name')->orderBy('first_name')
             ->get(['id', 'name', 'first_name', 'middle_name', 'last_name', 'name_extension', 'position', 'organizational_unit_id'])
-            ->map(function (User $user) use ($officeOf, $grades) {
-                $office = $officeOf($user->organizational_unit_id);
+            ->map(function (User $user) use ($units, $grades) {
+                $office = OrganizationalUnit::officeIn($units, $user->organizational_unit_id);
 
                 return [
                     'id' => $user->id,

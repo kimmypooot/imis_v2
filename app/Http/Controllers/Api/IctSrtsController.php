@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\Api;
 
-use App\Enums\UnitType;
 use App\Enums\UserStatus;
 use App\Http\Controllers\Controller;
 use App\Models\OrganizationalUnit;
@@ -24,24 +23,14 @@ class IctSrtsController extends Controller
     {
         $units = OrganizationalUnit::query()->get(['id', 'parent_id', 'code', 'name', 'unit_type'])->keyBy('id');
 
-        $officeOf = function (?int $unitId) use ($units): ?OrganizationalUnit {
-            for ($unit = $units->get($unitId); $unit !== null; $unit = $units->get($unit->parent_id)) {
-                if ($unit->unit_type !== UnitType::Other) {
-                    return $unit;
-                }
-            }
-
-            return null;
-        };
-
         $itg = ItgCommittee::memberIds()->flip();
 
         $employees = User::query()
             ->where('status', UserStatus::Active)
             ->orderBy('last_name')->orderBy('first_name')
             ->get(['id', 'name', 'username', 'email', 'position', 'organizational_unit_id'])
-            ->map(function (User $user) use ($officeOf, $itg) {
-                $office = $officeOf($user->organizational_unit_id);
+            ->map(function (User $user) use ($units, $itg) {
+                $office = OrganizationalUnit::officeIn($units, $user->organizational_unit_id);
 
                 return [
                     'id' => $user->id,

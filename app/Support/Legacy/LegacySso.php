@@ -164,10 +164,11 @@ class LegacySso
     private function headedOffices(User $user): array
     {
         $ids = EmployeeAssignment::officesHeadedBy($user);
+        $ownOfficeId = $this->office($user)?->id;
 
         return OrganizationalUnit::query()->whereIn('id', $ids)->orderBy('name')->get()
             ->filter(fn (OrganizationalUnit $unit) => in_array($unit->unit_type, [UnitType::FieldOffice, UnitType::SatelliteOffice], true))
-            ->reject(fn (OrganizationalUnit $unit) => $unit->id === $this->office($user)?->id)
+            ->reject(fn (OrganizationalUnit $unit) => $unit->id === $ownOfficeId)
             ->map(fn (OrganizationalUnit $unit) => ['code' => $unit->code, 'name' => $unit->name, 'type' => $unit->unit_type->value])
             ->values()
             ->all();
@@ -186,10 +187,7 @@ class LegacySso
      */
     private function office(User $user): ?OrganizationalUnit
     {
-        $unit = $user->organizationalUnit;
-        $units = $unit ? collect([$unit])->merge($unit->ancestors()) : collect();
-
-        return $units->first(fn (OrganizationalUnit $u) => $u->unit_type !== UnitType::Other);
+        return OrganizationalUnit::officeIn(OrganizationalUnit::query()->get()->keyBy('id'), $user->organizational_unit_id);
     }
 
     /**
