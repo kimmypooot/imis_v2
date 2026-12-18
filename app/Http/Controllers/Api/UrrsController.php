@@ -53,6 +53,15 @@ class UrrsController extends Controller
     /** Active staff matching a name or username, to give one of them a URRS role. */
     public function staff(Request $request): JsonResponse
     {
+        // Everyone active in one office (its IMIS unit code), for URRS to list as that office's signatories.
+        if (($officeCode = trim((string) $request->query('office_code'))) !== '') {
+            $staff = User::query()->where('status', UserStatus::Active)->orderBy('name')->get()
+                ->map(fn (User $user) => $this->row($user, null))
+                ->where('office_code', $officeCode)->values();
+
+            return response()->json(['data' => $staff]);
+        }
+
         $term = trim((string) $request->query('search'));
         abort_if(mb_strlen($term) < 2, 422, 'Type at least two letters.');
 

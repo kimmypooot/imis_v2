@@ -64,6 +64,18 @@ class UrrsCollectingOfficersApiTest extends TestCase
         $this->assertNotContains($section->code, array_column($json['offices'], 'code'));
     }
 
+    public function test_it_lists_only_the_staff_of_one_office(): void
+    {
+        $sfo = OrganizationalUnit::factory()->create(['code' => 'SFO', 'unit_type' => UnitType::FieldOffice]);
+        $lfo = OrganizationalUnit::factory()->create(['code' => 'LFO', 'unit_type' => UnitType::FieldOffice]);
+        $ana = User::factory()->create(['organizational_unit_id' => $sfo->id]);
+        User::factory()->create(['organizational_unit_id' => $lfo->id]);
+
+        $rows = $this->withToken('secret-token')->getJson('/api/v1/urrs/staff?office_code=SFO')->assertOk()->json('data');
+
+        $this->assertSame([$ana->id], array_column($rows, 'id'));
+    }
+
     public function test_an_administrator_gives_and_takes_away_a_role(): void
     {
         $person = User::factory()->create();
