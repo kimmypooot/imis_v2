@@ -30,6 +30,7 @@ const props = defineProps({
     statusOptions: { type: Array, required: true },
     applications: { type: Array, required: true },
     canDecide: { type: Boolean, default: false },
+    canRecall: { type: Boolean, default: false },
 });
 
 // Leave decided on paper: HRD records what the authorized official decided on the returned form.
@@ -119,7 +120,7 @@ const columns = [
             <template #cell-actions="{ row }">
                 <ActionButton v-if="canDecide && awaiting(row)" icon="checkCircle" :label="`Record the decision on ${row.reference_number}`" @click="openDecision(row)" />
                 <ActionButton v-if="canDecide && row.cancellation_request" icon="clock" :label="`Decide the cancellation of ${row.reference_number}`" @click="openCancellation(row)" />
-                <ActionButton v-if="canDecide && recallable(row)" icon="restore" :label="`Recall ${row.reference_number}`" @click="openRecall(row)" />
+                <ActionButton v-if="canRecall && recallable(row)" icon="restore" :label="`Recall ${row.reference_number}`" @click="openRecall(row)" />
             </template>
         </DataTable>
     </Card>

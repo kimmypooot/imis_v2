@@ -8,6 +8,8 @@ use App\Models\ApprovalDelegation;
 use App\Models\LeaveApplication;
 use App\Models\LeaveDesignation;
 use App\Models\User;
+use App\Support\HR\OfficeHeads;
+use App\Support\HR\Leave\Supervisors;
 
 /**
  * HR-6b: who can see a leave application (and its form and attachment) —
@@ -18,6 +20,11 @@ use App\Models\User;
  */
 class LeaveApplicationPolicy
 {
+    public function __construct(
+        private readonly OfficeHeads $officeHeads,
+        private readonly Supervisors $supervisors
+    ) {}
+
     public function viewAny(User $user): bool
     {
         return $user->hasAnyPermission([PermissionName::LeaveView->value, PermissionName::LeaveManage->value]);
@@ -58,6 +65,39 @@ class LeaveApplicationPolicy
             && $application->status === LeaveApplicationStatus::Approved
             && $application->date_to->gte(today())
             && $application->pendingCancellation() === null;
+    }
+
+    /**
+     * Recalling an approved leave: the Head of Agency (Director IV) or their
+     * officer-in-charge, and HR with `leave.manage`.
+     *
+     * The status check (only approved leaves can be recalled) is done in the
+     * service layer so that proper validation errors are returned.
+     */
+    public function recall(User $user, LeaveApplication $application): bool
+    {
+        // HR with leave.manage permission
+        if ($user->hasPermission(PermissionName::LeaveManage->value)) {
+            return true;
+        }
+
+        // Head of Agency (Director IV) or their OIC
+        if ($this->isHeadOfAgencyOrOic($user)) {
+            return true;
+        }
+
+        return false;
+    }
+
+    private function isHeadOfAgencyOrOic(User $user): bool
+    {
+        // Director IV (Head of Agency)
+        if ($this->supervisors->headOfAgency()?->id === $user->id) {
+            return true;
+        }
+
+        // Officer-in-charge acting for the Head of Agency
+        return LeaveDesignation::query()->activeOn()->where('designee_id', $user->id)->exists();
     }
 
     private function owns(User $user, LeaveApplication $application): bool

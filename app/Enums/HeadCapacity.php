@@ -16,6 +16,8 @@ enum HeadCapacity: string
 {
     case OfficerInCharge = 'oic';
     case Caretaker = 'caretaker';
+    /** A Director running a second office alongside their own: not an OIC, so no OIC wording anywhere. */
+    case Concurrent = 'concurrent';
     case SamePlace = 'head';
 
     public function label(): string
@@ -23,6 +25,7 @@ enum HeadCapacity: string
         return match ($this) {
             self::OfficerInCharge => 'Officer-in-Charge',
             self::Caretaker => 'Caretaker',
+            self::Concurrent => 'Concurrent Head',
             self::SamePlace => 'Head (same place of assignment)',
         };
     }
@@ -33,7 +36,7 @@ enum HeadCapacity: string
         return match ($this) {
             self::OfficerInCharge => 'OIC',
             self::Caretaker => 'Caretaker',
-            self::SamePlace => 'Head',
+            self::Concurrent, self::SamePlace => 'Head',
         };
     }
 

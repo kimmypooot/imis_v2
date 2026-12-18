@@ -291,7 +291,7 @@ class HeadOfOfficeDesignationTest extends TestCase
             ->where('employee.user.concurrent_units', [['office' => 'SFO', 'capacity' => 'Caretaker', 'concurrent' => true]])
             ->where('assignments.entries.0.head_capacity', 'caretaker')
             ->where('assignments.entries.0.head_capacity_label', 'Caretaker')
-            ->has('assignmentForm.capacityOptions', 3));
+            ->has('assignmentForm.capacityOptions', 4));
         $this->actingAs($this->userWith(['plantilla.view']))->get('/admin/hr/staffing')->assertInertia(fn (Assert $page) => $page
             ->where('designations.0.capacity', 'Caretaker')
             ->where('offices', fn ($offices) => collect($offices)->firstWhere('short_name', 'SFO')['headed_by'] === ['Dir. Reyes (Caretaker)']));

@@ -41,7 +41,21 @@ class LeaveApplicationController extends Controller
                 ->latest('date_from')->latest('id')->get()
                 ->map(fn (LeaveApplication $application) => $applications->present($application)),
             'canDecide' => $request->user()->hasPermission('leave.manage'),
+            'canRecall' => $request->user()->hasPermission('leave.manage') || $this->isHeadOfAgencyOrOic($request->user()),
         ]);
+    }
+
+    private function isHeadOfAgencyOrOic(User $user): bool
+    {
+        $supervisors = app(\App\Support\HR\Leave\Supervisors::class);
+
+        // Director IV (Head of Agency)
+        if ($supervisors->headOfAgency()?->id === $user->id) {
+            return true;
+        }
+
+        // Officer-in-charge acting for the Head of Agency
+        return \App\Models\LeaveDesignation::query()->activeOn()->where('designee_id', $user->id)->exists();
     }
 
     /** HRD approve or reject an employee's request to cancel an approved leave. */
@@ -67,12 +81,13 @@ class LeaveApplicationController extends Controller
     }
 
     /**
-     * HRD record that an approved leave was recalled from a date: the days
-     * from then on are taken off the leave and their credits given back.
+     * HRD, Head of Agency (Director IV), or their OIC record that an approved
+     * leave was recalled from a date: the days from then on are taken off the
+     * leave and their credits given back.
      */
     public function recall(Request $request, LeaveApplication $application, LeaveApplications $applications): RedirectResponse
     {
-        $this->authorize('view', $application);
+        $this->authorize('recall', $application);
 
         $data = $request->validate([
             'effective_date' => ['required', 'date', 'after:1990-01-01'],
