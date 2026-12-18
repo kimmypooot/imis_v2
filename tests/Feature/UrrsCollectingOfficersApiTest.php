@@ -74,6 +74,24 @@ class UrrsCollectingOfficersApiTest extends TestCase
         $rows = $this->withToken('secret-token')->getJson('/api/v1/urrs/staff?office_code=SFO')->assertOk()->json('data');
 
         $this->assertSame([$ana->id], array_column($rows, 'id'));
+        $this->assertFalse($rows[0]['is_head']);
+    }
+
+    public function test_an_officer_in_charge_from_another_office_is_listed_as_the_head(): void
+    {
+        $esfo = OrganizationalUnit::factory()->create(['code' => 'ESFO', 'unit_type' => UnitType::FieldOffice]);
+        $sfo = OrganizationalUnit::factory()->create(['code' => 'SFO', 'unit_type' => UnitType::FieldOffice]);
+        $director = User::factory()->create(['organizational_unit_id' => $sfo->id, 'position' => 'Director II']);
+        $employee = Employee::factory()->create(['user_id' => $director->id]);
+        $designation = new \App\Models\EmployeeAssignment(['kind' => \App\Enums\AssignmentKind::Designation, 'as_head' => true, 'head_capacity' => \App\Enums\HeadCapacity::OfficerInCharge, 'to_unit_id' => $esfo->id, 'effective_date' => now()->subMonth()]);
+        $designation->employee_id = $employee->id;
+        $designation->save();
+
+        $rows = $this->withToken('secret-token')->getJson('/api/v1/urrs/staff?office_code=ESFO')->assertOk()->json('data');
+
+        $this->assertSame([$director->id], array_column($rows, 'id'));
+        $this->assertTrue($rows[0]['is_head']);
+        $this->assertArrayNotHasKey('head_capacity', $rows[0]);
     }
 
     public function test_an_administrator_gives_and_takes_away_a_role(): void

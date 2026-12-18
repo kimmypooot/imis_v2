@@ -13,6 +13,7 @@ use App\Models\ApplicationRole;
 use App\Models\OrganizationalUnit;
 use App\Models\User;
 use App\Support\HR\EmployeeAssignments;
+use App\Support\HR\OfficeHeads;
 use App\Support\SystemAccess\SystemAccessManager;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
@@ -55,9 +56,18 @@ class UrrsController extends Controller
     {
         // Everyone active in one office (its IMIS unit code), for URRS to list as that office's signatories.
         if (($officeCode = trim((string) $request->query('office_code'))) !== '') {
+            // `is_head` marks who heads the office today (an officer-in-charge counts), as IMIS shows it.
+            $unit = OrganizationalUnit::query()->where('code', $officeCode)->first();
+            $head = $unit ? (app(OfficeHeads::class)->all()[$unit->id] ?? null) : null;
+            $headId = $head['user']->id ?? null;
             $staff = User::query()->where('status', UserStatus::Active)->orderBy('name')->get()
-                ->map(fn (User $user) => $this->row($user, null))
+                ->map(fn (User $user) => $this->row($user, null) + ['is_head' => $user->id === $headId])
                 ->where('office_code', $officeCode)->values();
+
+            // An officer-in-charge or caretaker belongs to another office (a Director II of Samar heading Eastern Samar), so add them.
+            if ($head && ! $staff->contains('id', $headId)) {
+                $staff->push($this->row($head['user'], null) + ['is_head' => true]);
+            }
 
             return response()->json(['data' => $staff]);
         }
