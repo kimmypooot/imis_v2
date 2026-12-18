@@ -11,6 +11,7 @@ use App\Http\Controllers\Api\RecruitmentController;
 use App\Http\Controllers\Api\RecruitmentEmployeeController;
 use App\Http\Controllers\Api\SsoValidateController;
 use App\Http\Controllers\Api\TimsController;
+use App\Http\Controllers\Api\UrrsController;
 use App\Http\Middleware\AuthenticateBmis;
 use App\Http\Middleware\AuthenticateCares;
 use App\Http\Middleware\AuthenticateEtts;
@@ -20,6 +21,7 @@ use App\Http\Middleware\AuthenticateJportal;
 use App\Http\Middleware\AuthenticateProctad;
 use App\Http\Middleware\AuthenticateRecruitmentPortal;
 use App\Http\Middleware\AuthenticateTims;
+use App\Http\Middleware\AuthenticateUrrs;
 use Illuminate\Support\Facades\Route;
 
 // Server-to-server endpoints (stateless `api` middleware group: no
@@ -89,4 +91,13 @@ Route::middleware([AuthenticateCares::class, 'throttle:60,1'])->prefix('api/v1/c
 // TRAINS: the employees it may add as staff (field and satellite offices, ORD, HRD).
 Route::middleware([AuthenticateTims::class, 'throttle:60,1'])->prefix('api/v1/tims')->group(function () {
     Route::get('employees', [TimsController::class, 'employees'])->name('tims.employees');
+});
+
+// URRS: the people who hold a URRS role and the offices they issue for, and the
+// changes its Collecting Officers page makes back (a role, an office move).
+Route::middleware([AuthenticateUrrs::class, 'throttle:60,1'])->prefix('api/v1/urrs')->group(function () {
+    Route::get('users', [UrrsController::class, 'users'])->name('urrs.users');
+    Route::get('staff', [UrrsController::class, 'staff'])->name('urrs.staff');
+    Route::put('users/{user}/role', [UrrsController::class, 'setRole'])->whereNumber('user')->name('urrs.role');
+    Route::post('users/{user}/reassign', [UrrsController::class, 'reassign'])->whereNumber('user')->name('urrs.reassign');
 });

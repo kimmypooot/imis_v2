@@ -1,0 +1,115 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Enums\UnitType;
+use App\Models\Application;
+use App\Models\ApplicationAccess;
+use App\Models\ApplicationRole;
+use App\Models\Employee;
+use App\Models\OrganizationalUnit;
+use App\Models\Permission;
+use App\Models\Role;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Testing\TestResponse;
+use Tests\TestCase;
+
+/**
+ * URRS's Collecting Officers page: reading who holds a URRS role, and changing
+ * a role or an office from URRS.
+ */
+class UrrsCollectingOfficersApiTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private ApplicationRole $admin;
+
+    private ApplicationRole $officer;
+
+    private User $boss;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        config(['urrs.api_token' => 'secret-token']);
+        $urrs = Application::where('short_name', 'URRS')->firstOrFail();
+        $this->admin = ApplicationRole::where('application_id', $urrs->id)->where('code', 'administrator')->firstOrFail();
+        $this->officer = ApplicationRole::where('application_id', $urrs->id)->where('code', 'collecting-officer')->firstOrFail();
+        $this->boss = ApplicationAccess::factory()->forRole($this->admin)->create()->user;
+    }
+
+    public function test_it_needs_the_shared_token(): void
+    {
+        $this->getJson('/api/v1/urrs/users')->assertUnauthorized();
+        $this->withToken('wrong')->getJson('/api/v1/urrs/users')->assertUnauthorized();
+    }
+
+    public function test_it_lists_role_holders_with_their_office_and_the_offices(): void
+    {
+        $office = OrganizationalUnit::factory()->create(['code' => 'SFO', 'unit_type' => UnitType::FieldOffice]);
+        $section = OrganizationalUnit::factory()->create(['parent_id' => $office->id, 'unit_type' => UnitType::Other]);
+        $ana = ApplicationAccess::factory()->forRole($this->officer)->create()->user;
+        $ana->forceFill(['organizational_unit_id' => $section->id])->save();
+        User::factory()->create();
+
+        $json = $this->withToken('secret-token')->getJson('/api/v1/urrs/users')->assertOk()->json();
+
+        $row = collect($json['data'])->firstWhere('id', $ana->id);
+        $this->assertSame('collecting-officer', $row['role_code']);
+        $this->assertSame('SFO', $row['office_code']);
+        $this->assertCount(2, $json['data']);
+        $this->assertContains('SFO', array_column($json['offices'], 'code'));
+        $this->assertNotContains($section->code, array_column($json['offices'], 'code'));
+    }
+
+    public function test_an_administrator_gives_and_takes_away_a_role(): void
+    {
+        $person = User::factory()->create();
+
+        $this->change($person, ['role_code' => 'collecting-officer'])->assertOk()->assertJsonPath('data.role_code', 'collecting-officer');
+        $this->assertSame($this->officer->id, ApplicationAccess::where('user_id', $person->id)->value('application_role_id'));
+
+        $this->change($person, ['role_code' => null])->assertOk();
+        $this->assertDatabaseMissing('application_access', ['user_id' => $person->id]);
+    }
+
+    public function test_only_a_urrs_administrator_may_change_roles_and_not_their_own(): void
+    {
+        $person = User::factory()->create();
+        $officer = ApplicationAccess::factory()->forRole($this->officer)->create()->user;
+
+        $this->withToken('secret-token')->putJson("/api/v1/urrs/users/{$person->id}/role", ['acting_user_id' => $officer->id, 'role_code' => 'administrator'])->assertForbidden();
+        $this->change($this->boss, ['role_code' => null], $this->boss)->assertUnprocessable();
+        $this->change($person, ['role_code' => 'nonsense'])->assertUnprocessable();
+        $this->assertDatabaseMissing('application_access', ['user_id' => $person->id]);
+    }
+
+    public function test_a_reassignment_moves_the_officer_when_the_administrator_may_record_it(): void
+    {
+        $from = OrganizationalUnit::factory()->create(['code' => 'SFO', 'unit_type' => UnitType::FieldOffice]);
+        $to = OrganizationalUnit::factory()->create(['code' => 'BFO', 'unit_type' => UnitType::FieldOffice]);
+        $officer = ApplicationAccess::factory()->forRole($this->officer)->create()->user;
+        $officer->forceFill(['organizational_unit_id' => $from->id])->save();
+        Employee::factory()->for($officer)->create();
+        $body = ['acting_user_id' => $this->boss->id, 'to_unit_id' => $to->id, 'effective_date' => now()->toDateString(), 'order_number' => 'RO-12'];
+
+        $this->withToken('secret-token')->postJson("/api/v1/urrs/users/{$officer->id}/reassign", $body)->assertForbidden();
+        $this->assertSame($from->id, $officer->fresh()->organizational_unit_id);
+
+        $role = Role::factory()->create();
+        $role->permissions()->attach(Permission::firstOrCreate(['name' => 'employees.reassign'], ['display_name' => 'Reassign']));
+        $this->boss->roles()->attach($role);
+
+        $this->withToken('secret-token')->postJson("/api/v1/urrs/users/{$officer->id}/reassign", $body)
+            ->assertOk()->assertJsonPath('data.office_code', 'BFO')->assertJsonPath('moved', true);
+        $this->assertSame($to->id, $officer->fresh()->organizational_unit_id);
+    }
+
+    /** @param array<string, mixed> $body */
+    private function change(User $target, array $body, ?User $actor = null): TestResponse
+    {
+        return $this->withToken('secret-token')->putJson("/api/v1/urrs/users/{$target->id}/role", $body + ['acting_user_id' => ($actor ?? $this->boss)->id]);
+    }
+}

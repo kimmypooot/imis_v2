@@ -19,6 +19,7 @@ enum ApiIntegration: string
     case Proctad = 'proctad';
     case Cares = 'cares';
     case Tims = 'tims';
+    case Urrs = 'urrs';
 
     public function label(): string
     {
@@ -32,6 +33,7 @@ enum ApiIntegration: string
             self::Proctad => 'PROCTAD',
             self::Cares => 'CARES',
             self::Tims => 'TRAINS',
+            self::Urrs => 'URRS',
         };
     }
 
