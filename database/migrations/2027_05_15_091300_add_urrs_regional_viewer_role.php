@@ -20,7 +20,7 @@ return new class extends Migration
 
         DB::table('application_roles')->insert([
             'application_id' => $application,
-            'name' => 'URRS Regional Viewer',
+            'name' => 'Regional Viewer',
             'code' => 'regional-viewer',
             'description' => 'Reads the collection reports of every office; issues and changes nothing',
             'status' => 'active',

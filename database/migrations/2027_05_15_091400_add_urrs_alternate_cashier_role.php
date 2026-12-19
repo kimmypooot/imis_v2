@@ -20,7 +20,7 @@ return new class extends Migration
 
         DB::table('application_roles')->insert([
             'application_id' => $application,
-            'name' => 'URRS Alternate Cashier',
+            'name' => 'Alternate Cashier',
             'code' => 'alternate-cashier',
             'description' => 'Issues receipts for the office while the collecting officer is away; is not named as collecting officer',
             'status' => 'active',

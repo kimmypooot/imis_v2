@@ -4,7 +4,7 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Adds URRS, the Unified Receipts and Remittance System (../new-urrs,
+ * Adds URRS, the Unified Receipts and Reporting System (../new-urrs,
  * replacing the legacy ../urrs app), to the portal as a hub system owned by
  * the Management Services Division, with the two roles its sign-in accepts.
  *
@@ -21,8 +21,8 @@ return new class extends Migration
 {
     /** Role code => [name, description]; the codes are URRS's role values (App\Enums\UserRole). */
     private const ROLES = [
-        'administrator' => ['URRS Administrator', 'Everything a collecting officer does, plus maintenance, deposits, backups and legacy import/export'],
-        'collecting-officer' => ['URRS Collecting Officer', 'Issues, edits and cancels official receipts and runs the day-to-day collection reports'],
+        'administrator' => ['Administrator', 'Everything a collecting officer does, plus maintenance, deposits, backups and legacy import/export'],
+        'collecting-officer' => ['Collecting Officer', 'Issues, edits and cancels official receipts and runs the day-to-day collection reports'],
     ];
 
     public function up(): void
@@ -33,7 +33,7 @@ return new class extends Migration
 
         DB::transaction(function () {
             $id = DB::table('applications')->insertGetId([
-                'name' => 'Unified Receipts and Remittance System',
+                'name' => 'Unified Receipts and Reporting System',
                 'short_name' => 'URRS',
                 'description' => 'Official receipts, collection reports, deposits and remittances',
                 'icon' => 'database',
