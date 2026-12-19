@@ -20,7 +20,6 @@ use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Gate;
 
 /**
  * URRS's Collecting Officers page, both ways. It reads the people who hold a
@@ -111,8 +110,8 @@ class UrrsController extends Controller
 
     /**
      * Records the person's reassignment to another office, as HR would. Only for
-     * someone who already holds a URRS role, and only for a user allowed to record
-     * reassignments in IMIS (never their own).
+     * someone who already holds a URRS role, by a URRS administrator (never for themselves),
+     * without needing HR's reassign permission in IMIS.
      */
     public function reassign(Request $request, User $user, EmployeeAssignments $assignments): JsonResponse
     {
@@ -120,7 +119,7 @@ class UrrsController extends Controller
         $employee = $user->employee;
 
         abort_unless($employee && $this->accesses()->where('user_id', $user->id)->exists(), 422, 'That person has no URRS role or no employee record.');
-        abort_unless(Gate::forUser($actor)->allows('reassign', $employee), 403, 'You may not record reassignments in IMIS. Ask HR to do it.');
+        abort_if($employee->user_id === $actor->id, 403, 'You cannot reassign yourself.');
 
         $data = $request->validate(
             collect($assignments->rules($employee))->only(['to_unit_id', 'effective_date', 'order_number', 'order_date', 'remarks'])->all(),

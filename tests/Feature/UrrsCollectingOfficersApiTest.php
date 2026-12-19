@@ -8,8 +8,6 @@ use App\Models\ApplicationAccess;
 use App\Models\ApplicationRole;
 use App\Models\Employee;
 use App\Models\OrganizationalUnit;
-use App\Models\Permission;
-use App\Models\Role;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Testing\TestResponse;
@@ -116,7 +114,7 @@ class UrrsCollectingOfficersApiTest extends TestCase
         $this->assertDatabaseMissing('application_access', ['user_id' => $person->id]);
     }
 
-    public function test_a_reassignment_moves_the_officer_when_the_administrator_may_record_it(): void
+    public function test_a_urrs_administrator_moves_an_officer_without_hr_permissions(): void
     {
         $from = OrganizationalUnit::factory()->create(['code' => 'SFO', 'unit_type' => UnitType::FieldOffice]);
         $to = OrganizationalUnit::factory()->create(['code' => 'BFO', 'unit_type' => UnitType::FieldOffice]);
@@ -124,13 +122,6 @@ class UrrsCollectingOfficersApiTest extends TestCase
         $officer->forceFill(['organizational_unit_id' => $from->id])->save();
         Employee::factory()->for($officer)->create();
         $body = ['acting_user_id' => $this->boss->id, 'to_unit_id' => $to->id, 'effective_date' => now()->toDateString(), 'order_number' => 'RO-12'];
-
-        $this->withToken('secret-token')->postJson("/api/v1/urrs/users/{$officer->id}/reassign", $body)->assertForbidden();
-        $this->assertSame($from->id, $officer->fresh()->organizational_unit_id);
-
-        $role = Role::factory()->create();
-        $role->permissions()->attach(Permission::firstOrCreate(['name' => 'employees.reassign'], ['display_name' => 'Reassign']));
-        $this->boss->roles()->attach($role);
 
         $this->withToken('secret-token')->postJson("/api/v1/urrs/users/{$officer->id}/reassign", $body)
             ->assertOk()->assertJsonPath('data.office_code', 'BFO')->assertJsonPath('moved', true);
